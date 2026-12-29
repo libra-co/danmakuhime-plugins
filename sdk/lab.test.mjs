@@ -151,6 +151,49 @@ test("postconditions expose the first failing assertion even without trace outpu
   );
 });
 
+test("recovered credits advance metrics without live actions and anonymous slots stay synthetic", () => {
+  const r = simulate(json("./examples/goal.json"), [
+    {
+      kind: "gift",
+      cents: 10000,
+      recovered: true,
+      expect: { metrics: { fund: 10000 }, applied: [], reason: "recovered" },
+    },
+  ]);
+  assert.deepEqual(r.effects, []);
+  const s = simulate(json("./examples/draw.json"), {
+    grants: ["chat", "identity", "storage", "widgets"],
+    events: ["A", "B"].map((viewer) => ({
+      kind: "chat",
+      content: "我参加",
+      viewer,
+    })),
+  });
+  assert.deepEqual(
+    s.cards[0].top.map((v) => v.name),
+    ["演练观众 1", "演练观众 2"],
+  );
+});
+
+test("forms reject invalid input before selection and cleared lists can be used again", () => {
+  for (const input of ["", "  ", "\nnext", "x".repeat(257)])
+    assert.throws(() => replay([button("add", input)]), /第 1 条.*input/);
+  const s = (items) => ({
+    ...scope("A"),
+    seed: { version: 2, values: { items } },
+  });
+  assert.deepEqual(replay([s(null), button("add", "恢复")]).data.items, [
+    "恢复",
+  ]);
+  for (const items of ["旧值", "x".repeat(60), false, {}]) {
+    const r = replay([s(items), button("add", "不应覆盖")]);
+    assert.equal(r.cards[0].panel.blocks[0].invalid, true);
+    assert.equal(r.cards[0].panel.blocks[1].disabled, true);
+    assert.deepEqual(r.data.items, items);
+    assert.equal(r.trace[1].reason, "ignored");
+  }
+});
+
 test("new features require SDK v3, minimum version and explicit permissions", () => {
   for (const change of [
     (p) => (p.requires = ">=0.5.1"),

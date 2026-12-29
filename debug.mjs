@@ -394,9 +394,14 @@ function drawTrace(s) {
   list.replaceChildren(
     ...rows.map((step) => {
       const v = s.events[step.index - 1];
-      const desc = step.applied.length
-        ? "命中 " + step.applied.join("、")
-        : reasons[step.skipped[0]?.reason] || reasons[step.reason] || "未命中";
+      const desc =
+        step.reason === "recovered"
+          ? reasons.recovered
+          : step.applied.length
+            ? "命中 " + step.applied.join("、")
+            : reasons[step.skipped[0]?.reason] ||
+              reasons[step.reason] ||
+              "未命中";
       const btn = button("", "", () => void preview(step.index));
       btn.setAttribute("aria-current", String(step.index === at));
       const summary = [labels[step.kind] || step.kind, v?.content]
