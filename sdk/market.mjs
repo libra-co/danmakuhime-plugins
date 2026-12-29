@@ -1,5 +1,5 @@
 // Tools for the signed, reviewable community catalogue. No packages are executed.
-import { readFileSync, writeFileSync } from "node:fs";
+import { readFileSync, writeFileSync, readdirSync, lstatSync } from "node:fs";
 import {
   createHash,
   createPrivateKey,
@@ -7,9 +7,9 @@ import {
   sign,
   verify,
 } from "node:crypto";
-import { resolve, dirname } from "node:path";
+import { resolve, dirname, basename } from "node:path";
 import assert from "node:assert/strict";
-import { canonical, normalize } from "./contract.mjs";
+import { canonical, normalize, inputs } from "./contract.mjs";
 import { upgrade } from "./versions.mjs";
 
 import { ROOT, prefix, certificate } from "./catalog.mjs";
@@ -140,7 +140,103 @@ function verifyDoc(envelope) {
   check(envelope.catalog);
   return envelope.catalog;
 }
+const help = [
+  "node sdk/market.mjs <命令> ...",
+  "  prove <GitHub> <作者> <私钥> <新证明.json>",
+  "  verify-author <证明.json>",
+  "  check-submission <GitHub> <证明.json> <插件.dhplugin> <已签名目录>",
+  "  check-folder <GitHub> <投稿目录> <已签名目录>",
+  "  verify <已签名目录>",
+  "  sign <清单> <目录私钥> <新目录> [旧目录]",
+].join("\n");
+function inspectFolder(folder) {
+  const files = [];
+  function walk(dir, depth) {
+    assert(depth < 12, "投稿目录层级过深");
+    for (const name of readdirSync(dir)) {
+      const path = resolve(dir, name),
+        entry = lstatSync(path);
+      assert(!entry.isSymbolicLink(), "投稿不接受符号链接");
+      assert(
+        !/^(\.env($|\.)|\.git$|node_modules$|target$)|\.(pem|key|p8|p12|mobileprovision|log)$/i.test(
+          name,
+        ),
+        "请移除敏感文件或临时构建目录 · " + name,
+      );
+      if (entry.isDirectory()) walk(path, depth + 1);
+      else {
+        assert(
+          entry.isFile() && entry.size <= 2 * 1024 * 1024,
+          "请检查文件类型与大小 · " + name,
+        );
+        assert(files.length < 256, "请精简提交文件");
+        assert(
+          !/-----BEGIN (?:[A-Z0-9 ]+ )?PRIVATE KEY-----/.test(
+            readFileSync(path, "utf8"),
+          ),
+          "投稿中可能含私钥，请移除 · " + name,
+        );
+        files.push(path);
+      }
+    }
+  }
+  const root = resolve(folder);
+  assert(lstatSync(root).isDirectory(), "请选择投稿目录");
+  walk(root, 0);
+  const required = (name) => {
+    const p = resolve(root, name);
+    assert(
+      files.includes(p) && readFileSync(p, "utf8").trim(),
+      "缺少或空白的 " + name,
+    );
+    return p;
+  };
+  required("README.md");
+  required("LICENSE");
+  const proof = required("author.json"),
+    fixture = read(required("replay.json"));
+  const packages = files.filter((f) => f.endsWith(".dhplugin"));
+  assert(
+    packages.length === 1 && dirname(packages[0]) === root,
+    "每份投稿请在版本目录放 1 个 .dhplugin",
+  );
+  const pkg = read(packages[0]);
+  const manifestFile = resolve(root, "manifest.json"),
+    selector = resolve(root, "selector.wasm");
+  if (files.includes(manifestFile)) {
+    const src = read(manifestFile);
+    assert(!src.publisher && !src.wasm, "请附未打包的 manifest.json");
+    assert.deepEqual(
+      normalize({ ...src, wasm: pkg.wasm }),
+      normalize(pkg),
+      "源清单与投稿包不一致",
+    );
+  }
+  if (files.includes(selector)) {
+    assert(
+      pkg.wasm &&
+        readFileSync(selector).equals(Buffer.from(pkg.wasm, "base64")),
+      "selector.wasm 没有打入插件包或内容不一致，请用 pack 重建",
+    );
+  }
+  assert(
+    pkg.id === basename(dirname(root)) && pkg.version === basename(root),
+    "投稿目录名需要与插件 ID 和版本一致",
+  );
+  assert(
+    Array.isArray(fixture?.events) &&
+      fixture.events.length > 0 &&
+      fixture.events.length <= 50 &&
+      fixture.events.every((e) => e && inputs.has(e.kind)),
+    "replay.json 需要 1 到 50 条有效事件",
+  );
+  return [proof, packages[0]];
+}
 function main() {
+  if (op === "--help" || op === "help") {
+    console.log(help);
+    return;
+  }
   if (op === "prove" && args.length === 4) {
     const [github, name, secret, output] = args;
     const k = createPrivateKey(readFileSync(secret));
@@ -151,8 +247,19 @@ function main() {
     const p = read(args[0]);
     signed(p.key, identity(p), p.proof);
     console.log(p.github, p.name, p.key);
-  } else if (op === "check-submission" && args.length === 4) {
-    const [account, identityFile, packageFile, previous] = args;
+  } else if (
+    (op === "check-submission" && args.length === 4) ||
+    (op === "check-folder" && args.length === 3)
+  ) {
+    const [account, identityFile, packageFile, previous] =
+      op === "check-folder"
+        ? [args[0], ...inspectFolder(args[1]), args[2]]
+        : args;
+    assert(
+      lstatSync(packageFile).size <= 768 * 1024,
+      "安装包实际文件超过 768 KiB",
+    );
+
     const p = read(identityFile);
     signed(p.key, identity(p), p.proof);
     assert.equal(
@@ -169,7 +276,12 @@ function main() {
     const registered = doc.publishers.find(
       (v) => v.key === p.key || v.github === p.github,
     );
-    if (registered) assert.deepEqual(registered, p, "与现有作者登记不一致");
+    if (registered)
+      assert.deepEqual(
+        registered,
+        p,
+        "与现有作者登记不一致。已有登记的账号须沿用原发布密钥。",
+      );
     const prior = doc.items.find((item) => item.package.id === pkg.id);
     if (prior) upgrade(prior.package, pkg);
     if (!registered) doc.publishers.push(p);
@@ -240,10 +352,7 @@ function main() {
     );
     verifyDoc(bundle);
     create(out, bundle);
-  } else
-    throw Error(
-      "使用 prove <GitHub> <作者> <私钥> <输出.json>、verify-author <文件>、verify <目录> 或 sign <清单> <目录私钥> <新文件> [旧目录]",
-    );
+  } else throw Error(help);
 }
 try {
   main();

@@ -12,7 +12,7 @@ node sdk/pack.mjs check feedback/local.dhplugin
 node --test sdk/test.mjs
 ```
 
-含 WebAssembly 的插件可以用 Node 打包和验签，执行演练请使用兼容的桌面工具箱。下文的 `./dhplugin` 仅随 Mac 工具箱提供，公开仓库不含主程序或原生工具。
+请优先[调试最终安装包](DEBUGGING.md)。Node 可以验签并回放签名包。执行可信的 WebAssembly 包需要显式添加 `--allow-wasm`，可加 `--trace` 检查每条事件。下文的 `./dhplugin` 仅随 Mac 工具箱提供，公开仓库不含主程序或原生工具。
 
 **先用[第三方插件入门](starter/README.md)完成一次从制作到安装的演练**。详见 [SDK v2](v2.md)。支持声明式规则、匿名身份、持久累计、待办、动作、界面与 OBS 组件，以及可选 WebAssembly 选择器。外部开发者可直接复制[每日签到](examples/checkin.json)、[目标条](examples/goal.json)或[房管口令](examples/director.json)清单。v1 和 v2 包可以同时安装。
 
@@ -46,7 +46,7 @@ Mac 工具箱内置 `dhplugin`，打包、校验和演练不需要应用源码�
 
 1. 复制一个清单，换用自己的反向域名 ID、作者和说明。ID 至少两段，每段仅小写英文字母、数字或连字符。保持 ID 稳定，每次更新递增 SemVer 版本。应用版本范围使用 Rust `semver::VersionReq` 语法。
 2. 用任意能生成无导入 WebAssembly 的工具实现下述三个导出。只声明必要的权限。说明里写清参数含义、单位和默认值。
-3. 生成单文件包。已有 `.wasm` 时，需要 Node.js 20 或更高版本，保留本目录的 [pack.mjs](pack.mjs) 和配套模块。该工具不执行插件代码，输出路径需为新文件。
+3. 生成单文件包。已有 `.wasm` 时，需要 Node.js 20 或更高版本，保留本目录的 [pack.mjs](pack.mjs) 和配套模块。打包、静态检查和签名不执行插件代码，输出路径需为新文件。
 
 ```sh
 node sdk/pack.mjs pack my-plugin.json my-plugin.wasm my-plugin.dhplugin
@@ -60,7 +60,7 @@ node sdk/pack.mjs check my-plugin.dhplugin
 ./dhplugin --check my-questions.dhplugin
 ```
 
-Node 工具检查清单结构、权限、规则与引用、大小、模块导入导出及签名。兼容版本、入口函数类型、启动预算与运行结果以宿主为准。
+Node 工具检查清单结构、权限、规则与引用、大小、模块导入导出及签名。工具也会检查标准函数入口类型。兼容版本、实际授权、执行预算与真实事件以宿主为准。
 
 ## 发布与更新
 

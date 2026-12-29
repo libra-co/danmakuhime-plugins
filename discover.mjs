@@ -177,14 +177,20 @@ function detail({ package: p, category, github, digest, tags }) {
         p.requires +
         "。下载后，在「偏好设置 → 扩展与诊断 → 安装本地插件」中选择文件。安装前可使用模拟事件试用。",
     ),
-    node("div", "row", download, source),
+    node(
+      "div",
+      "row",
+      download,
+      link("调试安装包", "debug.html#" + encodeURIComponent(p.id), "btn"),
+      source,
+    ),
     node("h3", "", "声明权限 · " + p.permissions.length),
     reqs,
     node(
       "p",
       "sub",
       p.wasm
-        ? "包含 WebAssembly 模块，需在 Mac 工具箱演练。"
+        ? "包含 WebAssembly 模块。在调试页核对来源后，可按次运行本机模拟。"
         : "声明式规则，权限由主播确认。",
     ),
     node(

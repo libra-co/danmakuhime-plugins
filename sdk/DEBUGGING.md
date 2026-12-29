@@ -1,0 +1,61 @@
+# 用实际安装包调试
+
+先用虚构的输入验证队列与面板，最后在兼容的弹幕姬中核对权限和真实连接。公开工具不需要安装主程序或登录直播平台。所有示例命令都从源码工具箱根目录运行，使用 Node.js 20 或更高版本。
+
+## 直接用浏览器
+
+打开[安装包调试页](https://libra-co.github.io/danmakuhime-plugins/debug.html)。从市场选一个插件，或选择本机的 `.dhplugin` 和 `replay.json`。文件在当前浏览器内处理。市场示例会从本站读取签名目录和公开演练数据。
+
+1. 先看插件编号、作者公钥、权限和规范化包摘要。单文件签名只能验证内容与该密钥匹配，作者身份需另行核对。
+2. 有 WebAssembly 时先检查来源，确认信任后再勾选并运行。网页不会自动执行模块。
+3. 在「事件记录」选择一行，查看运行到这里的面板和数据。每次都从空状态重新演练。回到最后一条才能继续追加操作。
+4. 在主播面板试按钮、输入框或普通弹幕。切到「OBS 公开面板」检查可公开区块。宿主还需主播主动选择展示内容。网页不会连到 OBS。
+5. 用「保存 JSON」保存可复现的模拟事件。请勿分享真实观众数据或包含私有值的原始结果。
+
+## 从最小例子开始
+
+```sh
+node sdk/pack.mjs init blank dev.example.counter "Demo" counter
+node sdk/pack.mjs build counter/manifest.json counter/dev.dhplugin
+node sdk/pack.mjs replay counter/dev.dhplugin counter/replay.json --trace
+```
+
+这会产生一个手动计数按钮。预期 `cards[0].value` 为 1，第一步的 `applied` 包含 `add`。若项目使用选择器，必须用 `pack` 指明模块。单独回放源清单无法证明模块参与了处理。
+
+## 回放签名包和模块
+
+```sh
+node sdk/pack.mjs check market/packages/questions.dhplugin
+node sdk/pack.mjs replay market/packages/questions.dhplugin sdk/examples/replay.json --allow-wasm --trace
+```
+
+旧版提问提醒示例会产生一条私有提醒。开发自己的模块时，把下面的文件名换成你的路径。打包需要一个尚未存在的目标文件。
+
+```sh
+node sdk/pack.mjs pack manifest.json selector.wasm build.dhplugin
+node sdk/pack.mjs replay build.dhplugin replay.json --allow-wasm --trace
+```
+
+`check`、`pack`、`build` 和投稿检查不会实例化模块。`replay` 对已签名包先验签。只有显式传入 `--allow-wasm` 或在网页勾选信任时才运行模块。这个选项还会检查文件中确实有模块。不要对不可信文件启用它。
+
+模块在独立 Worker 中运行，不提供任何导入。每轮回放限 3 秒，超时即终止。WebAssembly 的初始内存和最大内存都应不超过 64 页，表不超过 2048 项。为了在 JavaScript 环境限制资源，带模块的演练要求在模块中显式声明这些上限。若工具链只生成未设最大值的内存，可在链接时指定 `--max-memory=4194304`。这项演练限制不改变主程序的接口。
+
+## 读懂结果
+
+| 字段 | 用途 |
+| --- | --- |
+| `cards` | 核对累计值、排行、面板和公开投影。检查 `overlay` 时不要把同一张卡的私有 `panel` 发给观众 |
+| `effects` | 模拟动作意图。真实设备、服务、发言和上屏仍由主播及宿主决定 |
+| `data` | v3 私有存储本轮结果。调试时可直接断言某个键的值 |
+| `trace[].selected` | 选择器提出的规则。没有这个字段表示这一步没有调用选择器 |
+| `trace[].applied` | 通过本轮条件并执行到动作或写入阶段的规则编号 |
+| `trace[].skipped` | 跳过的规则和原因。常见原因是重复事件 `duplicate`、缺授权 `permission`、未订阅 `subscription`、选择器未选中 `selector`、条件不符 `condition`、逐人冷却 `member_cooldown` 和补回 `recovered` |
+
+提交场景最多 50 条事件。按时间顺序填写 `after` 秒数。同一来源的 `event_id` 代表同一条记录。主房间和额外频道使用独立身份范围。可以提供 `grants` 列出希望模拟的权限子集，必须保留规则必需项。v1 可使用 `setting` 传入单个设置字符串。v2 和 v3 使用 `settings` 对象，字段定义见[类型声明](index.d.ts)。
+
+## 桌面端还要检查什么
+
+- WebAssembly 的执行时间不能换算成桌面解释器的指令预算。正式提交前应在兼容宿主试运行，特别检查长弹幕、转义字符、满容量和首次调用。
+- 使用模拟账号代号与时间。同一轮固定房间和场次。真实断线、跨场持久化、迁移、动作冷却、设备授权、网络和真实上屏需要另测。服务回执由演练数据显式提供，工具不发送实际请求。
+- 弹幕姬 0.5.1 的插件中心需要登录。打开「偏好设置」，展开末尾的「管理与更新」，选择「扩展与诊断」。已打开时末尾会显示当前页名称。使用「安装本地插件」选择单文件包，或在「发现插件」检查更新后从市场安装。应用内启用后仍需连接合适的来源。其他频道按连接单独授权，只有在需要上屏时才打开公开展示。
+- 调试页可在本机运行。解压工具箱后在根目录执行 `python3 -m http.server 8080 --bind 127.0.0.1`，然后访问 `http://127.0.0.1:8080/debug.html`。不要直接通过文件协议打开。

@@ -1,0 +1,95 @@
+"""Build the standalone public developer toolkit from the public repository."""
+import argparse
+from hashlib import sha256
+from io import BytesIO
+from pathlib import Path
+import json
+import os
+import re
+import subprocess
+import tempfile
+from zipfile import ZipFile, ZipInfo
+
+ROOT = Path(__file__).resolve().parent.parent
+TARGET = ROOT / "DanmakuHime-Plugins.zip"
+SITE = """README.md CONTRIBUTING.md LICENSE index.html app.mjs mark.svg style.css
+    guide.mjs discover.mjs play.mjs ui.mjs debug.html debug.css debug.mjs scripts/bundle.py""".split()
+SDK = """README.md LICENSE COMPATIBILITY.md DEBUGGING.md PUBLISHING.md v2.md v3.md
+    index.d.ts manifest.schema.json pack.mjs replay.mjs versions.mjs contract.mjs
+    market.mjs catalog.mjs test.mjs wasm.mjs worker.mjs debug.mjs gateway-example.mjs
+    starter/README.md starter/avcheck.json starter/replay.json examples/replay.json
+    examples/questions.wat examples/support.wat v3/replay.json""".split()
+LEGACY = "aurora avatar beacon checkin director draw focus goal party questions rally support".split()
+SAMPLES = "signals votegrid interpreter copilot backers".split()
+
+
+def content(relative):
+    path = ROOT / relative
+    if path != path.resolve() or not path.is_file() or ROOT not in path.parents:
+        raise ValueError(f"Missing file or symbolic link: {relative}")
+    return path.read_bytes()
+
+
+def includes():
+    yield from SITE
+    for key in SDK:
+        yield f"sdk/{key}"
+    for example in LEGACY:
+        yield f"sdk/examples/{example}.json"
+        yield f"sdk/examples/{example}.dhplugin"
+    for example in SAMPLES:
+        yield f"sdk/v3/{example}.json"
+    yield "market/catalog.json"
+    yield "market/registry.json"
+    registry = json.loads(content("market/registry.json"))
+    for row in registry["items"]:
+        file = row["file"]
+        if not re.fullmatch(r"packages/[a-z0-9.-]+\.dhplugin", file):
+            raise ValueError(f"Invalid package name: {file}")
+        yield f"market/{file}"
+        plugin_id = json.loads(content("market/" + file))["id"]
+        if not re.fullmatch(r"[a-z0-9.-]+", plugin_id):
+            raise ValueError("Invalid plugin ID")
+        replay = f"market/replays/{plugin_id}.json"
+        if (ROOT / replay).exists():
+            yield replay
+
+
+def build():
+    # No automatic directory traversal. Credentials, workspaces and submissions
+    # are not part of a release. Uncompressed entries keep bytes reproducible.
+    out = BytesIO()
+    files = sorted(includes())
+    if len(set(files)) != len(files):
+        raise ValueError("Duplicate toolkit entry")
+    with ZipFile(out, "w") as result:
+        for name in files:
+            payload = content(name)
+            if re.search(rb"-----BEGIN (?:[A-Z0-9 ]+ )?PRIVATE KEY-----", payload):
+                raise ValueError("Check for private material: " + name)
+            item = ZipInfo("DanmakuHime-Plugins/" + name, date_time=(2026, 1, 1, 0, 0, 0))
+            item.create_system = 3
+            item.external_attr = 0o100644 << 16
+            result.writestr(item, payload)
+    return out.getvalue(), len(files)
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--check", action="store_true")
+    args = parser.parse_args()
+    subprocess.run(["node", "sdk/market.mjs", "verify", "market/catalog.json"], cwd=ROOT, check=True)
+    subprocess.run(["node", "--test", "sdk/test.mjs"], cwd=ROOT, check=True)
+    data, count = build()
+    if args.check:
+        if TARGET.is_symlink() or not TARGET.is_file() or data != TARGET.read_bytes():
+            raise SystemExit("Rebuild the toolkit with python3 scripts/bundle.py")
+    else:
+        with tempfile.NamedTemporaryFile(dir=ROOT, delete=False) as f:
+            f.write(data)
+        os.replace(f.name, TARGET)
+    print(f"{count} files • {sha256(data).hexdigest()}  {TARGET.name}")
+
+
+if __name__ == "__main__":
+    main()

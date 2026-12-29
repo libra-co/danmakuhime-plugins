@@ -1,5 +1,12 @@
-// Node.js 20+. Compile modules for inspection only. Never instantiate guest code here.
-import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
+// Node.js 20+. Inspection and packaging never instantiate a module.
+// Only an explicit replay --allow-wasm can execute a guest in a worker.
+import {
+  existsSync,
+  mkdirSync,
+  readFileSync,
+  statSync,
+  writeFileSync,
+} from "node:fs";
 import {
   createHash,
   createPrivateKey,
@@ -8,21 +15,54 @@ import {
   sign,
   verify,
 } from "node:crypto";
-import { extname, join } from "node:path";
+import { dirname, extname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import assert from "node:assert/strict";
 
 const [command, ...args] = process.argv.slice(2);
-const help =
-  "用法见 sdk/README.md。可用命令有 init、keygen、build、pack、sign、check 和 replay。";
+const help = [
+  "node sdk/pack.mjs <命令> ...",
+  "  init <blank|avcheck|signals|votegrid|interpreter|copilot|backers> <ID> <作者> <目录>",
+  "  build <声明式清单> <新包.dhplugin> [作者私钥]",
+  "  pack <清单> <模块.wasm> <新包.dhplugin> [作者私钥]",
+  "  replay <清单或安装包> <演练.json> [--trace] [--allow-wasm]",
+  "  keygen <新私钥.pem>",
+  "  sign <未签名包> <作者私钥> <新包.dhplugin>",
+  "  check <包.dhplugin>",
+  "演练实际发布文件时请传入 .dhplugin。仅在信任来源时允许模块执行。",
+].join("\n");
 import { simulate } from "./replay.mjs";
 import { normalize } from "./contract.mjs";
-const read = (file) => JSON.parse(readFileSync(file, "utf8"));
-function main() {
+function read(file) {
+  if (extname(file) === ".dhplugin" && statSync(file).size > 768 * 1024)
+    throw Error("安装包实际文件超过 768 KiB");
+  try {
+    return JSON.parse(readFileSync(file, "utf8"));
+  } catch (e) {
+    if (e instanceof SyntaxError) throw Error("请检查 JSON 格式 · " + file);
+    throw e;
+  }
+}
+function checkCompanion(file, p) {
+  if (
+    !p.wasm &&
+    extname(file) === ".json" &&
+    existsSync(join(dirname(file), "selector.wasm"))
+  )
+    console.error(
+      "注意，旁边的 selector.wasm 没有参与此操作。请用 pack 生成含模块的安装包，再用 replay 安装包 演练.json --allow-wasm 测试。",
+    );
+}
+async function main() {
+  if (command === "--help" || command === "help") {
+    console.log(help);
+    return;
+  }
   if (command === "init" && args.length === 4) {
     const [sample, id, author, dir] = args;
     assert(
       [
+        "blank",
         "signals",
         "votegrid",
         "interpreter",
@@ -36,14 +76,45 @@ function main() {
     const source = fileURLToPath(
       new URL(sample === "avcheck" ? "./starter/" : "./v3/", import.meta.url),
     );
+    const blank = sample === "blank";
     const p = {
-      ...read(join(source, sample + ".json")),
+      ...(blank
+        ? {
+            name: "我的插件",
+            description: "点击按钮增加一次计数。",
+            api: 3,
+            requires: ">=0.5.1, <0.6.0",
+            permissions: ["controls", "storage", "widgets"],
+            program: {
+              widgets: [
+                {
+                  id: "total",
+                  kind: "counter",
+                  title: "本场次数",
+                  period: "session",
+                  unit: "count",
+                },
+              ],
+              rules: [
+                {
+                  id: "add",
+                  on: "button",
+                  label: "记一次",
+                  metric: "total",
+                  add: "one",
+                },
+              ],
+            },
+          }
+        : read(join(source, sample + ".json"))),
       id,
       author,
       version: "1.0.0",
     };
     normalize(p);
-    const events = read(join(source, "replay.json"));
+    const events = blank
+      ? { events: [{ kind: "button", content: "add" }] }
+      : read(join(source, "replay.json"));
     simulate(p, events);
     mkdirSync(dir);
     for (const [name, data] of [
@@ -64,13 +135,24 @@ function main() {
     );
     return;
   }
-  if (command === "replay" && args.length === 2) {
-    const manifest = read(args[0]);
+  if (command === "replay" && args.length >= 2) {
+    const [path, fixture, ...flags] = args;
     assert(
-      !manifest.publisher,
-      "请用源清单演练，签名包请使用 Mac 工具箱并先核对发布者",
+      flags.every((f) => ["--allow-wasm", "--trace"].includes(f)),
+      help,
     );
-    console.log(JSON.stringify(simulate(manifest, read(args[1])), null, 2));
+    const { replayPackage } = await import("./debug.mjs");
+    const source = read(path);
+    checkCompanion(path, source);
+    if (flags.includes("--allow-wasm") && !source.wasm)
+      throw Error(
+        "指定了 --allow-wasm 但文件中没有模块，请传入 pack 生成的 .dhplugin",
+      );
+    const result = await replayPackage(source, read(fixture), {
+      allowWasm: flags.includes("--allow-wasm"),
+      trace: flags.includes("--trace"),
+    });
+    console.log(JSON.stringify(result, null, 2));
     return;
   }
   if (command === "keygen" && args.length === 1) {
@@ -86,6 +168,7 @@ function main() {
   let input, dest, key;
   if (command === "build" && (args.length === 2 || args.length === 3)) {
     input = read(args[0]);
+    checkCompanion(args[0], input);
     dest = args[1];
     key = args[2];
     assert(
@@ -159,7 +242,7 @@ function pub(key) {
   );
 }
 try {
-  main();
+  await main();
 } catch (e) {
   console.error(e.message);
   process.exitCode = 1;

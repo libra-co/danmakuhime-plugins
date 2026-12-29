@@ -1,0 +1,455 @@
+// Local developer preview. File contents are only read into memory.
+import { $, button, effects, grant, json, message, node, save } from "./ui.mjs";
+import { normalize } from "./sdk/contract.mjs";
+import { replayPackage } from "./sdk/debug.mjs";
+import { verifyCatalog, verifyPackage, fingerprint } from "./sdk/catalog.mjs";
+
+const field = $("#events"),
+  screen = $("#screen"),
+  run = $("#run"),
+  trust = $("#trust");
+const reasons = {
+  duplicate: "重复事件",
+  permission: "未授权该事件",
+  subscription: "未订阅此输入",
+  selector: "模块未选中",
+  condition: "条件或口令未满足",
+  member_cooldown: "观众冷却中",
+  once: "本周期已计入",
+  recovered: "补回事件不产生实时操作",
+  threshold: "未首次达标",
+  already_started: "计时已开始",
+  not_started: "缺少起点",
+  amount: "增量为零",
+};
+const labels = {
+  chat: "弹幕",
+  source_chat: "额外频道",
+  button: "手动操作",
+  connect: "连接",
+  disconnect: "断开",
+  gift: "礼物",
+  source_support: "其他频道支持",
+  superchat: "醒目留言",
+  start: "开播",
+  stop: "下播",
+  service_result: "服务回执",
+  timer: "计时器",
+};
+const empty = {
+  events: [{ kind: "chat", viewer: "A", content: "你好", after: 0 }],
+};
+let pkg = null,
+  original = empty,
+  data,
+  rows = [],
+  catalog = null,
+  generation = 0,
+  at = 0,
+  isPublic = false,
+  pending = false;
+
+function tell(text = "", bad = false) {
+  message($("#notice"), text, bad);
+}
+function fail(e) {
+  tell(e.message || "请检查插件包和模拟事件", true);
+}
+function update() {
+  run.disabled = !pkg || pending || (!!pkg.wasm && !trust.checked);
+  run.textContent = pending ? "演练中…" : "运行演练";
+  $("#last").hidden = !data || at === rows.length;
+}
+function clearResults() {
+  generation++;
+  pending = false;
+  data = null;
+  at = 0;
+  rows = [];
+  screen.replaceChildren(node("p", "", "重新运行后查看当前结果。"));
+  for (const sel of ["#views", "#interact", "#inspect"]) $(sel).hidden = true;
+  for (const sel of ["#actions", "#position", "#raw", "#timeline"])
+    $(sel).replaceChildren();
+  update();
+}
+function clearPackage() {
+  pkg = null;
+  isPublic = false;
+  trust.checked = false;
+  $("#wasm-trust").hidden = true;
+  $("#package-info").hidden = true;
+  $("#package-info").replaceChildren();
+  field.value = "";
+  original = empty;
+  clearResults();
+  tell();
+}
+async function fileJSON(f, limit) {
+  if (!f || f.size > limit * 1024) throw Error("文件上限 " + limit + " KiB");
+  return JSON.parse(await f.text());
+}
+async function usePackage(readPackage, readExample, fromMarket = false) {
+  clearPackage();
+  const id = generation;
+  try {
+    const input = await readPackage(),
+      unsigned = normalize(input);
+    const signed = Object.hasOwn(input, "publisher");
+    if (signed) await verifyPackage(unsigned, input.publisher);
+    const full = signed
+      ? {
+          ...unsigned,
+          publisher: {
+            key: input.publisher.key,
+            signature: input.publisher.signature,
+          },
+        }
+      : unsigned;
+    const digest = await fingerprint(full);
+    let sample = empty;
+    if (readExample) sample = await readExample(full);
+    if (id !== generation) return;
+    const revoked = catalog?.revocations.find(
+      (w) =>
+        ({ digest, id: full.id, publisher: full.publisher?.key })[w.kind] ===
+        w.value,
+    );
+    if (revoked) throw Error("目录已撤回此包，停止演练。" + revoked.reason);
+    const info = $("#package-info");
+    info.replaceChildren(
+      node("strong", "", full.name + " · " + full.version),
+      node(
+        "span",
+        "sub",
+        full.author +
+          " · SDK v" +
+          full.api +
+          " · " +
+          (full.wasm ? "WebAssembly" : "声明式"),
+      ),
+      node(
+        "span",
+        "",
+        fromMarket
+          ? "目录和作者签名均已验证"
+          : signed
+            ? "签名匹配，请自行核对作者公钥"
+            : "未签名，请确认来源",
+      ),
+      node(
+        "details",
+        "",
+        node("summary", "", "权限与文件指纹"),
+        node("p", "sub", full.permissions.map((k) => grant[k] || k).join("、")),
+        signed
+          ? node("small", "", "发布公钥", node("code", "", full.publisher.key))
+          : null,
+        node("small", "", "规范化包 SHA-256", node("code", "", digest)),
+      ),
+    );
+    info.hidden = false;
+    $("#wasm-trust").hidden = !full.wasm;
+    original = sample;
+    field.value = JSON.stringify(original, null, 2);
+    pkg = full;
+    update();
+    if (full.wasm) tell("已核对文件，尚未运行模块。请先确认来源。");
+    else if (fromMarket) await preview();
+  } catch (e) {
+    if (id === generation) fail(e);
+  }
+}
+async function choose(id) {
+  const item = catalog?.items.find((x) => x.package.id === id);
+  if (!item) {
+    clearPackage();
+    return;
+  }
+  $("#package").value = "";
+  $("#catalog").value = id;
+  await usePackage(
+    () => item.package,
+    async (p) => {
+      if (p.id.startsWith("org.danmakuhime."))
+        return json(
+          p.api === 3 ? "sdk/v3/replay.json" : "sdk/examples/replay.json",
+        );
+      try {
+        return await json(
+          "market/replays/" + encodeURIComponent(p.id) + ".json",
+        );
+      } catch {
+        return empty;
+      }
+    },
+    true,
+  );
+}
+const scenario = () => {
+  const s = JSON.parse(field.value);
+  if (!Array.isArray(s?.events) || !s.events.length || s.events.length > 50)
+    throw Error("请提供 1 到 50 条模拟事件");
+  return s;
+};
+function append(e) {
+  if (pending) return;
+  try {
+    const s = scenario();
+    if (s.events.length === 50) throw Error("已到 50 条上限，先删减模拟事件。");
+    if (at !== rows.length) throw Error("请先回到最后一条再追加操作。");
+    e.after = Math.min(
+      86400,
+      1 + Math.max(0, ...s.events.map((v) => Number(v.after ?? 0))),
+    );
+    s.events.push(e);
+    field.value = JSON.stringify(s, null, 2);
+    void preview();
+  } catch (e) {
+    fail(e);
+  }
+}
+function block(b, canInteract) {
+  const box = node("div", "");
+  box.style.setProperty("--span", b.span || 1);
+  const manual = (input) =>
+    append({
+      kind: "button",
+      content: b.rule,
+      ...(input == null ? {} : { input }),
+    });
+  if (b.kind === "button" && canInteract) {
+    box.classList.add("lab-control");
+    const btn = button(b.label, "btn", () => manual());
+    btn.disabled = at !== rows.length;
+    box.append(btn);
+  } else if (b.kind === "input" && canInteract) {
+    const f = node("input", "");
+    f.maxLength = 256;
+    f.placeholder = "输入模拟内容";
+    const submit = button("提交", "soft", () => {
+      if (f.value.trim()) manual(f.value);
+    });
+    submit.disabled = f.disabled = at !== rows.length;
+    box.append(node("label", "", b.label, f), submit);
+  } else {
+    box.append(node("small", "", b.label));
+    if (b.kind === "data") box.append(node("span", "", b.text || "—"));
+    if (b.kind === "value" || b.kind === "bar")
+      box.append(
+        node("b", "", String(b.value) + (b.goal ? " / " + b.goal : "")),
+      );
+    if (b.kind === "ranking")
+      box.append(
+        node(
+          "span",
+          "",
+          b.top
+            .map((v, i) => i + 1 + ". " + v.name + " · " + v.value)
+            .join("　") || "暂无排行",
+        ),
+      );
+  }
+  return box;
+}
+function paint() {
+  if (!data) return;
+  $("#private").setAttribute("aria-pressed", String(!isPublic));
+  $("#public").setAttribute("aria-pressed", String(isPublic));
+  screen.replaceChildren();
+  const panels = data.cards.filter((c) => c.kind === "panel"),
+    shown = new Set();
+  for (const c of panels) {
+    const p = isPublic ? c.overlay : c.panel;
+    if (!p) continue;
+    const grid = node("div", "lab-grid", node("h3", "", c.title));
+    grid.style.setProperty("--color", p.accent);
+    grid.style.setProperty("--cols", p.columns);
+    for (const item of p.blocks) grid.append(block(item, !isPublic));
+    screen.append(grid);
+    for (const b of pkg.program.panels.find((v) => v.id === c.id).blocks)
+      if (b.metric) shown.add(b.metric);
+  }
+  if (!isPublic) {
+    for (const c of data.cards.filter(
+      (c) => c.kind !== "panel" && !shown.has(c.id),
+    )) {
+      const grid = node(
+        "div",
+        "lab-grid",
+        block(
+          {
+            ...c,
+            label: c.title,
+            kind: c.kind === "ranking" ? c.kind : "value",
+          },
+          false,
+        ),
+      );
+      grid.style.setProperty("--cols", 1);
+      screen.append(grid);
+    }
+  }
+  if (!screen.childNodes.length)
+    screen.append(
+      node(
+        "p",
+        "",
+        isPublic
+          ? "当前插件没有声明公开面板区块。单独的统计组件由主播在应用中管理。"
+          : "此包没有面板或统计组件，请查看动作与事件记录。",
+      ),
+    );
+  $("#actions").replaceChildren();
+  if (!isPublic && data.effects.length) {
+    $("#actions").append(
+      node("h3", "", "候选动作 · 仅模拟"),
+      ...data.effects.map((e) =>
+        node("p", "", (effects[e.effect] || e.effect) + " · " + e.text),
+      ),
+    );
+  }
+  $("#inspect").hidden = isPublic;
+  $("#raw").textContent = isPublic ? "" : JSON.stringify(data, null, 2);
+  $("#interact").hidden = isPublic || !pkg.permissions.includes("chat");
+  $("#add").disabled = at !== rows.length;
+}
+
+function drawTrace(s) {
+  const list = $("#timeline");
+  list.replaceChildren(
+    ...rows.map((step) => {
+      const v = s.events[step.index - 1];
+      const desc = step.applied.length
+        ? "命中 " + step.applied.join("、")
+        : reasons[step.skipped[0]?.reason] || "未命中";
+      const btn = button("", "", () => void preview(step.index));
+      btn.setAttribute("aria-current", String(step.index === at));
+      const summary = [labels[step.kind] || step.kind, v?.content]
+        .filter(Boolean)
+        .join(" · ");
+      btn.append(
+        node("small", "", String(step.index).padStart(2, "0")),
+        node("b", "", summary.slice(0, 90)),
+        node("span", "", desc),
+      );
+      return node("li", "", btn);
+    }),
+  );
+  const selected = list.children[at - 1];
+  if (selected)
+    list.scrollTop =
+      selected.offsetTop - list.offsetTop - list.clientHeight / 2;
+}
+async function preview(until) {
+  if (!pkg || pending || (pkg.wasm && !trust.checked)) return;
+  const id = ++generation;
+  pending = true;
+  update();
+  tell();
+  try {
+    const s = scenario(),
+      part = until ? { ...s, events: s.events.slice(0, until) } : s;
+    const result = await replayPackage(pkg, part, {
+      allowWasm: trust.checked,
+      trace: true,
+    });
+    if (generation !== id) return;
+    at = part.events.length;
+    if (!until) rows = result.trace;
+    data = result;
+    $("#views").hidden = false;
+    $("#position").textContent = "第 " + at + " / " + rows.length + " 条";
+    drawTrace(s);
+    paint();
+  } catch (e) {
+    if (id === generation) {
+      clearResults();
+      fail(e);
+    }
+  } finally {
+    if (id === generation) {
+      pending = false;
+      update();
+    }
+  }
+}
+$("#catalog").onchange = (e) => void choose(e.target.value);
+$("#package").onchange = (e) => {
+  const f = e.target.files[0];
+  if (!f) return;
+  $("#catalog").value = "";
+  e.target.value = "";
+  void usePackage(() => fileJSON(f, 768));
+};
+$("#load").onclick = () => $("#fixture").click();
+$("#fixture").onchange = async (e) => {
+  const f = e.target.files[0];
+  if (!f) return;
+  e.target.value = "";
+  clearResults();
+  const id = generation;
+  try {
+    const v = await fileJSON(f, 512);
+    if (id !== generation) return;
+    field.value = JSON.stringify(v, null, 2);
+    scenario();
+    tell("已载入事件，点击运行演练。");
+  } catch (e) {
+    if (id === generation) fail(e);
+  }
+};
+$("#add").onclick = () => {
+  const chat = $("#chat"),
+    sender = $("#sender").value.trim();
+  if (!sender || !chat.value.trim())
+    return tell("请填写模拟观众和消息。", true);
+  append({ kind: "chat", viewer: sender, content: chat.value });
+};
+$("#private").onclick = () => {
+  isPublic = false;
+  paint();
+};
+$("#public").onclick = () => {
+  isPublic = true;
+  paint();
+};
+$("#restore").onclick = () => {
+  clearResults();
+  tell();
+  field.value = JSON.stringify(original, null, 2);
+};
+$("#save").onclick = () => {
+  try {
+    save("replay.json", scenario());
+  } catch (e) {
+    fail(e);
+  }
+};
+$("#last").onclick = () => void preview();
+run.onclick = () => void preview();
+field.oninput = () => {
+  clearResults();
+  tell();
+};
+trust.onchange = () => {
+  clearResults();
+  tell();
+};
+$("#try").onclick = () => void choose("org.danmakuhime.signals");
+$("#try").disabled = true;
+field.value = JSON.stringify(empty, null, 2);
+async function start() {
+  try {
+    catalog = await verifyCatalog(await json("market/catalog.json"));
+    for (const item of catalog.items)
+      $("#catalog").append(new Option(item.package.name, item.package.id));
+    $("#catalog-state").textContent =
+      "已核验 " + catalog.items.length + " 个市场包";
+    if ($("#try")) $("#try").disabled = false;
+    if (!pkg && !generation && location.hash)
+      await choose(location.hash.slice(1));
+  } catch {
+    $("#catalog-state").textContent = "目录暂不可用，仍可读取本机安装包。";
+  }
+}
+void start();

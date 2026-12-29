@@ -25,6 +25,16 @@ node sdk/market.mjs check-submission demo-user feedback/author.json feedback/fee
 2. 在说明中列出目标用户、版本范围、场景、逐项权限用途、服务是否可能接收数据、兼容性、已知局限与支持渠道。提供预期演练结果。请勿提交私钥、账号数据、测试日志、直播录音、真实观众数据或含凭据的截图。
 3. 维护者审核后才会更新签名目录。先自行核对下载包和摘要。单文件安装不需要等待市场收录。
 
+## 按目录预检
+
+投稿前，推荐在 `submissions/<插件ID>/<版本>/` 放置 `author.json`、一个 `.dhplugin`、`replay.json`、`README.md` 和 `LICENSE`。README 写明上述使用说明和可核对的预期结果，LICENSE 写明你授予的许可。若附上 `manifest.json` 和 `selector.wasm`，工具会核对它们与包内内容一致。
+
+```sh
+node sdk/market.mjs check-folder demo-user submissions/dev.example.feedback/1.0.0 market/catalog.json
+```
+
+该命令只做本地预检，不执行脚本或客体模块，也不能替你在 GitHub 开 PR。请另行[演练安装包](DEBUGGING.md)。预检会提醒部分密钥文件、日志和构建目录，仍需人工检查待提交的内容。登记过的 GitHub 账号需继续使用原发布密钥。市场目录私钥只由维护者使用。
+
 ## 审核与签发
 
 - 维护者从可信版本运行检查工具，核对发起拉取请求的实际账号。不要运行投稿者的脚本或把签名密钥交给自动构建。检查权限是否与文案一致。重点检查公共展示、身份信息、设备动作、服务用途、离线行为和升级兼容性。审核时可要求补充演练材料。
