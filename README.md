@@ -8,6 +8,12 @@
 
 在网站按用途选择插件，展开查看权限、适用版本和作者，下载单个 `.dhplugin`。在兼容版本的弹幕姬中进入「偏好设置 → 管理与更新 → 扩展与诊断」，先试用，再安装和授权。支持直接在应用内浏览签名市场的版本可从「发现插件」安装。v3 示例需要 0.5.1 或兼容更新版，桌面应用的实际可用版本以作者提供的渠道为准。
 
+## 试试答疑候场板
+
+主持答疑时，观众发送「提问 麦克风怎么选？」即可排队。重新发问保留原位置。主播可以暂停收题、手动补题、顺延和跳过。问题留在本机，主动公开的面板只显示本场已答数量。
+
+[下载 1.0.0](https://libra-co.github.io/danmakuhime-plugins/market/packages/qboard.dhplugin) · [回放 15 条模拟消息与操作](https://libra-co.github.io/danmakuhime-plugins/debug.html#io.github.libra-co.qboard) · [阅读源码和使用说明](https://github.com/libra-co/danmakuhime-plugins/tree/main/submissions/io.github.libra-co.qboard/1.0.0)
+
 ## 我想做插件
 
 只想检查成品时，打开[安装包调试页](https://libra-co.github.io/danmakuhime-plugins/debug.html)。用自己的模拟事件逐步回放，切换主播和 OBS 面板，不用登录直播账号。要从最少字段开始，可把下面的 `signals` 换成 `blank`。
