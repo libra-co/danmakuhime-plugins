@@ -1,0 +1,45 @@
+{
+  "events": [
+    {
+      "kind": "button",
+      "content": "add",
+      "input": "确认麦克风音量",
+      "after": 0
+    },
+    {
+      "kind": "button",
+      "content": "add",
+      "input": "介绍今晚主题",
+      "after": 1
+    },
+    {
+      "kind": "button",
+      "content": "add",
+      "input": "回答观众问题",
+      "after": 2
+    },
+    {
+      "kind": "list",
+      "panel": "desk",
+      "block": 0,
+      "op": "first",
+      "row": 1,
+      "after": 3
+    },
+    {
+      "kind": "list",
+      "panel": "desk",
+      "block": 0,
+      "op": "remove",
+      "row": 2,
+      "after": 4
+    },
+    {
+      "kind": "list",
+      "panel": "desk",
+      "block": 0,
+      "op": "undo",
+      "after": 5
+    }
+  ]
+}

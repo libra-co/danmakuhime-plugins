@@ -1,11 +1,14 @@
-// The desktop rehearsal field accepts only an array. A project file can also
-// specify settings and simulated grants. Never put those in desktop events.
+// Desktop 0.5.2 can read projects and arrays. Keep an events-only export for
+// earlier clients. Never move project settings or permissions onto events.
 import { inputs } from "./contract.mjs";
 
 export function asScenario(value) {
   const s = Array.isArray(value) ? { events: value } : value;
-  if (!Array.isArray(s?.events) || !s.events.length || s.events.length > 50)
-    throw Error("请提供 1 至 50 条事件，可用事件数组或含 events 的对象");
+  if (!Array.isArray(s?.events))
+    throw Error("请提供事件数组或含 events 数组的完整项目。");
+  if (!s.events.length) throw Error("演练没有事件，请至少添加 1 条。");
+  if (s.events.length > 50)
+    throw Error("当前有 " + s.events.length + " 条事件，每次最多 50 条。");
   if (new TextEncoder().encode(JSON.stringify(s)).length > 512 * 1024)
     throw Error("演练脚本不能超过 512 KiB");
   if (
@@ -24,7 +27,129 @@ export function asScenario(value) {
     const bad = (reason) => {
       throw Error("第 " + (i + 1) + " 条事件" + reason);
     };
-    if (!event || !inputs.has(event.kind)) bad("类型无效");
+    if (
+      !event ||
+      (!inputs.has(event.kind) &&
+        !["scope", "access", "restart", "list"].includes(event.kind))
+    )
+      bad("类型无效");
+    const label = (v) =>
+      typeof v === "string" &&
+      v.trim() &&
+      [...v].length <= 72 &&
+      !/\p{Cc}/u.test(v);
+    if (event.expect !== undefined) {
+      const c = event.expect;
+      const map = (v) =>
+        v !== null && typeof v === "object" && !Array.isArray(v);
+      const dataKey = (v) =>
+        typeof v === "string" && /^[a-z0-9_]{1,40}$/.test(v);
+      if (
+        !map(c) ||
+        !Object.keys(c).length ||
+        Object.keys(c).some(
+          (k) =>
+            ![
+              "data",
+              "absent",
+              "connected",
+              "enabled",
+              "metrics",
+              "applied",
+              "reason",
+            ].includes(k),
+        )
+      )
+        bad("的 expect 需要有效的检查项");
+      for (const k of ["data", "metrics"])
+        if (
+          c[k] !== undefined &&
+          (!map(c[k]) || !Object.keys(c[k]).every(dataKey))
+        )
+          bad("的 expect." + k + " 需要键值对象");
+      if (c.metrics && !Object.values(c.metrics).every(Number.isSafeInteger))
+        bad("的 expect.metrics 需要整数");
+      for (const k of ["absent", "applied"])
+        if (
+          c[k] !== undefined &&
+          (!Array.isArray(c[k]) || !c[k].every(dataKey))
+        )
+          bad("的 expect." + k + " 需要代号数组");
+      for (const k of ["connected", "enabled"])
+        if (c[k] !== undefined && typeof c[k] !== "boolean")
+          bad("的 expect." + k + " 需要布尔值");
+      if (
+        c.reason !== undefined &&
+        ![
+          "list",
+          "scope",
+          "access",
+          "restart",
+          "permission",
+          "duplicate",
+          "offline",
+          "recovered",
+          "source",
+          "applied",
+          "ignored",
+        ].includes(c.reason)
+      )
+        bad("的 expect.reason 无效");
+    }
+    if (event.kind === "scope") {
+      if (![event.account, event.room, event.session].every(label))
+        bad("需要模拟账号 account、房间 room 和场次 session");
+      if (event.seed !== undefined) {
+        const seed = event.seed;
+        if (
+          !Number.isInteger(seed?.version) ||
+          seed.version < 1 ||
+          seed.version > 32 ||
+          !seed.values ||
+          typeof seed.values !== "object" ||
+          Array.isArray(seed.values)
+        )
+          bad("的 seed 需要有效旧版本和 values 对象");
+      }
+    }
+    if (event.kind === "access") {
+      if (!event.grants && !event.sources)
+        bad("请提供 grants 或 sources 模拟授权");
+      for (const name of ["grants", "sources"]) {
+        const items = event[name];
+        if (
+          items !== undefined &&
+          (!Array.isArray(items) ||
+            items.length > 50 ||
+            items.some(
+              (item) =>
+                typeof item !== "string" ||
+                !item.trim() ||
+                new TextEncoder().encode(item).length > 256,
+            ))
+        )
+          bad("的 " + name + " 需要代号数组");
+      }
+      if (
+        event.sources &&
+        (new Set(event.sources).size !== event.sources.length ||
+          event.sources.some((v) => {
+            const parts = /^(twitch|bilibili|youtube)\/(.+)$/u.exec(v);
+            return !parts?.[2]?.trim() || /\p{Cc}/u.test(v);
+          }))
+      )
+        bad("的 sources 需要不重复的 平台/来源 代号，例如 twitch/a");
+    }
+    if (
+      event.kind === "list" &&
+      (!label(event.panel) ||
+        !Number.isInteger(event.block) ||
+        event.block < 0 ||
+        !["first", "up", "down", "remove", "undo"].includes(event.op) ||
+        (event.op !== "undo" &&
+          (!Number.isInteger(event.row) || event.row < 0)))
+    )
+      bad("列表操作需要 panel、block、op 和行号 row");
     if (
       ["source_chat", "source_support"].includes(event.kind) &&
       !["bilibili", "twitch", "youtube"].includes(event.platform)
@@ -70,7 +195,18 @@ export function asScenario(value) {
 }
 
 const fields = new Set([
+  "expect",
   "kind",
+  "panel",
+  "block",
+  "op",
+  "row",
+  "grants",
+  "sources",
+  "account",
+  "room",
+  "session",
+  "seed",
   "after",
   "event_id",
   "content",
@@ -84,6 +220,15 @@ const fields = new Set([
   "cents",
   "count",
 ]);
+
+export function desktopProject(input) {
+  const s = asScenario(input);
+  desktopEvents(s);
+  const result = { events: s.events };
+  for (const key of ["settings", "setting", "grants", "trace"])
+    if (s[key] !== undefined) result[key] = s[key];
+  return result;
+}
 
 export function desktopEvents(value) {
   const s = asScenario(value);

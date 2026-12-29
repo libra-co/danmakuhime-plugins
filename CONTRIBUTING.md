@@ -8,6 +8,8 @@
 
 先阅读[署名、提交与撤回](sdk/PUBLISHING.md)。只提交自己有权分发的材料。插件投稿遵循自己的许可。使用登记账号发起拉取请求，内容放到 `submissions/<插件编号>/<版本>/`。请附上可公开分发的授权说明、使用场景、权限、兼容范围和演练预期，不直接改写已签名的目录。
 
+建议先在[作者中心](https://libra-co.github.io/danmakuhime-plugins/authors.html)对照目录核验签名、版本和权限。用 `node sdk/author.mjs prepare` 在新目录准备材料，`plan` 核对文件，`submit` 在明确确认摘要后发起投稿。审核后可用 `status` 查看处理进度。提交时请提供可复现的模拟事件，建议在关键步骤写入 `expect` 检查项。
+
 可用 `node sdk/market.mjs check-folder <GitHub账号> <版本目录> market/catalog.json` 预检目录与签名。请先在 [调试页](https://libra-co.github.io/danmakuhime-plugins/debug.html) 或 Node 工具上演练提交的同一个包。
 
 ## 改进工具和示例

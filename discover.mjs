@@ -7,6 +7,7 @@ import {
   meter,
   grant,
   localExample,
+  exampleSummary,
   json,
   save,
   message,
@@ -131,6 +132,14 @@ function detail({ package: p, category, github, digest, tags }) {
     "requirements",
     ...p.permissions.map((k) => node("li", "", grant[k] || k)),
   );
+  const expected = node("p", "sub");
+  expected.hidden = true;
+  void exampleSummary(p.id, digest).then((text) => {
+    if (text) {
+      expected.textContent = "示例预期 · " + text;
+      expected.hidden = false;
+    }
+  });
   const file = p.id + "-" + p.version + ".dhplugin";
   const download = button("下载插件 ↓", "btn primary", () => save(file, p));
   const sample = localExample(p.id);
@@ -177,6 +186,7 @@ function detail({ package: p, category, github, digest, tags }) {
       ),
     ),
     node("p", "", p.description),
+    expected,
     node("div", "row", badge(github), node("small", "", "作者和包签名已核验")),
     node("div", "tags", ...tags.map((t) => node("span", "", t))),
     node("h3", "", "安装到弹幕姬"),

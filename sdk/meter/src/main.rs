@@ -112,7 +112,10 @@ fn run() -> Result<()> {
         Guest::new(&code).map_err(|e| format!("初始化失败，上限 {LIMIT} · {}", describe(e)))?;
     let mut startup = session.startup;
     let mut rows = Vec::new();
+    let mut generation=0;
     for event in &events {
+        let next=event["generation"].as_u64().unwrap_or(0);
+        if generation!=next {session=Guest::new(&code)?; generation=next;}
         let index = event["index"].as_u64().ok_or("缺少事件序号")?;
         let mut first = Guest::new(&code)?;
         startup = startup.max(first.startup);

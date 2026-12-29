@@ -267,7 +267,8 @@
                       "set",
                       "remove",
                       "capture",
-                      "increment"
+                      "increment",
+                      "append"
                     ]
                   },
                   "value": {}
@@ -322,10 +323,86 @@
                         }
                       }
                     }
+                  },
+                  {
+                    "if": {
+                      "properties": {
+                        "op": {
+                          "const": "append"
+                        }
+                      }
+                    },
+                    "then": {
+                      "properties": {
+                        "value": {
+                          "type": "null"
+                        }
+                      }
+                    }
                   }
                 ]
+              },
+              "disabled_when": {
+                "type": "object",
+                "additionalProperties": false,
+                "properties": {
+                  "key": {
+                    "type": "string",
+                    "pattern": "^[a-z0-9_]{1,40}$"
+                  },
+                  "equals": {}
+                },
+                "required": [
+                  "key",
+                  "equals"
+                ]
               }
-            }
+            },
+            "allOf": [
+              {
+                "if": {
+                  "required": [
+                    "disabled_when"
+                  ]
+                },
+                "then": {
+                  "properties": {
+                    "on": {
+                      "const": "button"
+                    }
+                  }
+                }
+              },
+              {
+                "if": {
+                  "required": [
+                    "write"
+                  ],
+                  "properties": {
+                    "on": {
+                      "const": "button"
+                    },
+                    "write": {
+                      "properties": {
+                        "op": {
+                          "const": "append"
+                        }
+                      }
+                    }
+                  }
+                },
+                "then": {
+                  "required": [
+                    "form"
+                  ],
+                  "properties": {
+                    "form": {
+                      "const": true
+                    }
+                  }
+                }
+              }
+            ]
           }
         },
         "fields": {
@@ -545,7 +622,8 @@
                         "ranking",
                         "data",
                         "button",
-                        "input"
+                        "input",
+                        "list"
                       ]
                     },
                     "label": {
@@ -572,6 +650,25 @@
                     "rule": {
                       "type": "string",
                       "pattern": "^[a-z0-9_]{1,40}$"
+                    },
+                    "actions": {
+                      "type": "array",
+                      "items": {
+                        "enum": [
+                          "first",
+                          "up",
+                          "down",
+                          "remove",
+                          "undo"
+                        ]
+                      },
+                      "maxItems": 5,
+                      "uniqueItems": true,
+                      "not": {
+                        "const": [
+                          "undo"
+                        ]
+                      }
                     }
                   },
                   "required": [
@@ -637,6 +734,30 @@
                           "public": {
                             "const": false
                           }
+                        }
+                      }
+                    },
+                    {
+                      "if": {
+                        "properties": {
+                          "kind": {
+                            "const": "list"
+                          }
+                        }
+                      },
+                      "then": {
+                        "required": [
+                          "key"
+                        ],
+                        "properties": {
+                          "public": {
+                            "const": false
+                          }
+                        }
+                      },
+                      "else": {
+                        "properties": {
+                          "actions": false
                         }
                       }
                     }
@@ -827,7 +948,8 @@
                     "service": false,
                     "form": false,
                     "when": false,
-                    "write": false
+                    "write": false,
+                    "disabled_when": false
                   }
                 }
               }

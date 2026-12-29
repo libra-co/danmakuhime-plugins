@@ -1,5 +1,16 @@
 // Local developer preview. File contents are only read into memory.
-import { $, button, effects, grant, json, message, node, save } from "./ui.mjs";
+import {
+  $,
+  addList,
+  button,
+  effects,
+  grant,
+  json,
+  exampleSummary,
+  message,
+  node,
+  save,
+} from "./ui.mjs";
 import { asScenario } from "./sdk/scenario.mjs";
 import { openDesktopExport } from "./desktop.mjs";
 import { normalize } from "./sdk/contract.mjs";
@@ -11,6 +22,11 @@ const field = $("#events"),
   run = $("#run"),
   trust = $("#trust");
 const reasons = {
+  offline: "连接已断开",
+  source: "未授权来源",
+  scope: "切换范围",
+  restart: "重启实例",
+  access: "调整授权",
   duplicate: "重复事件",
   permission: "未授权该事件",
   subscription: "未订阅此输入",
@@ -25,6 +41,10 @@ const reasons = {
   amount: "增量为零",
 };
 const labels = {
+  list: "清单操作",
+  scope: "切换房间或场次",
+  restart: "重启实例",
+  access: "模拟授权",
   chat: "弹幕",
   source_chat: "额外频道",
   button: "手动操作",
@@ -69,7 +89,8 @@ function clearResults() {
   at = 0;
   rows = [];
   screen.replaceChildren(node("p", "", "重新运行后查看当前结果。"));
-  for (const sel of ["#views", "#interact", "#inspect"]) $(sel).hidden = true;
+  for (const sel of ["#views", "#interact", "#inspect", "#boundaries"])
+    $(sel).hidden = true;
   for (const sel of ["#actions", "#position", "#raw", "#timeline"])
     $(sel).replaceChildren();
   update();
@@ -119,8 +140,11 @@ async function usePackage(readPackage, readExample, fromMarket = false) {
     );
     if (revoked) throw Error("目录已撤回此包，停止演练。" + revoked.reason);
     const info = $("#package-info");
+    const summary = await exampleSummary(full.id, digest);
+    if (id !== generation) return;
     info.replaceChildren(
       node("strong", "", full.name + " · " + full.version),
+      summary ? node("p", "sub", "示例预期 · " + summary) : null,
       node(
         "span",
         "sub",
@@ -185,6 +209,7 @@ async function choose(id) {
   await usePackage(
     () => item.package,
     async (p) => {
+      if (!(await exampleSummary(p.id, item.digest))) return empty;
       if (p.id.startsWith("org.danmakuhime."))
         return json(
           p.api === 3 ? "sdk/v3/replay.json" : "sdk/examples/replay.json",
@@ -218,7 +243,7 @@ function append(e) {
     fail(e);
   }
 }
-function block(b, canInteract) {
+function block(b, canInteract, panel, index) {
   const box = node("div", "");
   box.style.setProperty("--span", b.span || 1);
   const manual = (input) =>
@@ -227,10 +252,18 @@ function block(b, canInteract) {
       content: b.rule,
       ...(input == null ? {} : { input }),
     });
-  if (b.kind === "button" && canInteract) {
+  const frame = data.trace?.at(-1);
+  const locked =
+    at !== rows.length ||
+    !!b.disabled ||
+    frame?.enabled === false ||
+    frame?.connected === false;
+  if (b.kind === "list" && canInteract) {
+    addList(box, b, panel, index, append, locked);
+  } else if (b.kind === "button" && canInteract) {
     box.classList.add("lab-control");
     const btn = button(b.label, "btn", () => manual());
-    btn.disabled = at !== rows.length;
+    btn.disabled = locked;
     box.append(btn);
   } else if (b.kind === "input" && canInteract) {
     const f = node("input", "");
@@ -239,7 +272,7 @@ function block(b, canInteract) {
     const submit = button("提交", "soft", () => {
       if (f.value.trim()) manual(f.value);
     });
-    submit.disabled = f.disabled = at !== rows.length;
+    submit.disabled = f.disabled = locked;
     box.append(node("label", "", b.label, f), submit);
   } else {
     box.append(node("small", "", b.label));
@@ -274,7 +307,8 @@ function paint() {
     const grid = node("div", "lab-grid", node("h3", "", c.title));
     grid.style.setProperty("--color", p.accent);
     grid.style.setProperty("--cols", p.columns);
-    for (const item of p.blocks) grid.append(block(item, !isPublic));
+    for (const [idx, item] of p.blocks.entries())
+      grid.append(block(item, !isPublic, c.id, idx));
     screen.append(grid);
     for (const b of pkg.program.panels.find((v) => v.id === c.id).blocks)
       if (b.metric) shown.add(b.metric);
@@ -322,6 +356,37 @@ function paint() {
   $("#raw").textContent = isPublic ? "" : JSON.stringify(data, null, 2);
   $("#interact").hidden = isPublic || !pkg.permissions.includes("chat");
   $("#add").disabled = at !== rows.length;
+  const group = $("#boundaries");
+  group.hidden = isPublic || pkg.api === 1;
+  group.replaceChildren();
+  if (!group.hidden) {
+    const f = data.trace?.at(-1);
+    const controls = [
+      [
+        f?.connected === false ? "模拟重连" : "模拟断开",
+        { kind: f?.connected === false ? "connect" : "disconnect" },
+      ],
+      [
+        f?.enabled === false ? "恢复模拟授权" : "模拟撤权",
+        { kind: "access", grants: f?.enabled === false ? pkg.permissions : [] },
+      ],
+      ["模拟重启", { kind: "restart" }],
+      [
+        "模拟换场",
+        {
+          kind: "scope",
+          account: f?.account ?? "demo",
+          room: f?.room ?? "demo",
+          session: "第 " + (at + 1) + " 场",
+        },
+      ],
+    ];
+    for (const [label, event] of controls) {
+      const btn = button(label, "soft", () => append(event));
+      btn.disabled = at !== rows.length || rows.length >= 50;
+      group.append(btn);
+    }
+  }
 }
 
 function drawTrace(s) {
@@ -331,7 +396,7 @@ function drawTrace(s) {
       const v = s.events[step.index - 1];
       const desc = step.applied.length
         ? "命中 " + step.applied.join("、")
-        : reasons[step.skipped[0]?.reason] || "未命中";
+        : reasons[step.skipped[0]?.reason] || reasons[step.reason] || "未命中";
       const btn = button("", "", () => void preview(step.index));
       btn.setAttribute("aria-current", String(step.index === at));
       const summary = [labels[step.kind] || step.kind, v?.content]

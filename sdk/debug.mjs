@@ -13,6 +13,15 @@ export async function replayPackage(
   if (Object.hasOwn(input, "publisher"))
     await verifyPackage(pkg, input.publisher);
   scenario = asScenario(scenario);
+  if (
+    pkg.api === 1 &&
+    scenario.events.some(
+      (e) =>
+        e.expect !== undefined ||
+        ["scope", "access", "list", "restart"].includes(e.kind),
+    )
+  )
+    throw Error("检查项和状态控制需要 SDK v2 或 v3");
   if (!pkg.wasm) return simulate(pkg, scenario, { trace });
   if (allowWasm !== true)
     throw Error(

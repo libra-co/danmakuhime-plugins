@@ -60,6 +60,27 @@ export async function verifyPackage(pkg, publisher) {
     throw Error("未能验证插件签名，请核对文件和当前环境的 Ed25519 支持");
   }
 }
+export async function verifyAuthor(identity) {
+  const { github, name, key, proof } = identity ?? {};
+  assert(
+    typeof github === "string" &&
+      typeof name === "string" &&
+      name.trim() &&
+      name.length <= 60 &&
+      !/\p{Cc}/u.test(name) &&
+      Object.keys(identity).sort().join(",") === "github,key,name,proof",
+    "发布者证明格式不完整",
+  );
+  try {
+    await verify(
+      key,
+      proof,
+      certificate + JSON.stringify({ github, name, key }),
+    );
+  } catch {
+    throw Error("发布者证明验签失败，请核对 author.json 与发布密钥");
+  }
+}
 export async function verifyCatalog(envelope) {
   const { format, catalog: doc, signature } = envelope;
   assert(
@@ -76,11 +97,7 @@ export async function verifyCatalog(envelope) {
   );
   for (const { github, name, key, proof } of doc.publishers) {
     assert(!authors.has(key) && !users.has(github));
-    await verify(
-      key,
-      proof,
-      certificate + JSON.stringify({ github, name, key }),
-    );
+    await verifyAuthor({ github, name, key, proof });
     authors.set(key, { github, name });
     users.add(github);
   }

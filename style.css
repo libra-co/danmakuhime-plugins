@@ -685,6 +685,13 @@ dialog::backdrop {
 body:has(dialog[open]) {
   overflow: hidden;
 }
+.case-list{display:grid;gap:8px;font-size:14px;min-width:0}
+.case-list>.row{justify-content:space-between;gap:7px;min-width:0}
+.case-list>.row+.row{border-top:1px solid var(--rule);padding-top:8px}
+.case-list b,.case-list small{display:block;overflow-wrap:anywhere}
+.case-list .row .row{gap:4px}
+.case-list button.soft,#boundaries .soft{font-size:12px;padding:5px 9px}
+#boundaries{gap:6px;margin-top:12px}
 .export-content,
 #detail-body {
   display: grid;

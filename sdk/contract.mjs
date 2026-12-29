@@ -1,7 +1,7 @@
 // Shared between the offline command line and the browser editor.
 // Inspection never instantiates a module. Execution is confined to the opt-in worker.
 import { inspectWasm } from "./wasm.mjs";
-import { versionParts } from "./versions.mjs";
+import { compare, versionParts } from "./versions.mjs";
 function assert(ok, message) {
   if (!ok) throw new Error(message);
 }
@@ -204,10 +204,23 @@ function validateExtras(
       const pos = path + ".blocks[" + idx + "]";
       keys(
         b,
-        ["kind", "label", "metric", "rule", "key", "public", "span"],
+        ["kind", "label", "metric", "rule", "key", "public", "span", "actions"],
         pos,
       );
       if (b.public) need(pos, "widgets");
+      if (b.actions !== undefined) {
+        assert(
+          b.kind === "list" &&
+            Array.isArray(b.actions) &&
+            b.actions.every((x) =>
+              ["first", "up", "down", "remove", "undo"].includes(x),
+            ) &&
+            new Set(b.actions).size === b.actions.length &&
+            (!b.actions.length || b.actions.some((op) => op !== "undo")),
+          pos + " 列表操作无效",
+        );
+        if (b.actions.length) need(pos, "controls");
+      }
       assert(
         clean(b.label, 80) &&
           integer(b.span === undefined ? 1 : b.span, 1, p.columns) &&
@@ -235,6 +248,7 @@ function validateExtras(
             (b.kind === "value" ||
               metric.kind === (b.kind === "bar" ? "progress" : "ranking"));
           break;
+        case "list":
         case "data":
           valid = data && dataKey(b.key) && !b.metric && !b.rule && !b.public;
           break;
@@ -289,6 +303,7 @@ function validateExtraRule(r, path, { data, panels = [], services = [] }) {
   if (
     r.write !== undefined ||
     r.when !== undefined ||
+    r.disabled_when !== undefined ||
     r.text?.includes("{data.")
   )
     assert(data, path + " 需声明 data");
@@ -304,6 +319,15 @@ function validateExtraRule(r, path, { data, panels = [], services = [] }) {
       path + " 数据条件无效",
     );
   }
+  if (r.disabled_when !== undefined) {
+    keys(r.disabled_when, ["key", "equals"], path + ".disabled_when");
+    assert(
+      r.on === "button" &&
+        dataKey(r.disabled_when.key) &&
+        Object.hasOwn(r.disabled_when, "equals"),
+      path + " 禁用条件需要有效的手动按钮规则",
+    );
+  }
   if (r.write !== undefined) {
     keys(r.write, ["key", "op", "value"], path + ".write");
     const { key, op, value } = r.write;
@@ -311,13 +335,19 @@ function validateExtraRule(r, path, { data, panels = [], services = [] }) {
       dataKey(key) &&
         ((op === "set" && value != null) ||
           (op === "increment" && Number.isSafeInteger(value)) ||
+          (op === "append" &&
+            value == null &&
+            (r.on !== "button" || r.form) &&
+            panels.some((p) =>
+              p.blocks.some((b) => b.kind === "list" && b.key === key),
+            )) ||
           (["capture", "remove"].includes(op) && value == null)),
       path + " 写入操作无效",
     );
   }
 }
 
-function validateProgram(program, grants, api) {
+function validateProgram(program, grants, api, required) {
   keys(
     program,
     [
@@ -349,6 +379,7 @@ function validateProgram(program, grants, api) {
   }
   function need(path, permission) {
     assert(permission, path + " 不支持此事件或动作");
+    required?.add(permission);
     assert(grants.includes(permission), path + " 缺少 " + permission + " 权限");
   }
   const ref = (s, ...types) =>
@@ -402,7 +433,9 @@ function validateProgram(program, grants, api) {
       ...ruleStrings,
       ...ruleNumbers,
       "reached",
-      ...(api === 3 ? ["form", "write", "when", "service", "platform"] : []),
+      ...(api === 3
+        ? ["form", "write", "when", "disabled_when", "service", "platform"]
+        : []),
     ]);
     for (const name of [...ruleStrings, "service", "platform"])
       if (r[name] !== undefined)
@@ -536,6 +569,11 @@ function validateProgram(program, grants, api) {
   }
 }
 
+export function requiredPermissions(pkg) {
+  const required = new Set();
+  validateProgram(pkg.program, pkg.permissions, pkg.api, required);
+  return required;
+}
 export function normalize(src) {
   const p = { ...src };
   assert(
@@ -582,6 +620,16 @@ export function normalize(src) {
     );
   } else {
     validateProgram(p.program, grants, p.api);
+    if (
+      p.program.panels?.some((q) => q.blocks.some((b) => b.kind === "list")) ||
+      p.program.rules.some((r) => r.disabled_when || r.write?.op === "append")
+    ) {
+      const minimum = /^>=\s*(\d+\.\d+\.\d+)\s*(?:,|$)/.exec(p.requires);
+      assert(
+        minimum && compare(minimum[1], "0.5.2") >= 0,
+        "列表和禁用条件需要 >=0.5.2 的应用版本声明",
+      );
+    }
     p.program = canonical(p.program);
     p.wasm ??= "";
   }

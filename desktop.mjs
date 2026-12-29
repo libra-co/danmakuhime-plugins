@@ -1,11 +1,15 @@
-// Shared by the editor and signed-package debugger. Only an explicit click
-// writes the clipboard. A selectable, local preview also works off HTTPS.
-import { desktopEvents } from "./sdk/scenario.mjs";
+// Only a deliberate click writes to the clipboard.
+import { desktopProject, desktopEvents } from "./sdk/scenario.mjs";
 import { button, message, node, save } from "./ui.mjs";
 
 export function openDesktopExport(input) {
-  const { events, hasOptions } = desktopEvents(input);
-  const text = JSON.stringify(events, null, 2);
+  const project = desktopProject(input);
+  const { events, hasOptions } = desktopEvents(project);
+  const needsLab = events.some(
+    (e) =>
+      e.expect !== undefined ||
+      ["scope", "restart", "list", "access"].includes(e.kind),
+  );
   const dialog = node("dialog", "desktop-export");
   const title = node("h2", "", "在弹幕姬里重放");
   title.id = "export-heading";
@@ -16,28 +20,68 @@ export function openDesktopExport(input) {
   area.readOnly = true;
   area.spellcheck = false;
   area.rows = 7;
-  area.value = text;
-  area.setAttribute("aria-label", "桌面端事件数组");
-  const status = node("p", "note");
+  const status = node("p", "note"),
+    hint = node("p", "sub");
   status.hidden = true;
   status.setAttribute("role", "status");
+  let complete = true;
+  const format = node("select");
+  format.setAttribute("aria-label", "导出格式");
+  format.append(
+    new Option("完整项目 · 0.5.2 起", "project"),
+    new Option(
+      needsLab ? "事件数组 · 含 0.5.2 专用操作" : "仅事件数组 · 兼容 0.5.1",
+      "events",
+    ),
+  );
   const copy = button(
     "复制全部 " + events.length + " 条事件",
     "btn primary",
     async () => {
+      const original = area.value;
       try {
-        await navigator.clipboard.writeText(text);
-        message(status, "已复制。粘贴到「开发者 · 重放事件」即可运行模拟。");
+        await navigator.clipboard.writeText(original);
+        if (area.value === original)
+          message(status, "已复制。粘贴到演练编辑器即可运行模拟。");
       } catch {
+        if (area.value !== original) return;
         area.focus();
         area.select();
         message(
           status,
-          "已选中全部事件。按 ⌘ C 或 Ctrl C 复制，也可保存文件。",
+          "已选中全部内容。按 ⌘ C 或 Ctrl C 复制，也可保存文件。",
         );
       }
     },
   );
+  const download = button("保存项目", "btn", () =>
+    complete
+      ? save("replay.json", project)
+      : save("desktop-events.json", events),
+  );
+  function choose() {
+    complete = format.value === "project";
+    hint.textContent = complete
+      ? "包含全部事件和本次模拟参数。请勿填入真实账号、密钥或观众信息。"
+      : [
+          needsLab
+            ? "模拟换场、授权、重启和列表操作需要 0.5.2。"
+            : "0.5.1 请粘贴到已安装插件的「开发者 · 重放事件」。",
+          hasOptions ? "此格式会省略顶层参数与模拟权限。" : "",
+        ].join("");
+    area.value = JSON.stringify(complete ? project : events, null, 2);
+    area.setAttribute(
+      "aria-label",
+      complete ? "桌面端演练项目" : "桌面端事件数组",
+    );
+    download.textContent = complete ? "保存项目" : "保存数组";
+    copy.textContent = complete
+      ? "复制项目 · " + events.length + " 条事件"
+      : "复制全部 " + events.length + " 条事件";
+    message(status, "");
+  }
+  format.onchange = choose;
+  choose();
   dialog.append(
     node(
       "div",
@@ -47,22 +91,12 @@ export function openDesktopExport(input) {
       node(
         "p",
         "",
-        "已安装 → 选择插件 → 本机演练 → 开发者 · 重放事件。粘贴下面的数组，再点「运行模拟」。",
+        "在弹幕姬 0.5.2 打开「插件实验室」，选择同一个插件，读取 JSON 或粘贴下面的内容，再点「运行模拟」。",
       ),
-      node(
-        "p",
-        "sub",
-        hasOptions
-          ? "只导出事件。当前文件还包含其他选项，请另行核对设置和权限。先改设置，再粘贴，以免输入被清空。"
-          : "这里包含编辑器中的全部模拟事件。先修改插件设置，再粘贴数组，以免输入被清空。",
-      ),
+      node("div", "row", format),
+      hint,
       area,
-      node(
-        "div",
-        "row",
-        copy,
-        button("保存数组", "btn", () => save("desktop-events.json", events)),
-      ),
+      node("div", "row", copy, download),
       status,
     ),
   );

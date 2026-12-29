@@ -1,0 +1,188 @@
+{
+  "events": [
+    {
+      "kind": "scope",
+      "account": "主播甲",
+      "room": "一号间",
+      "session": "首场",
+      "seed": {
+        "version": 1,
+        "values": {
+          "tasks": [
+            "从旧版本迁入的安排"
+          ],
+          "legacy": "old"
+        }
+      },
+      "after": 0,
+      "expect": {
+        "absent": [
+          "tasks",
+          "legacy"
+        ],
+        "data": {
+          "items": [
+            "从旧版本迁入的安排"
+          ]
+        }
+      }
+    },
+    {
+      "kind": "button",
+      "content": "add",
+      "input": "核对今天的流程",
+      "after": 1,
+      "expect": {
+        "applied": [
+          "add"
+        ],
+        "data": {
+          "items": [
+            "从旧版本迁入的安排",
+            "核对今天的流程"
+          ]
+        }
+      }
+    },
+    {
+      "kind": "disconnect",
+      "after": 2,
+      "expect": {
+        "connected": false
+      }
+    },
+    {
+      "kind": "button",
+      "content": "add",
+      "input": "断线期间应忽略",
+      "after": 3,
+      "expect": {
+        "reason": "offline",
+        "data": {
+          "items": [
+            "从旧版本迁入的安排",
+            "核对今天的流程"
+          ]
+        }
+      }
+    },
+    {
+      "kind": "connect",
+      "after": 4,
+      "expect": {
+        "connected": true
+      }
+    },
+    {
+      "kind": "access",
+      "grants": [],
+      "after": 5,
+      "expect": {
+        "enabled": false
+      }
+    },
+    {
+      "kind": "button",
+      "content": "add",
+      "input": "撤权后应忽略",
+      "after": 6,
+      "expect": {
+        "reason": "permission",
+        "data": {
+          "items": [
+            "从旧版本迁入的安排",
+            "核对今天的流程"
+          ]
+        }
+      }
+    },
+    {
+      "kind": "access",
+      "grants": [
+        "controls",
+        "private_data",
+        "panels"
+      ],
+      "after": 7,
+      "expect": {
+        "enabled": true
+      }
+    },
+    {
+      "kind": "restart",
+      "after": 8,
+      "expect": {
+        "data": {
+          "items": [
+            "从旧版本迁入的安排",
+            "核对今天的流程"
+          ]
+        }
+      }
+    },
+    {
+      "kind": "scope",
+      "account": "主播甲",
+      "room": "二号间",
+      "session": "串场",
+      "after": 9,
+      "expect": {
+        "absent": [
+          "items"
+        ]
+      }
+    },
+    {
+      "kind": "button",
+      "content": "add",
+      "input": "二号间专属",
+      "after": 10,
+      "expect": {
+        "data": {
+          "items": [
+            "二号间专属"
+          ]
+        }
+      }
+    },
+    {
+      "kind": "scope",
+      "account": "主播甲",
+      "room": "一号间",
+      "session": "第二场",
+      "after": 11,
+      "expect": {
+        "data": {
+          "items": [
+            "从旧版本迁入的安排",
+            "核对今天的流程"
+          ]
+        }
+      }
+    },
+    {
+      "kind": "button",
+      "content": "add",
+      "input": "换场后补充",
+      "after": 12
+    },
+    {
+      "kind": "list",
+      "panel": "desk",
+      "block": 0,
+      "op": "first",
+      "row": 2,
+      "after": 13,
+      "expect": {
+        "reason": "list",
+        "data": {
+          "items": [
+            "换场后补充",
+            "从旧版本迁入的安排",
+            "核对今天的流程"
+          ]
+        }
+      }
+    }
+  ]
+}

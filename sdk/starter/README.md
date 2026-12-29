@@ -2,6 +2,19 @@
 
 开发者写清单，主播决定是否启用。这个例子不在应用的内置示例目录里。使用独立 SDK 即可制作和演练，安装需要兼容的弹幕姬应用。
 
+## 先试用动态清单
+
+[直播流程单](rundown.json)使用私有动态列表，无需编写模块。在 [在线演练台](https://libra-co.github.io/danmakuhime-plugins/#play/rundown) 或弹幕姬 0.5.2「插件实验室」选择该示例，先看三条安排，再试置顶、移除和撤销。点击「换场与迁移」可以检查升级旧记录和不同房间的数据隔离。
+
+```sh
+node sdk/pack.mjs init rundown dev.example.flow "我的署名" flow
+node sdk/pack.mjs replay flow/manifest.json flow/replay.json --trace
+node sdk/pack.mjs replay flow/manifest.json sdk/starter/rundown-state.json
+node sdk/pack.mjs build flow/manifest.json flow/local.dhplugin
+```
+
+首次准备投稿时，还需编写 README.md 和 LICENSE。详见[作者工具](../PUBLISHING.md)。下面用一个更简单的 v2 插件演示完整过程。
+
 ## 先试一遍
 
 在公开仓库根目录可直接用 Node.js 20 及以上版本。创建目录后，按需要修改你自己的 `manifest.json`。

@@ -75,7 +75,7 @@ export type Json =
   null | boolean | string | number | Json[] | { [key: string]: Json };
 export type DataWrite = { key: string } & (
   | { op: "set"; value: Exclude<Json, null> }
-  | { op: "capture" | "remove" }
+  | { op: "capture" | "remove" | "append" }
   | { op: "increment"; value: number }
 );
 export interface DataSchema {
@@ -96,6 +96,7 @@ export type PanelBlock = { label: string; span?: number } & (
   | { kind: "value" | "bar" | "ranking"; metric: string; public?: boolean }
   | { kind: "button" | "input"; rule: string; public?: false }
   | { kind: "data"; key: string; public?: false }
+  | { kind: "list"; key: string; actions?: ListAction[]; public?: false }
 );
 export interface Panel {
   id: string;
@@ -113,6 +114,7 @@ export interface Rule {
   form?: boolean;
   write?: DataWrite;
   when?: { key: string; equals: Json };
+  disabled_when?: { key: string; equals: Json };
   equals?: string;
   role?: "moderators" | "owner";
   metric?: string;
@@ -192,32 +194,71 @@ export type SelectorOutput =
       data?: { put?: Record<string, Json>; remove?: string[] };
     };
 /** Synthetic replay data. Room, session, clock and name come from the host. */
-export type ReplayEvent = Pick<Frame, "kind"> &
-  Partial<
-    Pick<
-      Frame,
-      | "event_id"
-      | "content"
-      | "count"
-      | "cents"
-      | "recovered"
-      | "viewer"
-      | "role"
-      | "platform"
-      | "source"
-      | "input"
-      | "service"
-    >
-  > & {
-    /** Seconds since the rehearsal began, max 86400. */
-    after?: number;
-  };
-/** The desktop rehearsal text field accepts only ReplayEvent[]. */
+export type ListAction = "first" | "up" | "down" | "remove" | "undo";
+/** Lab controls do not become guest events or change real account permissions. */
+export type LabEvent = { after?: number } & (
+  | {
+      kind: "scope";
+      account: string;
+      room: string;
+      session: string;
+      seed?: { version: number; values: Record<string, Json> };
+    }
+  | { kind: "access"; grants?: Capability[]; sources?: string[] }
+  | { kind: "restart" }
+  | { kind: "list"; panel: string; block: number; op: ListAction; row?: number }
+);
+/** Optional postconditions in synthetic v2 / v3 fixtures. They never reach a guest. */
+export type ReplayCheck = {
+  data?: Record<string, Json>;
+  absent?: string[];
+  metrics?: Record<string, number>;
+  connected?: boolean;
+  enabled?: boolean;
+  reason?:
+    | "list"
+    | "scope"
+    | "access"
+    | "restart"
+    | "permission"
+    | "duplicate"
+    | "offline"
+    | "recovered"
+    | "source"
+    | "applied"
+    | "ignored";
+  applied?: string[];
+};
+export type ReplayEvent = { expect?: ReplayCheck } & (
+  | LabEvent
+  | (Pick<Frame, "kind"> &
+      Partial<
+        Pick<
+          Frame,
+          | "event_id"
+          | "content"
+          | "count"
+          | "cents"
+          | "recovered"
+          | "viewer"
+          | "role"
+          | "platform"
+          | "source"
+          | "input"
+          | "service"
+        >
+      > & {
+        /** Seconds since the rehearsal began, max 86400. */
+        after?: number;
+      })
+);
+/** Desktop 0.5.2 reads both. Older desktop editors require an array. */
 export type ReplayInput = Scenario | ReplayEvent[];
 export interface Scenario {
   /** SDK v1 single setting. */
   setting?: string;
-  /** Replay the requested subset, keeping all permissions the host requires. */
+  trace?: boolean;
+  /** In v2 and v3 a missing required permission pauses this simulated instance. */
   grants?: Capability[];
   settings?: SelectorInput["settings"];
   /** Provide 1 to 50 events in chronological order. */

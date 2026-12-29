@@ -1,0 +1,128 @@
+{
+  "id": "dev.example.rundown",
+  "name": "直播流程单",
+  "api": 3,
+  "version": "1.0.0",
+  "author": "SDK 示例作者",
+  "description": "把开场检查和临场灵感放进一个私人清单。可补充、置顶、调整顺序、移除和撤销。",
+  "requires": ">=0.5.2, <0.6.0",
+  "permissions": [
+    "controls",
+    "private_data",
+    "panels"
+  ],
+  "program": {
+    "data": {
+      "version": 2,
+      "quota": 12288,
+      "migrations": [
+        {
+          "from": 1,
+          "rename": {
+            "tasks": "items"
+          },
+          "remove": [
+            "legacy"
+          ]
+        }
+      ]
+    },
+    "fields": [
+      {
+        "kind": "toggle",
+        "label": "允许手动补充",
+        "id": "can_add",
+        "default": true
+      }
+    ],
+    "panels": [
+      {
+        "id": "desk",
+        "title": "直播流程单",
+        "accent": "#117C72",
+        "columns": 2,
+        "blocks": [
+          {
+            "kind": "list",
+            "key": "items",
+            "label": "接下来",
+            "span": 2,
+            "actions": [
+              "first",
+              "up",
+              "down",
+              "remove",
+              "undo"
+            ]
+          },
+          {
+            "kind": "input",
+            "label": "添加一项",
+            "rule": "add",
+            "span": 2
+          },
+          {
+            "kind": "button",
+            "label": "暂停添加",
+            "rule": "pause"
+          },
+          {
+            "kind": "button",
+            "label": "继续添加",
+            "rule": "resume"
+          }
+        ]
+      }
+    ],
+    "rules": [
+      {
+        "id": "add",
+        "on": "button",
+        "form": true,
+        "label": "添加一项",
+        "enabled": "$can_add",
+        "disabled_when": {
+          "key": "paused",
+          "equals": true
+        },
+        "write": {
+          "op": "append",
+          "key": "items"
+        }
+      },
+      {
+        "id": "pause",
+        "on": "button",
+        "label": "暂停添加",
+        "disabled_when": {
+          "key": "paused",
+          "equals": true
+        },
+        "write": {
+          "op": "set",
+          "key": "paused",
+          "value": true
+        }
+      },
+      {
+        "id": "resume",
+        "on": "button",
+        "label": "继续添加",
+        "when": {
+          "key": "paused",
+          "equals": true
+        },
+        "write": {
+          "op": "set",
+          "key": "paused",
+          "value": false
+        }
+      }
+    ],
+    "places": {
+      "tasks": [
+        "desk"
+      ]
+    }
+  }
+}

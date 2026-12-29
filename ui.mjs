@@ -88,7 +88,14 @@ export const effects = {
   vts_hotkey: "热键",
   vts: "表情",
 };
+let checkpoints;
+export async function exampleSummary(id, digest) {
+  checkpoints ??= json("sdk/checkpoints.json").catch(() => ({}));
+  const example = (await checkpoints)[id];
+  return example?.digest === digest ? example.summary : "";
+}
 export const templates = {
+  rundown: "直播流程单 · 动态列表",
   signals: "跨台反馈台",
   votegrid: "双选互动板",
   interpreter: "跨台翻译助手",
@@ -106,6 +113,58 @@ export function format(v, unit) {
   if (unit === "cents") return "¥" + (v / 100).toFixed(2);
   if (unit === "seconds") return Math.floor(v / 60) + " 分 " + (v % 60) + " 秒";
   return String(v) + (unit === "points" ? " 分" : "");
+}
+export function addList(el, b, panel, index, append, locked = false) {
+  const part = node("section", "case-list");
+  const ops = b.actions ?? [],
+    rows = b.rows ?? [];
+  const labels = {
+    first: "置顶",
+    up: "上移",
+    down: "下移",
+    remove: "移除",
+    undo: "撤销上一步",
+  };
+  const act = (op, row, disabled) => {
+    const ctl = button(labels[op], "soft", () =>
+      append({ kind: "list", panel, block: index, op, row }),
+    );
+    ctl.disabled = locked || disabled || b.invalid;
+    if (op !== "undo")
+      ctl.setAttribute("aria-label", labels[op] + "第 " + (row + 1) + " 项");
+    return ctl;
+  };
+  part.append(
+    node(
+      "div",
+      "row",
+      node("b", "", b.label + " · " + rows.length),
+      ops.includes("undo") ? act("undo", 0, !b.undo) : null,
+    ),
+  );
+  if (b.invalid) part.append(node("small", "error", "请检查清单格式和长度。"));
+  else if (!rows.length) part.append(node("small", "sub", "清单为空"));
+  else
+    for (const [i, item] of rows.entries()) {
+      const title = node(
+        "div",
+        "",
+        node("b", "", i + 1 + ". " + (item.text || "无标题")),
+        item.detail ? node("small", "", item.detail) : null,
+      );
+      const actions = ops
+        .filter((k) => k !== "undo")
+        .map((k) =>
+          act(
+            k,
+            i,
+            ((k === "first" || k === "up") && i === 0) ||
+              (k === "down" && i === rows.length - 1),
+          ),
+        );
+      part.append(node("div", "row", title, node("div", "row", ...actions)));
+    }
+  el.append(part);
 }
 export function meter(v, n) {
   const el = node("span", "track"),
