@@ -7,7 +7,7 @@ import { verifyPackage } from "./catalog.mjs";
 export async function replayPackage(
   input,
   scenario,
-  { allowWasm = false, trace = false } = {},
+  { allowWasm = false, trace = false, measure = false } = {},
 ) {
   const pkg = normalize(input);
   if (Object.hasOwn(input, "publisher"))
@@ -18,9 +18,14 @@ export async function replayPackage(
     throw Error(
       "包内含 WebAssembly，未执行。确认来源可信后才可使用 --allow-wasm。",
     );
-  const job = { pkg, scenario, trace: !!trace };
-  const url = new URL("./worker.mjs", import.meta.url);
   const browser = typeof document !== "undefined";
+  const job = {
+    pkg,
+    scenario,
+    trace: !!trace,
+    measure: !browser && measure === true,
+  };
+  const url = new URL("./worker.mjs", import.meta.url);
   const worker = browser
     ? new Worker(url, { type: "module" })
     : new (await import("node:worker_threads")).Worker(url, {

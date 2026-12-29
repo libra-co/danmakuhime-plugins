@@ -12,7 +12,7 @@ node sdk/pack.mjs check feedback/local.dhplugin
 node --test sdk/test.mjs
 ```
 
-请优先[调试最终安装包](DEBUGGING.md)。Node 可以验签并回放签名包。执行可信的 WebAssembly 包需要显式添加 `--allow-wasm`，可加 `--trace` 检查每条事件。下文的 `./dhplugin` 仅随 Mac 工具箱提供，公开仓库不含主程序或原生工具。
+请优先[调试最终安装包](DEBUGGING.md)。Node 可以验签并回放签名包。执行可信的 WebAssembly 包需要显式添加 `--allow-wasm`，可加 `--trace` 检查每条事件。需要评估执行预算时，使用[可选的 wasmi 检查](DEBUGGING.md#可选的-webassembly-预算检查)。下文的 `./dhplugin` 仅随 Mac 工具箱提供，公开仓库不含主程序与该二进制工具。
 
 **先用[第三方插件入门](starter/README.md)完成一次从制作到安装的演练**。详见 [SDK v2](v2.md)。支持声明式规则、匿名身份、持久累计、待办、动作、界面与 OBS 组件，以及可选 WebAssembly 选择器。外部开发者可直接复制[每日签到](examples/checkin.json)、[目标条](examples/goal.json)或[房管口令](examples/director.json)清单。v1 和 v2 包可以同时安装。
 

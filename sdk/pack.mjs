@@ -1,5 +1,5 @@
 // Node.js 20+. Inspection and packaging never instantiate a module.
-// Only an explicit replay --allow-wasm can execute a guest in a worker.
+// Only replay or budget with an explicit --allow-wasm may run a guest.
 import {
   existsSync,
   mkdirSync,
@@ -26,6 +26,7 @@ const help = [
   "  build <声明式清单> <新包.dhplugin> [作者私钥]",
   "  pack <清单> <模块.wasm> <新包.dhplugin> [作者私钥]",
   "  replay <清单或安装包> <演练.json> [--trace] [--allow-wasm]",
+  "  budget <安装包.dhplugin> <演练.json> --allow-wasm [--json]  (可选，需要 Cargo)",
   "  desktop-events <演练.json> [新数组.json]",
   "  keygen <新私钥.pem>",
   "  sign <未签名包> <作者私钥> <新包.dhplugin>",
@@ -135,6 +136,22 @@ async function main() {
       dir,
       "。修改 manifest.json 后，用 replay 命令检查效果。",
     );
+    return;
+  }
+  if (command === "budget") {
+    const [file, scenario, ...flags] = args;
+    assert(
+      file &&
+        scenario &&
+        flags.includes("--allow-wasm") &&
+        flags.every((f) => ["--allow-wasm", "--json"].includes(f)),
+      help,
+    );
+    const { budget } = await import("./budget.mjs");
+    await budget(read(file), read(scenario), {
+      allowWasm: flags.includes("--allow-wasm"),
+      json: flags.includes("--json"),
+    });
     return;
   }
   if (command === "desktop-events" && [1, 2].includes(args.length)) {

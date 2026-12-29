@@ -351,6 +351,125 @@ test("only opt-in workers execute selectors and host checks still gate writes", 
   p.program.rules[0].when = { key: "ok", equals: true };
   assert.equal((await replay([yes])).data.hidden, undefined);
 });
+test("meter frames use the exact rehearsal calls, omit duplicates and stay out of normal output", async () => {
+  const p = sample("signals");
+  p.wasm = tinySelector({
+    rules: ["main_audio"],
+    data: { put: { memo: "本地状态" } },
+  });
+  const first = { kind: "chat", content: "没声音", event_id: "first" };
+  const events = [first, first, { kind: "chat", content: "你好", after: 4 }];
+  const plain = await replayPackage(p, events, {
+    allowWasm: true,
+    trace: true,
+  });
+  assert.ok(!Object.hasOwn(plain, "measurements"));
+  const { measurements, ...measured } = await replayPackage(p, events, {
+    allowWasm: true,
+    trace: true,
+    measure: true,
+  });
+  assert.deepEqual(measured, plain);
+  assert.deepEqual(
+    measurements.map((m) => m.index),
+    [1, 3],
+  );
+  assert.equal(JSON.parse(measurements[1].body).data.memo, "本地状态");
+  assert.deepEqual(JSON.parse(measurements[0].expected).rules, ["main_audio"]);
+  const legacy = await replayPackage(
+    json("examples", "questions.dhplugin"),
+    [
+      { kind: "chat", content: "提问 你好", recovered: true },
+      { kind: "chat", content: "提问 今天好吗？" },
+    ],
+    { allowWasm: true, measure: true },
+  );
+  assert.deepEqual(
+    legacy.measurements.map((c) => [c.index, c.kind, c.cents]),
+    [[2, 1, 0]],
+  );
+});
+test("budget requires explicit trust, WebAssembly and matching events before using Cargo", async (t) => {
+  const pkg = join(sdk, "examples", "questions.dhplugin");
+  const fixture = join(sdk, "examples", "replay.json");
+  const { budget } = await import("./budget.mjs");
+  await assert.rejects(
+    budget(
+      json("examples", "questions.dhplugin"),
+      json("examples", "replay.json"),
+    ),
+    /--allow-wasm/,
+  );
+  assert.throws(() => cli("pack", "budget", pkg, fixture), /--allow-wasm/);
+  const dir = mkdtempSync(join(tmpdir(), "dh-no-calls-"));
+  t.after(() => rmSync(dir, { recursive: true, force: true }));
+  const none = join(dir, "none.json");
+  writeFileSync(none, JSON.stringify([{ kind: "disconnect" }]));
+  assert.throws(
+    () => cli("pack", "budget", pkg, none, "--allow-wasm"),
+    /没有调用模块/,
+  );
+  assert.throws(
+    () =>
+      cli(
+        "pack",
+        "budget",
+        join(sdk, "v3", "signals.json"),
+        fixture,
+        "--allow-wasm",
+      ),
+    /WebAssembly/,
+  );
+});
+// Rust stays optional, including for the standard Node test suite. Only run
+// the known sample and generated selectors here, never marketplace uploads.
+if (process.env.DH_CHECK_METER === "1") {
+  test("wasmi measures v1, v2 and v3 without leaking input in stdout", (t) => {
+    const dir = mkdtempSync(join(tmpdir(), "dh-budget-"));
+    t.after(() => rmSync(dir, { recursive: true, force: true }));
+    const fixture = join(dir, "events.json");
+    const chat = {
+      kind: "chat",
+      content: "提问 合成内容仅供演练",
+      event_id: "first",
+    };
+    writeFileSync(
+      fixture,
+      JSON.stringify([chat, chat, { ...chat, event_id: "next", after: 3 }]),
+    );
+    const templates = [
+      json("examples", "questions.dhplugin"),
+      { ...json("starter", "avcheck.json"), wasm: tinySelector([]) },
+      { ...sample("signals"), wasm: tinySelector([]) },
+    ];
+    for (const p of templates) {
+      const file = join(dir, p.api + ".dhplugin");
+      writeFileSync(file, JSON.stringify(p));
+      const out = cli(
+        "pack",
+        "budget",
+        file,
+        fixture,
+        "--allow-wasm",
+        "--json",
+      );
+      assert.doesNotMatch(out, /合成内容|expected|body|measurements/);
+      const report = JSON.parse(out);
+      assert.equal(report.limit, 250000);
+      assert.equal(report.events, 3);
+      assert.deepEqual(
+        report.calls.map((row) => row.index),
+        [1, 3],
+      );
+      assert.ok(
+        report.calls.every(
+          (row) => row.cold > 0 && row.sequence > 0 && row.sameAfterRestart,
+        ),
+      );
+      assert.ok(report.max <= report.limit);
+    }
+  });
+}
 test("static ABI validation, memory cap and bounded selector proposals", async () => {
   const p = sample("signals");
   const run = () =>
