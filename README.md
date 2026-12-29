@@ -2,7 +2,7 @@
 
 面向主播和开发者的独立插件市场。这里提供 MIT 许可的 SDK、文档、可运行示例和已签名的市场目录。本项目不包含桌面应用、桌面端原生工具或应用源码。
 
-[浏览插件](https://libra-co.github.io/danmakuhime-plugins/#market) · [在线演练](https://libra-co.github.io/danmakuhime-plugins/#play) · [开发文档](https://libra-co.github.io/danmakuhime-plugins/#guide) · [下载纯源码工具箱](https://libra-co.github.io/danmakuhime-plugins/DanmakuHime-Plugins.zip)
+[浏览插件](https://libra-co.github.io/danmakuhime-plugins/#market) · [在线演练](https://libra-co.github.io/danmakuhime-plugins/#play) · [开发文档](https://libra-co.github.io/danmakuhime-plugins/#guide) · [作者中心](https://libra-co.github.io/danmakuhime-plugins/authors.html) · [下载纯源码工具箱](https://libra-co.github.io/danmakuhime-plugins/DanmakuHime-Plugins.zip)
 
 ## 我是主播
 
@@ -14,9 +14,11 @@
 
 [下载 1.0.0](https://libra-co.github.io/danmakuhime-plugins/market/packages/qboard.dhplugin) · [回放 15 条模拟消息与操作](https://libra-co.github.io/danmakuhime-plugins/debug.html#io.github.libra-co.qboard) · [阅读源码和使用说明](https://github.com/libra-co/danmakuhime-plugins/tree/main/submissions/io.github.libra-co.qboard/1.0.0)
 
-在应用内试用时输入 `提问 麦克风怎么选？`。要验证改题、顺延和重复投递，在调试页点「导出到弹幕姬」，再把事件数组粘贴到已安装插件的「本机演练 → 开发者 · 重放事件」。预期待答 2、已答 1。[完整验收步骤](sdk/DEBUGGING.md#把同一场演练带到-mac)
+从弹幕姬 0.5.2 的「插件实验室」选答疑候场板，核对签名和模块后运行 15 条示例。预期待答 2、已答 1。点「答完，下一题」后应只剩调音台问题。网页「导出到弹幕姬」支持完整项目，0.5.1 的已安装插件请选事件数组。[完整验收步骤](sdk/DEBUGGING.md#把同一场演练带到-mac)
 
 ## 我想做插件
+
+[直播流程单](sdk/starter/rundown.json)演示私有动态列表、置顶和撤销。[演练项目](sdk/starter/rundown-state.json)演示多房间切换、断线与升级验证。使用这些增补能力需要 0.5.2 或兼容的更新版本。通过 `node sdk/author.mjs --help` 查看投稿、修订和上架查询命令。
 
 只想检查成品时，打开[安装包调试页](https://libra-co.github.io/danmakuhime-plugins/debug.html)。用自己的模拟事件逐步回放，切换主播和 OBS 面板，不用登录直播账号。要从最少字段开始，可把下面的 `signals` 换成 `blank`。
 

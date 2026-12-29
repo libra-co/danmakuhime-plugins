@@ -14,22 +14,50 @@
 
 ## 把同一场演练带到 Mac
 
-弹幕姬 0.5.1 的「开发者 · 重放事件」接受 **1 至 50 条事件组成的 JSON 数组**。直接粘贴包含 `events` 的项目对象时，即使只有几条，也可能提示「请选择最多 50 条模拟事件」。
+弹幕姬 0.5.2 的「插件实验室」可从欢迎页、登录页、独立试用版顶部或插件中心进入。无须直播账号、安装或真实权限。一次回放只使用内存中全新的演练数据。输入 1 至 50 条事件，上限 512 KiB。
 
-1. 打开[答疑候场板的完整案例](https://libra-co.github.io/danmakuhime-plugins/debug.html#io.github.libra-co.qboard)，核对签名，信任后运行。第 5 步改题不会改变顺序。第 15 步待答 2、已答 1，公开面板只有已答计数。
-2. 在调试页点「导出到弹幕姬」。在线演练台也可切到「模拟事件」再导出。核对后复制全部事件或保存为 `desktop-events.json`。导出包含编辑器里的全部事件，即使时间线目前停在中间。
-3. 打开兼容的标准版，登录后进入「偏好设置 → 管理与更新 → 扩展与诊断」。可在「发现插件」检查更新，或用「安装本地插件」。如果文件选择器的「打开」呈灰色，先进入包所在文件夹，再单击实际的 `.dhplugin` 文件。不要选择源码 ZIP。
-4. 安装前可在「模拟观众弹幕」输入 `提问 麦克风怎么选？` 并点「本机试用」。留空时的通用样本可能没有匹配口令。安装后即使保持停用，也可在「已安装」里找到插件，展开「本机演练 → 开发者 · 重放事件」，粘贴数组并点「运行模拟」。无需接入真实直播间。
-5. 桌面演练只接收事件，`settings`、`setting` 和 `grants` 不随数组传递。先修改参数再粘贴事件，修改参数可能重置演练区。不要为对比模拟结果而授予真实权限。保留完整项目文件，方便继续调整。需要移除测试插件时，展开「版本与文件」并选择「卸载」。
+1. 在[安装包调试页](https://libra-co.github.io/danmakuhime-plugins/debug.html#io.github.libra-co.qboard)打开答疑候场板，核对作者、版本和摘要。「导出到弹幕姬」默认选择完整项目。可保存 `replay.json`，或直接复制。
+2. 在 Mac 选择「答疑候场板」，也可打开已核验的本机安装包。确认信任后才勾选允许运行模块。用「读取 JSON」导入，或将内容粘贴到「查看或编辑事件」。市场示例已带同一批 15 条事件，可直接运行。
+3. 核对待答 2 题、本场已答 1 题。点「答完，下一题」，应只剩调音台问题，已答变为 2。切换到「OBS 公开面板」只应看到本场已答。全程只处理模拟输入。
+4. 编辑参数时保留事件与展开状态，旧结果作废。完整项目中的 `settings` 或 `setting` 默认覆盖同名参数。可关闭「本次使用文件里的参数」再运行。项目里的 `grants` 只影响模拟。要比较两次运行，请先复制项目并保留原文件。
+5. 已安装插件可进入「本机演练 → 开发者 · 重放事件」。错误会指出对应事件，运行中途遇到条件不符或检查失败时可选择「运行到出错前」。失败不会改动插件的真实数据。
 
-命令行也能从同一份文件导出。省略目标路径时只向标准输出写入 JSON 数组，提示写入标准错误。已有目标文件不会被覆盖。下面的命令从工具箱根目录执行。
+### 使用 0.5.1
+
+旧版编辑器只接收事件数组。网页导出时选「仅事件数组」，或运行下面的命令。同名设置需手动核对，建议先修改设置再粘贴。旧客户端不支持新的换场、授权、重启、列表操作和状态检查。
 
 ```sh
 node sdk/pack.mjs desktop-events market/replays/io.github.libra-co.qboard.json desktop-events.json
-node sdk/pack.mjs replay market/packages/qboard.dhplugin desktop-events.json --allow-wasm --trace
 ```
 
-导出的数组也能重新读入调试页、在线演练台或命令行。更换同一编号的本机包时，调试页保留当前模拟事件，清除旧结果并重新要求确认模块。刷新页面前请保存手工编辑的内容。
+## 检查状态与迁移
+
+使用 [直播流程单](starter/rundown.json) 和 [换场样本](starter/rundown-state.json) 模拟跨房间、换场、断线、撤权、恢复、重启和旧版迁移。最后一条会将新补充的安排置顶。再用[迁移失败样本](starter/rundown-migration-failure.json)确认目标键冲突会在第 1 条报告失败。后一条命令应以非零状态退出。
+
+```sh
+node sdk/pack.mjs replay sdk/starter/rundown.json sdk/starter/rundown-state.json --trace
+node sdk/pack.mjs replay sdk/starter/rundown.json sdk/starter/rundown-migration-failure.json
+```
+
+| 事件 | 行为 |
+| --- | --- |
+| `scope` | 用虚构的 `account`、`room`、`session` 切换范围。相同账号和房间共享私有数据，按场次计算的指标分别统计。首次进入该范围时可给 `seed` 提供 `version` 和 `values`。之后禁止重复灌入旧数据 |
+| `disconnect`、`connect` | 断开和恢复模拟连接。断线期间普通事件跳过，不会在重连后补做。相同房间与来源的重复 `event_id` 不会再次触发状态变化 |
+| `access` | `grants` 是清单权限子集，`sources` 是模拟连接代号数组，例如 `["twitch/a"]`。传空数组可撤销。启用来源限制后，切换范围、断开、重启或重新授权时，需重新指定连接 |
+| `restart` | 重建执行实例，清除未完成计时、临时授权和撤销记录，保留房间私有数据与统计 |
+| `list` | 使用 `panel`、从 0 开始的 `block`、`op` 和从 0 开始的 `row`。`undo` 不需要行号。宿主只接受对应区块已声明的操作 |
+
+v2 和 v3 的每条模拟事件都可附带 `expect`。检查紧跟这条事件执行，失败时立即停止并指出字段，检查项不会发给插件。`data` 检查指定键的完整值，`absent` 检查键确实不存在，`metrics` 检查当前指标值。还可检查 `enabled`、`connected`、`reason` 和顺序完全相同的 `applied`。例如以下内容可直接用于流程单。
+
+```json
+{"events":[
+  {"kind":"button","content":"add","input":"开场","expect":{"data":{"items":["开场"]}}},
+  {"kind":"scope","account":"另一位","room":"B","session":"1","expect":{"absent":["items"]}},
+  {"kind":"scope","account":"demo","room":"demo","session":"2","expect":{"data":{"items":["开场"]}}}
+]}
+```
+
+`--trace` 提供每步的命中情况与各场次的统计。`scope`、`access`、`restart` 和 `list` 只控制模拟器，永远不会送进 WebAssembly。重放结束后不会留下可读取的安装记录、房间数据或授权。手动保存的演练文件可能含私有值，请使用虚构输入。
 
 ## 从最小例子开始
 
@@ -70,7 +98,7 @@ node sdk/pack.mjs replay build.dhplugin replay.json --allow-wasm --trace
 | `trace[].applied` | 通过本轮条件并执行到动作或写入阶段的规则编号 |
 | `trace[].skipped` | 跳过的规则和原因。常见原因是重复事件 `duplicate`、缺授权 `permission`、未订阅 `subscription`、选择器未选中 `selector`、条件不符 `condition`、逐人冷却 `member_cooldown` 和补回 `recovered` |
 
-提交场景最多 50 条事件。按时间顺序填写 `after` 秒数。同一来源的 `event_id` 代表同一条记录。主房间和额外频道使用独立身份范围。可以提供 `grants` 列出希望模拟的权限子集，必须保留规则必需项。v1 可使用 `setting` 传入单个设置字符串。v2 和 v3 使用 `settings` 对象，字段定义见[类型声明](index.d.ts)。
+提交场景最多 50 条事件。按时间顺序填写 `after` 秒数。同一来源的 `event_id` 代表同一条记录。主房间和额外频道使用独立身份范围。可以提供 `grants` 列出希望模拟的权限子集，缺少规则必需项时 v2 或 v3 插件在演练中暂停，恢复授权后才能继续执行。v1 可使用 `setting` 传入单个设置字符串。v2 和 v3 使用 `settings` 对象，字段定义见[类型声明](index.d.ts)。
 
 ## 可选的 WebAssembly 预算检查
 

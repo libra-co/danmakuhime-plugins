@@ -1,0 +1,193 @@
+{
+  "org.danmakuhime.signals": {
+    "digest": "8b6cf64c18768ef9c20b297e936c9bd91b49102d466edbb21f565ac244b843b6",
+    "fixture": "sdk/v3/replay.json",
+    "summary": "声音反馈 2 条，画面反馈 1 条，生成 3 条待办。",
+    "metrics": {
+      "audio": 2,
+      "video": 1
+    },
+    "effects": [
+      "task",
+      "task",
+      "task"
+    ]
+  },
+  "org.danmakuhime.votegrid": {
+    "digest": "19658c499a6af04871d3a13262766ec979775a8729e9cef928489bfd7361ce92",
+    "fixture": "sdk/v3/replay.json",
+    "summary": "两个选项各 1 票。",
+    "metrics": {
+      "first": 1,
+      "second": 1
+    },
+    "effects": []
+  },
+  "org.danmakuhime.interpreter": {
+    "digest": "e7cb7cb961334b941b4795b48c78e2253d8bc932212069d71aa0d05260d8133b",
+    "fixture": "sdk/v3/replay.json",
+    "summary": "显示一条模拟译文，可检查服务请求与回执。",
+    "metrics": {
+      "done": 1
+    },
+    "effects": [
+      "service",
+      "service",
+      "service",
+      "service",
+      "note",
+      "service"
+    ]
+  },
+  "org.danmakuhime.copilot": {
+    "digest": "a57864f19083369f91abbfde7ce57b39c4ac090f7decd98173d24213581e5157",
+    "fixture": "sdk/v3/replay.json",
+    "summary": "出现一次草稿请求和一条待办，不发送回复。",
+    "metrics": {},
+    "effects": [
+      "service",
+      "task"
+    ]
+  },
+  "org.danmakuhime.backers": {
+    "digest": "d36ff32a957a792d046fbb0c12d4b34fb6678d45fc408a977e24a42539668771",
+    "fixture": "sdk/v3/replay.json",
+    "summary": "主房间和其他频道各一条支持，生成两条待办。",
+    "metrics": {
+      "paid": 1,
+      "remote": 1
+    },
+    "effects": [
+      "task",
+      "task"
+    ]
+  },
+  "org.danmakuhime.checkin": {
+    "digest": "308ac435cb5d55c6a2cb64eb743783d57d43d10a632dbd2633e4b2277f83affb",
+    "fixture": "sdk/examples/replay.json",
+    "summary": "签到榜出现两位观众，并生成两条提醒。",
+    "metrics": {
+      "score": 2
+    },
+    "effects": [
+      "note",
+      "note"
+    ]
+  },
+  "org.danmakuhime.goal": {
+    "digest": "47a5c15543757a13d9f12ca795b63096eb7f108bbf41568507f676eb4cbc83f8",
+    "fixture": "sdk/examples/replay.json",
+    "summary": "本期礼物目标累计 100 元。",
+    "metrics": {
+      "fund": 10000
+    },
+    "effects": []
+  },
+  "org.danmakuhime.questions": {
+    "digest": "bb04101882946b7caeba40c10913cfd8b86cdc03e3089a56c5171e42cfe90744",
+    "fixture": "sdk/examples/replay.json",
+    "summary": "一条问题进入私有提醒。",
+    "metrics": {},
+    "effects": [
+      "note"
+    ]
+  },
+  "org.danmakuhime.focus": {
+    "digest": "a9fe140b88872c16543efd032c260a8a90bef1170b0299195a3613b662d82a72",
+    "fixture": "sdk/examples/replay.json",
+    "summary": "一人完成专注计时，生成两条提醒。",
+    "metrics": {
+      "study": 1
+    },
+    "effects": [
+      "note",
+      "note"
+    ]
+  },
+  "org.danmakuhime.draw": {
+    "digest": "05cb3d0001844d8651a2df728e669107757d0e408bef949709ffb0535ee4f276",
+    "fixture": "sdk/examples/replay.json",
+    "summary": "本场两位观众报名，尚未开奖。",
+    "metrics": {
+      "raffle": 2
+    },
+    "effects": []
+  },
+  "org.danmakuhime.beacon": {
+    "digest": "9ae8e8ee507e6a7b26362f8bb08dd834af2941f10bd4958a718d771bbd3ccc5b",
+    "fixture": "sdk/examples/replay.json",
+    "summary": "灯塔进度达到 3，出现一次私有提醒。",
+    "metrics": {
+      "light": 3
+    },
+    "effects": [
+      "note"
+    ]
+  },
+  "org.danmakuhime.rally": {
+    "digest": "c5adec861a53c38d6e266a56234d027ddc02656f3b4f53da3c2b212018ce7480",
+    "fixture": "sdk/examples/replay.json",
+    "summary": "红队 2 票，蓝队 1 票。",
+    "metrics": {
+      "red": 2,
+      "blue": 1
+    },
+    "effects": []
+  },
+  "org.danmakuhime.director": {
+    "digest": "ecf2f318bcd158a4852cfa11bc5ac455be9fca2b9f036661a28f28e1b4e9e597",
+    "fixture": "sdk/examples/replay.json",
+    "summary": "只预览一次房管的切场景请求。",
+    "metrics": {},
+    "effects": [
+      "scene"
+    ]
+  },
+  "org.danmakuhime.party": {
+    "digest": "dba3acb7cdf89bc2bbcf5129e47fd260ee6074fad8a2cdfdfb87155a369142ad",
+    "fixture": "sdk/examples/replay.json",
+    "summary": "预览一次爱心欢迎动效。",
+    "metrics": {},
+    "effects": [
+      "hearts"
+    ]
+  },
+  "org.danmakuhime.avatar": {
+    "digest": "344cbb843b9ab1fa4e74cedf012bcc584ceb6401fa8bf9eecbd2c27012e8e817",
+    "fixture": "sdk/examples/replay.json",
+    "summary": "预览一次虚拟形象热键，不连接设备。",
+    "metrics": {},
+    "effects": [
+      "vts_hotkey"
+    ]
+  },
+  "org.danmakuhime.aurora": {
+    "digest": "f13728387eeac9a896452b76cd3fce47cdbf975e35d09b8d137011253239583b",
+    "fixture": "sdk/examples/replay.json",
+    "summary": "收到两次模拟支持，预览流星与极光各一次。",
+    "metrics": {},
+    "effects": [
+      "comet",
+      "aurora"
+    ]
+  },
+  "org.danmakuhime.support": {
+    "digest": "168dea8af6682652044c3028064739bf66222c1e4ca99bcdb5c2174e381cf06b",
+    "fixture": "sdk/examples/replay.json",
+    "summary": "生成一条提醒和一条上屏建议。",
+    "metrics": {},
+    "effects": [
+      "note",
+      "highlight"
+    ]
+  },
+  "io.github.libra-co.qboard": {
+    "digest": "d6f1d6d1ea251c87b86587d1280a4aead930d4925a2b2778c4ddd8e83c38fe10",
+    "fixture": "market/replays/io.github.libra-co.qboard.json",
+    "summary": "本场已答 1 题，还有 2 题。点「答完，下一题」后应只剩调音台问题。",
+    "metrics": {
+      "answered": 1
+    },
+    "effects": []
+  }
+}

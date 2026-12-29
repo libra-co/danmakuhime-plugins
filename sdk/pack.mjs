@@ -22,7 +22,7 @@ import assert from "node:assert/strict";
 const [command, ...args] = process.argv.slice(2);
 const help = [
   "node sdk/pack.mjs <命令> ...",
-  "  init <blank|avcheck|signals|votegrid|interpreter|copilot|backers> <ID> <作者> <目录>",
+  "  init <blank|avcheck|rundown|signals|votegrid|interpreter|copilot|backers> <ID> <作者> <目录>",
   "  build <声明式清单> <新包.dhplugin> [作者私钥]",
   "  pack <清单> <模块.wasm> <新包.dhplugin> [作者私钥]",
   "  replay <清单或安装包> <演练.json> [--trace] [--allow-wasm]",
@@ -72,12 +72,16 @@ async function main() {
         "copilot",
         "backers",
         "avcheck",
+        "rundown",
       ].includes(sample),
       "请选择文档中的一个模板",
     );
     assert(!id.startsWith("org.danmakuhime."), "请使用自己的插件编号");
     const source = fileURLToPath(
-      new URL(sample === "avcheck" ? "./starter/" : "./v3/", import.meta.url),
+      new URL(
+        ["avcheck", "rundown"].includes(sample) ? "./starter/" : "./v3/",
+        import.meta.url,
+      ),
     );
     const blank = sample === "blank";
     const p = {
@@ -117,7 +121,12 @@ async function main() {
     normalize(p);
     const events = blank
       ? { events: [{ kind: "button", content: "add" }] }
-      : read(join(source, "replay.json"));
+      : read(
+          join(
+            source,
+            sample === "rundown" ? "rundown-replay.json" : "replay.json",
+          ),
+        );
     simulate(p, events);
     mkdirSync(dir);
     for (const [name, data] of [

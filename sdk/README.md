@@ -12,6 +12,8 @@ node sdk/pack.mjs check feedback/local.dhplugin
 node --test sdk/test.mjs
 ```
 
+可直接打开[动态清单](starter/rundown.json)和[换场、断线与迁移样本](starter/rundown-state.json)。在弹幕姬 0.5.2 的插件实验室无需登录即可重放。用[作者中心](https://libra-co.github.io/danmakuhime-plugins/authors.html)核验签名包和查看审核进度。`node sdk/author.mjs --help` 提供离线准备和自助投稿命令。
+
 请优先[调试最终安装包](DEBUGGING.md)。Node 可以验签并回放签名包。执行可信的 WebAssembly 包需要显式添加 `--allow-wasm`，可加 `--trace` 检查每条事件。需要评估执行预算时，使用[可选的 wasmi 检查](DEBUGGING.md#可选的-webassembly-预算检查)。下文的 `./dhplugin` 仅随 Mac 工具箱提供，公开仓库不含主程序与该二进制工具。
 
 **先用[第三方插件入门](starter/README.md)完成一次从制作到安装的演练**。详见 [SDK v2](v2.md)。支持声明式规则、匿名身份、持久累计、待办、动作、界面与 OBS 组件，以及可选 WebAssembly 选择器。外部开发者可直接复制[每日签到](examples/checkin.json)、[目标条](examples/goal.json)或[房管口令](examples/director.json)清单。v1 和 v2 包可以同时安装。
@@ -114,7 +116,7 @@ v1 包是 UTF-8 JSON，`wasm` 为标准 Base64，`publisher` 可省略。工具�
 
 ## 运行边界
 
-- 单包最多 768 KiB，模块最多 512 KiB，0.5.1 版最多安装 32 个。宿主使用 wasmi 解释执行，禁止所有 imports，包括 WASI。线性内存最多 4 MiB，表最多 2048 项，递归深度最多 64。初始化和每次事件分别有 250,000 单位执行预算。
+- 单包最多 768 KiB，模块最多 512 KiB，0.5.2 版最多安装 32 个。宿主使用 wasmi 解释执行，禁止所有 imports，包括 WASI。线性内存最多 4 MiB，表最多 2048 项，递归深度最多 64。初始化和每次事件分别有 250,000 单位执行预算。
 - 每个实例顺序处理事件，独立队列最多 16 条。过载会跳过并计数，私有提醒仅保留最近 40 条。请勿依赖此流记账或承诺逐条交付。
 - 返回无效地址、输出格式错误、陷阱或执行预算耗尽会停止对应实例。修好后可更新包或手动重启。全局暂停跨重启保留。损坏的本地登记文件不会被自动覆盖。
 - 扩展在应用进程内解释执行。限制覆盖客体代码、内存与开放的接口，未提供独立操作系统进程。第三方包应来自能核实的来源。

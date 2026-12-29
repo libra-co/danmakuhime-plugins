@@ -3,7 +3,7 @@
 import { inspectWasm } from "./wasm.mjs";
 import { simulate } from "./replay.mjs";
 
-function bindGuest(p, measurements) {
+function bindGuest(p, measurements, generation = 0) {
   const binary = Uint8Array.from(atob(p.wasm), (c) => c.charCodeAt(0));
   const instance = new WebAssembly.Instance(inspectWasm(binary, true));
   const { input, memory, on_event } = instance.exports;
@@ -21,7 +21,14 @@ function bindGuest(p, measurements) {
     const out = BigInt.asUintN(64, on_event(kind, bytes.length, cents));
     // Only the optional CLI comparison needs the exact guest input/output.
     if (!out) {
-      measurements?.push({ index, kind, cents, body, expected: null });
+      measurements?.push({
+        index,
+        kind,
+        cents,
+        body,
+        expected: null,
+        generation,
+      });
       return undefined;
     }
     const start = Number(out >> 32n),
@@ -36,7 +43,7 @@ function bindGuest(p, measurements) {
       const expected = decode.decode(
         new Uint8Array(memory.buffer, start, length),
       );
-      measurements?.push({ index, kind, cents, body, expected });
+      measurements?.push({ index, kind, cents, body, expected, generation });
       return JSON.parse(expected);
     } catch {
       throw Error("模块返回的内容不是有效 UTF-8 JSON");
@@ -123,11 +130,19 @@ function legacy(p, scenario, call, trace) {
 function run({ pkg, scenario, trace, measure }) {
   try {
     const measurements = measure ? [] : undefined;
-    const call = bindGuest(pkg, measurements);
+    let generation = 0;
+    let call = bindGuest(pkg, measurements);
+    const reset = () => {
+      call = bindGuest(pkg, measurements, ++generation);
+    };
     const result =
       pkg.api === 1
         ? legacy(pkg, scenario, call, trace)
-        : simulate(pkg, scenario, { select: call, trace });
+        : simulate(pkg, scenario, {
+            select: (...args) => call(...args),
+            reset,
+            trace,
+          });
     if (measurements) result.measurements = measurements;
     return { ok: true, result };
   } catch (e) {

@@ -1,0 +1,21 @@
+{
+  "events": [
+    {
+      "kind": "scope",
+      "account": "旧版测试",
+      "room": "演播厅",
+      "session": "迁移前",
+      "seed": {
+        "version": 1,
+        "values": {
+          "tasks": [
+            "保留开场安排"
+          ],
+          "items": [
+            "目标键已有记录"
+          ]
+        }
+      }
+    }
+  ]
+}

@@ -1,5 +1,6 @@
 import {
   $,
+  addList,
   all,
   node,
   button,
@@ -147,10 +148,12 @@ function appendEvent(e) {
     fail(err);
   }
 }
-function block(b) {
+function block(b, panel, index) {
   const el = node("div", "cell");
   el.style.setProperty("--span", String(b.span));
-  if (b.kind === "button") {
+  if (b.kind === "list") {
+    addList(el, b, panel, index, appendEvent);
+  } else if (b.kind === "button") {
     el.append(
       button(b.label, "soft", () =>
         appendEvent({ kind: "button", content: b.rule }),
@@ -194,6 +197,10 @@ function block(b) {
       if (detail) el.append(meter(b.value, b.goal));
     }
   }
+  if (b.disabled)
+    el.querySelectorAll("input,button").forEach(
+      (node) => (node.disabled = true),
+    );
   return el;
 }
 function display() {
@@ -221,7 +228,11 @@ function display() {
   }
   for (const p of projections) {
     const projection = live ? p.overlay : p.panel;
-    const grid = node("div", "board-grid", ...projection.blocks.map(block));
+    const grid = node(
+      "div",
+      "board-grid",
+      ...projection.blocks.map((b, i) => block(b, p.id, i)),
+    );
     grid.style.setProperty("--cols", String(projection.columns));
     const card = node(
       "div",
@@ -312,13 +323,16 @@ async function choose(name) {
     return;
   }
   const n = ++seq;
-  const base = name === "avcheck" ? "sdk/starter/" : "sdk/v3/";
+  const base = ["rundown", "avcheck"].includes(name)
+    ? "sdk/starter/"
+    : "sdk/v3/";
   const [p, s] = await Promise.all([
     json(base + name + ".json"),
-    json(base + "replay.json"),
+    json(base + (name === "rundown" ? "rundown-replay.json" : "replay.json")),
   ]);
   if (n !== seq) return;
   template = name;
+  $("#demo-state").hidden = name !== "rundown";
   dirty = false;
   p.id = "dev.example." + name;
   p.author = "本地作者";
@@ -348,6 +362,24 @@ function setup() {
     $("#templates").append(new Option(label, id));
   $("#templates").onchange = () => {
     location.hash = "#play/" + $("#templates").value;
+  };
+  $("#demo-state").onclick = async () => {
+    if (
+      dirty &&
+      !window.confirm("使用换场案例将替换模拟事件。已经保存当前事件了吗？")
+    )
+      return;
+    const id = ++seq;
+    try {
+      const scene = await json("sdk/starter/rundown-state.json");
+      if (id !== seq || template !== "rundown") return;
+      $("#scenario").value = JSON.stringify(scene, null, 2);
+      changed();
+      tab("scenario");
+      run();
+    } catch (e) {
+      fail(e);
+    }
   };
   $("#restore").onclick = () => void choose(template).catch(fail);
   for (const b of all("[data-tab]")) b.onclick = () => tab(b.dataset.tab);
