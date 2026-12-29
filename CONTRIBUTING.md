@@ -14,6 +14,8 @@
 
 使用 Node.js 20 或更高版本，在仓库根目录运行 `node --test sdk/test.mjs`。请同步更新示例、类型和说明，给行为变化增加回归用例。SDK、站点和随附模板的贡献按 [MIT](LICENSE) 提供。
 
+修改可选预算检查器时，额外运行 `DH_CHECK_METER=1 node --test sdk/test.mjs`。这个测试需要 Rust 与 Cargo。它使用已知示例和测试生成的模块，不自动执行市场投稿。请勿上传编译产物。
+
 更新 SDK、已签名的市场或调试页面后，运行 `python3 scripts/bundle.py` 重建公开下载包。用 `python3 scripts/bundle.py --check` 核对文件清单和内容一致。解压后的目录会自动查找上一层同名 ZIP，也可用 `python3 scripts/bundle.py --check ../download.zip` 指定下载文件。
 
 仓库根目录本身就是静态站点。有 Python 3 时，在本地运行 `python3 -m http.server 8080 --bind 127.0.0.1` 并访问 `http://localhost:8080/`。浏览器需要支持 Web Crypto 的 Ed25519 验证。不要通过文件协议直接打开页面。纯源码工具箱只包含独立 SDK、文档和市场材料。

@@ -1,6 +1,6 @@
 # 弹幕姬插件平台
 
-面向主播和开发者的独立插件市场。这里提供 MIT 许可的 SDK、文档、可运行示例和已签名的市场目录。本项目不包含桌面应用、原生工具或应用源码。
+面向主播和开发者的独立插件市场。这里提供 MIT 许可的 SDK、文档、可运行示例和已签名的市场目录。本项目不包含桌面应用、桌面端原生工具或应用源码。
 
 [浏览插件](https://libra-co.github.io/danmakuhime-plugins/#market) · [在线演练](https://libra-co.github.io/danmakuhime-plugins/#play) · [开发文档](https://libra-co.github.io/danmakuhime-plugins/#guide) · [下载纯源码工具箱](https://libra-co.github.io/danmakuhime-plugins/DanmakuHime-Plugins.zip)
 
@@ -32,6 +32,7 @@ node sdk/pack.mjs replay feedback/local.dhplugin feedback/replay.json --trace
 
 - [第一个插件](sdk/starter/README.md) 和 [v3 开发指南](sdk/v3.md) 讲解从规则到直播面板、私有数据和服务请求的完整流程。
 - [调试成品包](sdk/DEBUGGING.md) 包含 v1 / v2 / v3 签名包、WebAssembly 运行条件、权限和逐事件诊断。
+- 使用 WebAssembly 时，可选用 [预算检查](sdk/DEBUGGING.md#可选的-webassembly-预算检查) 定位耗时的事件。该命令另外使用 Rust 与 Cargo。
 - [兼容性](sdk/COMPATIBILITY.md)、[v2 规则](sdk/v2.md)、[v1 模块](sdk/README.md)、[类型定义](sdk/index.d.ts) 与 [JSON Schema](sdk/manifest.schema.json) 提供接口参考。
 - [署名与上架](sdk/PUBLISHING.md) 和 [贡献指南](CONTRIBUTING.md) 说明账号核验、签名、审查、评价与撤回机制。无需进入市场也可以自行发布。
 

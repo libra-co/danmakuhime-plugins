@@ -3,7 +3,7 @@
 import { inspectWasm } from "./wasm.mjs";
 import { simulate } from "./replay.mjs";
 
-function bindGuest(p) {
+function bindGuest(p, measurements) {
   const binary = Uint8Array.from(atob(p.wasm), (c) => c.charCodeAt(0));
   const instance = new WebAssembly.Instance(inspectWasm(binary, true));
   const { input, memory, on_event } = instance.exports;
@@ -13,12 +13,17 @@ function bindGuest(p) {
     throw Error("input() 返回的区域不足 " + capacity + " 字节");
   const encode = new TextEncoder(),
     decode = new TextDecoder("utf-8", { fatal: true });
-  return (frame, kind = 0, cents = 0) => {
-    const bytes = encode.encode(JSON.stringify(frame));
+  return (frame, index, kind = 0, cents = 0) => {
+    const body = JSON.stringify(frame);
+    const bytes = encode.encode(body);
     if (bytes.length > capacity) throw Error("事件超出输入区大小");
     new Uint8Array(memory.buffer, offset, bytes.length).set(bytes);
     const out = BigInt.asUintN(64, on_event(kind, bytes.length, cents));
-    if (!out) return undefined;
+    // Only the optional CLI comparison needs the exact guest input/output.
+    if (!out) {
+      measurements?.push({ index, kind, cents, body, expected: null });
+      return undefined;
+    }
     const start = Number(out >> 32n),
       length = Number(out & 0xffffffffn);
     if (
@@ -28,9 +33,11 @@ function bindGuest(p) {
     )
       throw Error("返回值中的输出地址或长度无效");
     try {
-      return JSON.parse(
-        decode.decode(new Uint8Array(memory.buffer, start, length)),
+      const expected = decode.decode(
+        new Uint8Array(memory.buffer, start, length),
       );
+      measurements?.push({ index, kind, cents, body, expected });
+      return JSON.parse(expected);
     } catch {
       throw Error("模块返回的内容不是有效 UTF-8 JSON");
     }
@@ -80,6 +87,7 @@ function legacy(p, scenario, call, trace) {
         ...(grants.includes("names") ? { name: "演练观众" } : {}),
         setting,
       },
+      i + 1,
       kind,
       cents,
     );
@@ -112,16 +120,16 @@ function legacy(p, scenario, call, trace) {
   }
   return { cards: [], effects, ...(trace ? { trace: steps } : {}) };
 }
-function run({ pkg, scenario, trace }) {
+function run({ pkg, scenario, trace, measure }) {
   try {
-    const call = bindGuest(pkg);
-    return {
-      ok: true,
-      result:
-        pkg.api === 1
-          ? legacy(pkg, scenario, call, trace)
-          : simulate(pkg, scenario, { select: call, trace }),
-    };
+    const measurements = measure ? [] : undefined;
+    const call = bindGuest(pkg, measurements);
+    const result =
+      pkg.api === 1
+        ? legacy(pkg, scenario, call, trace)
+        : simulate(pkg, scenario, { select: call, trace });
+    if (measurements) result.measurements = measurements;
+    return { ok: true, result };
   } catch (e) {
     return { ok: false, error: e.message || "模块执行失败" };
   }

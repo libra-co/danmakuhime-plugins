@@ -17,6 +17,7 @@ SITE = """README.md CONTRIBUTING.md LICENSE index.html app.mjs mark.svg style.cs
 SDK = """README.md LICENSE COMPATIBILITY.md DEBUGGING.md PUBLISHING.md v2.md v3.md
     index.d.ts manifest.schema.json pack.mjs replay.mjs versions.mjs contract.mjs
     market.mjs catalog.mjs scenario.mjs test.mjs wasm.mjs worker.mjs debug.mjs gateway-example.mjs
+    budget.mjs meter/Cargo.toml meter/Cargo.lock meter/src/main.rs
     starter/README.md starter/avcheck.json starter/replay.json examples/replay.json
     examples/questions.wat examples/support.wat v3/replay.json""".split()
 LEGACY = "aurora avatar beacon checkin director draw focus goal party questions rally support".split()

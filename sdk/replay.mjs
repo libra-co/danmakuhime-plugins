@@ -300,11 +300,14 @@ export function simulate(manifest, scenario, { select, trace = false } = {}) {
       let decision;
       try {
         decision = resultForSelector(
-          select({
-            event: frame,
-            settings: options,
-            ...(p.data ? { data } : {}),
-          }),
+          select(
+            {
+              event: frame,
+              settings: options,
+              ...(p.data ? { data } : {}),
+            },
+            index + 1,
+          ),
           manifest.api,
           p.rules,
         );
