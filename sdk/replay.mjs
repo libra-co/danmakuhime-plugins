@@ -95,7 +95,9 @@ function disabled(r, data, ref) {
     (r.when && !equal(data[r.when.key] ?? null, r.when.equals)) ||
     (r.disabled_when &&
       equal(data[r.disabled_when.key] ?? null, r.disabled_when.equals)) ||
-    (r.write?.op === "append" && data[r.write.key]?.length >= 32)
+    (r.write?.op === "append" &&
+      data[r.write.key] != null &&
+      (!Array.isArray(data[r.write.key]) || data[r.write.key].length >= 32))
   );
 }
 function panelBlocks(panel, cards, data, broadcast, lab, ref) {
@@ -303,10 +305,7 @@ export function simulate(
         kind: v.kind,
         platform,
         content: short(String(v.content ?? ""), 512),
-        input:
-          v.kind === "button" && typeof v.input === "string"
-            ? short(v.input, 256)
-            : undefined,
+        input: v.kind === "button" ? v.input : undefined,
         count: Math.max(0, Math.min(100000, Math.trunc(v.count ?? 1))),
         cents: Math.max(0, Math.min(1000000000, Math.trunc(v.cents ?? 0))),
         name: user && permissions.includes("names") ? "演练观众" : undefined,
@@ -503,7 +502,12 @@ export function simulate(
       throw Error("第 " + (index + 1) + " 条事件 · " + error.message);
     } finally {
       lab.after(snapshot, v.kind);
-      if (step) step.reason = step.applied.length ? "applied" : "ignored";
+      if (step)
+        step.reason = v.recovered
+          ? "recovered"
+          : step.applied.length
+            ? "applied"
+            : "ignored";
       if (!failed && v.expect) lab.verify(v.expect, step, clock, equal);
     }
   }

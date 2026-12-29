@@ -178,6 +178,14 @@ export function asScenario(value) {
       if (event[key] !== undefined && typeof event[key] !== "string")
         bad("的 " + key + " 应为字符串");
     if (
+      event.kind === "button" &&
+      event.input !== undefined &&
+      (!event.input.trim() ||
+        [...event.input].length > 256 ||
+        /\p{Cc}/u.test(event.input))
+    )
+      bad("的 input 需要 1 至 256 个字符，不能只有空白或含控制字符");
+    if (
       event.role !== undefined &&
       !["owner", "moderator", "viewer"].includes(event.role)
     )
