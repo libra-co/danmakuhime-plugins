@@ -1,0 +1,260 @@
+{
+  "id": "io.github.libra-co.qboard",
+  "name": "答疑候场板",
+  "author": "DanmakuHime",
+  "description": "观众发送「提问 怎么调麦克风？」排队，同一人改题保留位置。主播能补题、暂停、顺延和跳过。最多 8 题，每题保留前 80 字。本机显示问题，OBS 只可展示已答数量。",
+  "api": 3,
+  "version": "1.0.0",
+  "requires": ">=0.5.1, <0.6.0",
+  "permissions": [
+    "chat",
+    "source_chat",
+    "identity",
+    "controls",
+    "lifecycle",
+    "storage",
+    "widgets",
+    "private_data",
+    "panels"
+  ],
+  "program": {
+    "fields": [
+      {
+        "id": "prefix",
+        "label": "提问口令（后跟空格或冒号）",
+        "kind": "text",
+        "default": "提问"
+      }
+    ],
+    "data": {
+      "version": 1,
+      "quota": 8192
+    },
+    "widgets": [
+      {
+        "id": "answered",
+        "kind": "counter",
+        "title": "本场已答",
+        "unit": "count",
+        "period": "session"
+      }
+    ],
+    "panels": [
+      {
+        "id": "queue",
+        "title": "答疑候场板",
+        "accent": "#159178",
+        "columns": 2,
+        "blocks": [
+          {
+            "kind": "data",
+            "label": "收题状态",
+            "key": "state"
+          },
+          {
+            "kind": "value",
+            "label": "本场已答",
+            "metric": "answered",
+            "public": true
+          },
+          {
+            "kind": "data",
+            "label": "正在回答",
+            "key": "q0",
+            "span": 2
+          },
+          {
+            "kind": "button",
+            "label": "答完，下一题",
+            "rule": "done"
+          },
+          {
+            "kind": "button",
+            "label": "移到队尾",
+            "rule": "later"
+          },
+          {
+            "kind": "data",
+            "label": "下一题",
+            "key": "q1",
+            "span": 2
+          },
+          {
+            "kind": "button",
+            "label": "暂停收题",
+            "rule": "pause"
+          },
+          {
+            "kind": "button",
+            "label": "继续收题",
+            "rule": "resume"
+          },
+          {
+            "kind": "input",
+            "label": "主播补题（无需口令）",
+            "rule": "manual",
+            "span": 2
+          },
+          {
+            "kind": "data",
+            "label": "最近操作",
+            "key": "latest",
+            "span": 2
+          },
+          {
+            "kind": "button",
+            "label": "跳过当前题",
+            "rule": "skip"
+          },
+          {
+            "kind": "button",
+            "label": "清空（需先暂停）",
+            "rule": "clear"
+          }
+        ]
+      }
+    ],
+    "rules": [
+      {
+        "id": "join",
+        "on": "chat",
+        "write": {
+          "op": "set",
+          "key": "latest",
+          "value": "已收题，同一人可原位改题"
+        },
+        "member_cooldown": 1
+      },
+      {
+        "id": "extra",
+        "on": "source_chat",
+        "write": {
+          "op": "set",
+          "key": "latest",
+          "value": "已收题，同一人可原位改题"
+        },
+        "member_cooldown": 1
+      },
+      {
+        "id": "open",
+        "on": "connect",
+        "write": {
+          "op": "set",
+          "key": "latest",
+          "value": "已连接，发送口令加空格和问题即可排队"
+        }
+      },
+      {
+        "id": "begin",
+        "on": "start",
+        "write": {
+          "op": "set",
+          "key": "latest",
+          "value": "新场次开始，已清空旧题"
+        }
+      },
+      {
+        "id": "end",
+        "on": "stop",
+        "write": {
+          "op": "set",
+          "key": "latest",
+          "value": "本场结束，已清空问题"
+        }
+      },
+      {
+        "id": "leave",
+        "on": "disconnect",
+        "write": {
+          "op": "set",
+          "key": "latest",
+          "value": "已断开，已清空问题"
+        }
+      },
+      {
+        "id": "done",
+        "on": "button",
+        "label": "答完，下一题",
+        "write": {
+          "op": "set",
+          "key": "latest",
+          "value": "已答完一题"
+        },
+        "metric": "answered",
+        "add": "one"
+      },
+      {
+        "id": "later",
+        "on": "button",
+        "label": "移到队尾",
+        "write": {
+          "op": "set",
+          "key": "latest",
+          "value": "已将当前问题移到队尾"
+        }
+      },
+      {
+        "id": "skip",
+        "on": "button",
+        "label": "跳过当前题",
+        "write": {
+          "op": "set",
+          "key": "latest",
+          "value": "已移除当前问题，不计入已答"
+        }
+      },
+      {
+        "id": "pause",
+        "on": "button",
+        "label": "暂停收题",
+        "write": {
+          "op": "set",
+          "key": "latest",
+          "value": "已暂停，仍可手动补题"
+        }
+      },
+      {
+        "id": "resume",
+        "on": "button",
+        "label": "继续收题",
+        "write": {
+          "op": "set",
+          "key": "latest",
+          "value": "已恢复收题"
+        }
+      },
+      {
+        "id": "manual",
+        "on": "button",
+        "label": "主播补题",
+        "write": {
+          "op": "set",
+          "key": "latest",
+          "value": "已手动补题"
+        },
+        "form": true
+      },
+      {
+        "id": "clear",
+        "on": "button",
+        "label": "清空（需先暂停）",
+        "write": {
+          "op": "set",
+          "key": "latest",
+          "value": "已清空，点击继续收题可恢复"
+        }
+      }
+    ],
+    "places": {
+      "tasks": [
+        "queue"
+      ],
+      "sidebar": [
+        "answered"
+      ],
+      "summary": [
+        "answered"
+      ]
+    }
+  }
+}
