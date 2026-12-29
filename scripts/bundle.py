@@ -13,10 +13,10 @@ from zipfile import ZipFile, ZipInfo
 ROOT = Path(__file__).resolve().parent.parent
 TARGET = ROOT / "DanmakuHime-Plugins.zip"
 SITE = """README.md CONTRIBUTING.md LICENSE index.html app.mjs mark.svg style.css
-    guide.mjs discover.mjs play.mjs ui.mjs debug.html debug.css debug.mjs scripts/bundle.py""".split()
+    guide.mjs discover.mjs play.mjs ui.mjs debug.html debug.css debug.mjs desktop.mjs scripts/bundle.py""".split()
 SDK = """README.md LICENSE COMPATIBILITY.md DEBUGGING.md PUBLISHING.md v2.md v3.md
     index.d.ts manifest.schema.json pack.mjs replay.mjs versions.mjs contract.mjs
-    market.mjs catalog.mjs test.mjs wasm.mjs worker.mjs debug.mjs gateway-example.mjs
+    market.mjs catalog.mjs scenario.mjs test.mjs wasm.mjs worker.mjs debug.mjs gateway-example.mjs
     starter/README.md starter/avcheck.json starter/replay.json examples/replay.json
     examples/questions.wat examples/support.wat v3/replay.json""".split()
 LEGACY = "aurora avatar beacon checkin director draw focus goal party questions rally support".split()
@@ -76,19 +76,28 @@ def build():
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--check", action="store_true")
+    parser.add_argument(
+        "--check", nargs="?", const=TARGET, type=Path, metavar="ZIP",
+        help="Compare against the repo ZIP or specify a downloaded archive",
+    )
     args = parser.parse_args()
     subprocess.run(["node", "sdk/market.mjs", "verify", "market/catalog.json"], cwd=ROOT, check=True)
     subprocess.run(["node", "--test", "sdk/test.mjs"], cwd=ROOT, check=True)
     data, count = build()
-    if args.check:
-        if TARGET.is_symlink() or not TARGET.is_file() or data != TARGET.read_bytes():
-            raise SystemExit("Rebuild the toolkit with python3 scripts/bundle.py")
+    if args.check is not None:
+        target = args.check
+        if target == TARGET and not target.exists() and ROOT.name == TARGET.stem:
+            target = ROOT.parent / TARGET.name
+        if target.is_symlink() or not target.is_file():
+            raise SystemExit("Archive not found. Supply --check PATH/TO/DanmakuHime-Plugins.zip")
+        if data != target.read_bytes():
+            raise SystemExit("Toolkit differs from its source. Rebuild or re-download the ZIP.")
     else:
+        target = TARGET
         with tempfile.NamedTemporaryFile(dir=ROOT, delete=False) as f:
             f.write(data)
         os.replace(f.name, TARGET)
-    print(f"{count} files • {sha256(data).hexdigest()}  {TARGET.name}")
+    print(f"{count} files • {sha256(data).hexdigest()}  {target.name}")
 
 
 if __name__ == "__main__":

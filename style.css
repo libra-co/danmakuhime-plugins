@@ -685,12 +685,34 @@ dialog::backdrop {
 body:has(dialog[open]) {
   overflow: hidden;
 }
+.export-content,
 #detail-body {
   display: grid;
   gap: 12px;
   padding: 29px;
   position: relative;
   overflow-wrap: anywhere;
+}
+.export-content {
+  font-size: 14px;
+  line-height: 1.65;
+}
+.export-content h2 {
+  font-size: 20px;
+  margin-right: 32px;
+}
+.export-content textarea {
+  width: 100%;
+  min-width: 0;
+  resize: vertical;
+  background: var(--paper);
+  font:
+    13px/1.55 ui-monospace,
+    Menlo,
+    monospace;
+}
+.export-content .note {
+  margin: 0;
 }
 .close {
   position: absolute;

@@ -9,7 +9,8 @@ import {
 } from "node:crypto";
 import { resolve, dirname, basename } from "node:path";
 import assert from "node:assert/strict";
-import { canonical, normalize, inputs } from "./contract.mjs";
+import { asScenario } from "./scenario.mjs";
+import { canonical, normalize } from "./contract.mjs";
 import { upgrade } from "./versions.mjs";
 
 import { ROOT, prefix, certificate } from "./catalog.mjs";
@@ -223,13 +224,11 @@ function inspectFolder(folder) {
     pkg.id === basename(dirname(root)) && pkg.version === basename(root),
     "投稿目录名需要与插件 ID 和版本一致",
   );
-  assert(
-    Array.isArray(fixture?.events) &&
-      fixture.events.length > 0 &&
-      fixture.events.length <= 50 &&
-      fixture.events.every((e) => e && inputs.has(e.kind)),
-    "replay.json 需要 1 到 50 条有效事件",
-  );
+  try {
+    asScenario(fixture);
+  } catch (e) {
+    throw Error("请检查 replay.json · " + e.message);
+  }
   return [proof, packages[0]];
 }
 function main() {

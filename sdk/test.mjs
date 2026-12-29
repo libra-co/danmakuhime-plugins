@@ -14,6 +14,7 @@ import { fileURLToPath } from "node:url";
 import { spawnSync } from "node:child_process";
 import { verifyCatalog, ratings, fingerprint } from "./catalog.mjs";
 import { normalize } from "./contract.mjs";
+import { asScenario, desktopEvents } from "./scenario.mjs";
 import { simulate } from "./replay.mjs";
 import { replayPackage } from "./debug.mjs";
 import { compare } from "./versions.mjs";
@@ -373,7 +374,95 @@ test("static ABI validation, memory cap and bounded selector proposals", async (
     await assert.rejects(run, /提案|配额/);
   }
 });
-test("signed v1 and v2 examples replay with the public SDK", async () => {
+test("desktop arrays round trip through the CLI without exporting simulated settings or grants", async (t) => {
+  const dir = mkdtempSync(join(tmpdir(), "dh-desktop-"));
+  t.after(() => rmSync(dir, { recursive: true, force: true }));
+  const project = join(dir, "scenario.json"),
+    out = join(dir, "desktop.json");
+  const fixture = {
+    ...sample("replay"),
+    settings: { sample: "local only" },
+    grants: ["chat"],
+  };
+  writeFileSync(project, JSON.stringify(fixture));
+  const opts = spawnSync(
+    process.execPath,
+    [join(sdk, "pack.mjs"), "desktop-events", project],
+    { encoding: "utf8" },
+  );
+  assert.equal(opts.status, 0);
+  assert.match(opts.stderr, /设置与模拟权限/);
+  assert.deepEqual(JSON.parse(opts.stdout), fixture.events);
+  assert.match(cli("pack", "desktop-events", project, out), /已导出/);
+  assert.throws(() => cli("pack", "desktop-events", project, out));
+  assert.deepEqual(JSON.parse(readFileSync(out, "utf8")), fixture.events);
+  const pkg = join(sdk, "v3", "signals.json");
+  const expected = simulate(sample("signals"), { events: fixture.events });
+  assert.deepEqual(
+    JSON.parse(cli("pack", "replay", pkg, out)),
+    JSON.parse(JSON.stringify(expected)),
+  );
+  assert.deepEqual(
+    await replayPackage(sample("signals"), fixture.events),
+    expected,
+  );
+  assert.deepEqual(desktopEvents(fixture.events), {
+    events: fixture.events,
+    hasOptions: false,
+  });
+});
+
+test("rehearsal reports the invalid event, rejects unknown export fields and accepts exactly 50 events", () => {
+  const msg = { kind: "chat", content: "提问 你好" };
+  assert.equal(asScenario(Array(50).fill(msg)).events.length, 50);
+  for (const input of [
+    null,
+    {},
+    [],
+    Array(51).fill(msg),
+    { events: [msg], grants: "chat" },
+    { events: [msg], settings: [] },
+    [{ ...msg, content: "x".repeat(524288) }],
+  ])
+    assert.throws(() => asScenario(input));
+  for (const bad of [
+    null,
+    { kind: "missing" },
+    { kind: "source_chat" },
+    { kind: "service_result" },
+    { ...msg, after: 86401 },
+    { ...msg, cents: -1 },
+    { ...msg, content: {} },
+    { ...msg, viewer: 7 },
+    { ...msg, role: "unknown" },
+    { ...msg, recovered: "false" },
+  ]) {
+    assert.throws(() => desktopEvents([msg, bad]), /第 2 条事件/);
+  }
+  assert.throws(
+    () => desktopEvents([{ ...msg, extra: "private" }]),
+    /以外的字段/,
+  );
+});
+
+test("an explicit string id does not collide with the ordinal of an unnamed event", async () => {
+  const msg = { kind: "chat", content: "没声音" };
+  const named = { ...msg, event_id: "0", after: 3 };
+  const events = [msg, named, { ...named, after: 5 }];
+  const check = (result) => {
+    assert.ok(!result.trace[1].skipped.some((x) => x.reason === "duplicate"));
+    assert.ok(result.trace[2].skipped.some((x) => x.reason === "duplicate"));
+  };
+  check(simulate(sample("signals"), events, { trace: true }));
+  check(
+    await replayPackage(json("examples", "questions.dhplugin"), events, {
+      trace: true,
+      allowWasm: true,
+    }),
+  );
+});
+
+test("v1 and v2 examples replay with the public SDK", async () => {
   const q = json("examples", "questions.dhplugin");
   const e = { kind: "chat", content: "几点开始？" };
   const r = await replayPackage(

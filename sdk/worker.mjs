@@ -51,7 +51,7 @@ function legacy(p, scenario, call, trace) {
     const kind = kinds.indexOf(v.kind) + 1;
     const step = { index: i + 1, kind: v.kind, applied: [], skipped: [] };
     steps.push(step);
-    const id = String(v.event_id ?? i);
+    const id = v.event_id ?? i;
     const skip = seen.has(id)
       ? "duplicate"
       : v.recovered

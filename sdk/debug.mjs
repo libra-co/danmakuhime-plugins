@@ -1,4 +1,5 @@
 // The CLI and website use this path to check the exact artifact before replay.
+import { asScenario } from "./scenario.mjs";
 import { normalize } from "./contract.mjs";
 import { simulate } from "./replay.mjs";
 import { verifyPackage } from "./catalog.mjs";
@@ -11,19 +12,12 @@ export async function replayPackage(
   const pkg = normalize(input);
   if (Object.hasOwn(input, "publisher"))
     await verifyPackage(pkg, input.publisher);
-  if (
-    !Array.isArray(scenario?.events) ||
-    scenario.events.length < 1 ||
-    scenario.events.length > 50
-  )
-    throw Error("演练需要 1 至 50 条事件");
+  scenario = asScenario(scenario);
   if (!pkg.wasm) return simulate(pkg, scenario, { trace });
   if (allowWasm !== true)
     throw Error(
       "包内含 WebAssembly，未执行。确认来源可信后才可使用 --allow-wasm。",
     );
-  if (new TextEncoder().encode(JSON.stringify(scenario)).length > 524288)
-    throw Error("演练脚本不能超过 512 KiB");
   const job = { pkg, scenario, trace: !!trace };
   const url = new URL("./worker.mjs", import.meta.url);
   const browser = typeof document !== "undefined";
