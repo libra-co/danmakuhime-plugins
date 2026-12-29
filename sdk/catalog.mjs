@@ -43,6 +43,23 @@ export async function fingerprint(pkg) {
     n.toString(16).padStart(2, "0"),
   ).join("");
 }
+// The caller supplies the normalized unsigned body. A valid signature proves
+// integrity under this key, not that the publisher was admitted to the market.
+export async function verifyPackage(pkg, publisher) {
+  assert(
+    publisher && Object.keys(publisher).sort().join(",") === "key,signature",
+    "签名字段不完整",
+  );
+  try {
+    await verify(
+      publisher.key,
+      publisher.signature,
+      "DanmakuHime Extension v" + pkg.api + "\n" + JSON.stringify(pkg),
+    );
+  } catch {
+    throw Error("未能验证插件签名，请核对文件和当前环境的 Ed25519 支持");
+  }
+}
 export async function verifyCatalog(envelope) {
   const { format, catalog: doc, signature } = envelope;
   assert(

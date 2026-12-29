@@ -7,6 +7,7 @@ const chapters = {
   v2: ["规则与组件", "v2.md"],
   module: ["工具与 v1 兼容", "README.md"],
   compat: ["版本与迁移", "COMPATIBILITY.md"],
+  debug: ["调试安装包", "DEBUGGING.md"],
   submit: ["签名与上架", "PUBLISHING.md"],
 };
 const slug = (s) =>

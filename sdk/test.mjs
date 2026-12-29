@@ -4,6 +4,7 @@ import {
   readFileSync,
   writeFileSync,
   mkdtempSync,
+  mkdirSync,
   rmSync,
   existsSync,
 } from "node:fs";
@@ -14,6 +15,7 @@ import { spawnSync } from "node:child_process";
 import { verifyCatalog, ratings, fingerprint } from "./catalog.mjs";
 import { normalize } from "./contract.mjs";
 import { simulate } from "./replay.mjs";
+import { replayPackage } from "./debug.mjs";
 import { compare } from "./versions.mjs";
 const sdk = fileURLToPath(new URL(".", import.meta.url));
 const json = (...path) => JSON.parse(readFileSync(join(sdk, ...path), "utf8"));
@@ -192,4 +194,198 @@ test("only the latest eligible rating from a non-author counts", () => {
     sum: 6,
     count: 2,
   });
+});
+
+test("blank starts without copying a live use case and replay checks the built signature", (t) => {
+  const root = mkdtempSync(join(tmpdir(), "dh-blank-"));
+  t.after(() => rmSync(root, { recursive: true, force: true }));
+  const path = join(root, "starter"),
+    key = join(root, "author.pem"),
+    file = join(path, "tool.dhplugin");
+  cli("pack", "init", "blank", "example.counter", "Sample", path);
+  cli("pack", "keygen", key);
+  cli("pack", "build", join(path, "manifest.json"), file, key);
+  const replay = () =>
+    JSON.parse(
+      cli("pack", "replay", file, join(path, "replay.json"), "--trace"),
+    );
+  const result = replay();
+  assert.equal(result.cards[0].value, 1);
+  assert.deepEqual(result.trace[0].applied, ["add"]);
+  const p = JSON.parse(readFileSync(file));
+  p.name = "edited";
+  writeFileSync(file, JSON.stringify(p));
+  assert.throws(replay, /签名/);
+});
+
+test(
+  "a complete submission checks name, directory, license, signature and fixture",
+  { skip: !signed },
+  (t) => {
+    const root = mkdtempSync(join(tmpdir(), "dh-submit-"));
+    t.after(() => rmSync(root, { recursive: true, force: true }));
+    const id = "dev.example.first",
+      app = join(root, id, "1.0.0");
+    mkdirSync(join(root, id));
+    cli("pack", "init", "signals", id, "Public demo", app);
+    const key = join(root, "author.pem"),
+      pkg = join(app, "test.dhplugin");
+    cli("pack", "keygen", key);
+    cli(
+      "market",
+      "prove",
+      "demo-account",
+      "Public demo",
+      key,
+      join(app, "author.json"),
+    );
+    cli("pack", "build", join(app, "manifest.json"), pkg, key);
+    const check = () =>
+      cli(
+        "market",
+        "check-folder",
+        "demo-account",
+        app,
+        join(sdk, "../market/catalog.json"),
+      );
+    assert.throws(check, /README/);
+    writeFileSync(join(app, "README.md"), "Description");
+    assert.throws(check, /LICENSE/);
+    writeFileSync(join(app, "LICENSE"), "Permission");
+    assert.match(check(), /dev\.example\.first/);
+    writeFileSync(join(app, "local.pem"), "placeholder");
+    assert.throws(check, /敏感文件/);
+    rmSync(join(app, "local.pem"));
+    writeFileSync(join(app, "replay.json"), '{"events":[]}');
+    assert.throws(check, /replay.json/);
+  },
+);
+
+// Minimal self-contained module that proposes a fixed JSON answer. Use a
+// real Wasm module so packaging, worker boundaries and memory are all tested.
+function tinySelector(value, { result = 0x7e, pages = 1 } = {}) {
+  const u = (n) => (n < 128 ? [n] : [(n % 128) + 128, ...u(n >> 7)]);
+  const str = (s) => {
+    const bytes = [...new TextEncoder().encode(s)];
+    return [...u(bytes.length), ...bytes];
+  };
+  const section = (type, payload) => [type, ...u(payload.length), ...payload];
+  const text = JSON.stringify(value),
+    n = Buffer.byteLength(text);
+  const dataLen = u(n);
+  if (dataLen.at(-1) & 64)
+    (dataLen.push(0), (dataLen[dataLen.length - 2] |= 128));
+  const answer = [0, result === 0x7e ? 0x42 : 0x41, ...dataLen, 0x0b];
+  return Buffer.from([
+    0,
+    97,
+    115,
+    109,
+    1,
+    0,
+    0,
+    0,
+    ...section(1, [2, 0x60, 0, 1, 0x7f, 0x60, 3, 0x7f, 0x7f, 0x7f, 1, result]),
+    ...section(3, [2, 0, 1]),
+    ...section(5, [1, 1, 1, ...u(pages)]),
+    ...section(7, [
+      3,
+      ...str("memory"),
+      2,
+      0,
+      ...str("input"),
+      0,
+      0,
+      ...str("on_event"),
+      0,
+      1,
+    ]),
+    ...section(10, [
+      2,
+      5,
+      0,
+      0x41,
+      0x80,
+      62, // Keep the input at 7936, clear of the largest test response.
+      0x0b,
+      ...u(answer.length),
+      ...answer,
+    ]),
+    ...section(11, [1, 0, 0x41, 0, 0x0b, ...str(text)]),
+  ]).toString("base64");
+}
+test("only opt-in workers execute selectors and host checks still gate writes", async () => {
+  const p = sample("signals"),
+    decision = { rules: ["main_audio"], data: { put: { hidden: "private" } } };
+  p.wasm = tinySelector(decision);
+  const yes = {
+    kind: "chat",
+    content: "没声音",
+    viewer: "a",
+    event_id: "evt-1",
+  };
+  const events = [
+    { ...yes, event_id: "miss", content: "hello" },
+    yes,
+    yes,
+    { ...yes, event_id: "again", after: 1 },
+  ];
+  await assert.rejects(replayPackage(p, { events }), /allow-wasm/);
+  const replay = (e) =>
+    replayPackage(p, { events: e }, { allowWasm: true, trace: true });
+  const x = await replay(events);
+  assert.equal(x.data.hidden, "private");
+  assert.equal(x.cards[0].value, 1);
+  assert.deepEqual(x.trace[1].selected, ["main_audio"]);
+  assert.equal(x.trace[0].skipped[0].reason, "condition");
+  assert.equal(x.trace[2].skipped[0].reason, "duplicate");
+  assert.equal(x.trace[3].skipped[0].reason, "member_cooldown");
+  assert(!JSON.stringify(x.cards.at(-1).overlay).includes("private"));
+  for (const event of [
+    events[0],
+    { ...yes, recovered: true },
+    { ...yes, kind: "gift" },
+  ])
+    assert.equal((await replay([event])).data.hidden, undefined);
+  p.program.rules[0].when = { key: "ok", equals: true };
+  assert.equal((await replay([yes])).data.hidden, undefined);
+});
+test("static ABI validation, memory cap and bounded selector proposals", async () => {
+  const p = sample("signals");
+  const run = () =>
+    replayPackage(
+      p,
+      { events: [{ kind: "chat", content: "没声音" }] },
+      { allowWasm: true },
+    );
+  p.wasm = tinySelector([], { result: 0x7f });
+  assert.throws(() => normalize(p), /on_event/);
+  p.wasm = tinySelector([], { pages: 65 });
+  await assert.rejects(run, /内存/);
+  p.wasm = tinySelector(["no_such_rule"]);
+  await assert.rejects(run, /未知/);
+  for (const data of [
+    { put: { a: 1 }, remove: ["a"] },
+    { put: { unusual_key: "x".repeat(6500) } },
+    { remove: Array.from({ length: 33 }, (_, i) => "key" + i) },
+  ]) {
+    p.wasm = tinySelector({ rules: ["main_audio"], data });
+    await assert.rejects(run, /提案|配额/);
+  }
+});
+test("signed v1 and v2 examples replay with the public SDK", async () => {
+  const q = json("examples", "questions.dhplugin");
+  const e = { kind: "chat", content: "几点开始？" };
+  const r = await replayPackage(
+    q,
+    { events: [e, { ...e, recovered: true }] },
+    { allowWasm: true },
+  );
+  assert.equal(r.effects.length, 1);
+  assert.equal(r.effects[0].effect, "note");
+  const game = json("examples", "goal.dhplugin");
+  assert.equal(
+    (await replayPackage(game, json("examples", "replay.json"))).cards[0].value,
+    10000,
+  );
 });

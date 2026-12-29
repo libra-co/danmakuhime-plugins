@@ -6,9 +6,11 @@
 
 ## 我是主播
 
-在网站按用途选择插件，展开查看权限、适用版本和作者，下载单个 `.dhplugin`。在兼容版本的弹幕姬中进入「偏好设置 → 扩展与诊断」，先试用，再安装和授权。支持直接在应用内浏览签名市场的版本可从「发现插件」安装。v3 示例需要 0.5.1 或兼容更新版，桌面应用的实际可用版本以作者提供的渠道为准。
+在网站按用途选择插件，展开查看权限、适用版本和作者，下载单个 `.dhplugin`。在兼容版本的弹幕姬中进入「偏好设置 → 管理与更新 → 扩展与诊断」，先试用，再安装和授权。支持直接在应用内浏览签名市场的版本可从「发现插件」安装。v3 示例需要 0.5.1 或兼容更新版，桌面应用的实际可用版本以作者提供的渠道为准。
 
 ## 我想做插件
+
+只想检查成品时，打开[安装包调试页](https://libra-co.github.io/danmakuhime-plugins/debug.html)。用自己的模拟事件逐步回放，切换主播和 OBS 面板，不用登录直播账号。要从最少字段开始，可把下面的 `signals` 换成 `blank`。
 
 可先在浏览器演练，也可以从本目录运行 Node.js 20 及以上版本，无需安装依赖。
 
@@ -17,9 +19,11 @@ node sdk/pack.mjs init signals dev.example.feedback "我的署名" feedback
 node sdk/pack.mjs replay feedback/manifest.json feedback/replay.json
 node sdk/pack.mjs build feedback/manifest.json feedback/local.dhplugin
 node sdk/pack.mjs check feedback/local.dhplugin
+node sdk/pack.mjs replay feedback/local.dhplugin feedback/replay.json --trace
 ```
 
 - [第一个插件](sdk/starter/README.md) 和 [v3 开发指南](sdk/v3.md) 讲解从规则到直播面板、私有数据和服务请求的完整流程。
+- [调试成品包](sdk/DEBUGGING.md) 包含 v1 / v2 / v3 签名包、WebAssembly 运行条件、权限和逐事件诊断。
 - [兼容性](sdk/COMPATIBILITY.md)、[v2 规则](sdk/v2.md)、[v1 模块](sdk/README.md)、[类型定义](sdk/index.d.ts) 与 [JSON Schema](sdk/manifest.schema.json) 提供接口参考。
 - [署名与上架](sdk/PUBLISHING.md) 和 [贡献指南](CONTRIBUTING.md) 说明账号核验、签名、审查、评价与撤回机制。无需进入市场也可以自行发布。
 

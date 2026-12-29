@@ -271,7 +271,7 @@ function run() {
     const p = manifest(),
       s = scenario();
     if (p.publisher || p.wasm || ![2, 3].includes(p.api))
-      throw Error("请输入无签名、无模块的 v2 或 v3 源清单。");
+      throw Error("这里编辑无签名、无模块的 v2 或 v3 源清单。请在「调试安装包」中打开成品。");
     current = simulate(p, s);
     tell();
     display();

@@ -1,5 +1,6 @@
 // Shared between the offline command line and the browser editor.
-// Only inspect modules. Neither the inspector nor the simulator runs guest code.
+// Inspection never instantiates a module. Execution is confined to the opt-in worker.
+import { inspectWasm } from "./wasm.mjs";
 import { versionParts } from "./versions.mjs";
 function assert(ok, message) {
   if (!ok) throw new Error(message);
@@ -584,6 +585,10 @@ export function normalize(src) {
     p.program = canonical(p.program);
     p.wasm ??= "";
   }
+  assert(
+    typeof p.wasm === "string" && (p.api !== 1 || p.wasm),
+    "模块必须是 Base64 文字",
+  );
   if (p.api === 1 || p.wasm) {
     const decoded = atob(p.wasm);
     const bytes = Uint8Array.from(decoded, (c) => c.charCodeAt(0));
@@ -591,19 +596,7 @@ export function normalize(src) {
       bytes.length <= 524288 && btoa(decoded) === p.wasm,
       "模块大小或编码无效",
     );
-    const mod = new WebAssembly.Module(bytes);
-    assert(!WebAssembly.Module.imports(mod).length, "插件不可导入外部功能");
-    const exports = WebAssembly.Module.exports(mod);
-    for (const [name, kind] of [
-      ["memory", "memory"],
-      ["input", "function"],
-      ["on_event", "function"],
-    ]) {
-      assert(
-        exports.some((e) => e.name === name && e.kind === kind),
-        "缺少 " + name,
-      );
-    }
+    inspectWasm(bytes);
   }
   const pkg = Object.fromEntries(
     fields.filter((k) => p[k] !== undefined).map((k) => [k, p[k]]),

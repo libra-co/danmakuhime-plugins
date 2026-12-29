@@ -1,5 +1,5 @@
-// Pure, deterministic author preview. It makes no requests and never executes
-// arbitrary guest code. A service_result must be supplied by the fixture.
+// Deterministic author preview. No networking. Only the opt-in worker supplies
+// a selector. A service_result must be supplied explicitly by the fixture.
 import { canonical, inputs, normalize } from "./contract.mjs";
 const check = (ok, message) => {
   if (!ok) throw new Error(message);
@@ -107,12 +107,87 @@ function panelBlocks(panel, cards, data, broadcast) {
     ? { columns: panel.columns, accent: panel.accent, blocks }
     : null;
 }
-export function simulate(manifest, scenario) {
+function applyProposal(schema, data, patch) {
+  if (patch === undefined) return;
   check(
-    !manifest.wasm && manifest.api !== 1,
-    "此工具只演练声明式规则。含模块的包请使用 Mac 工具箱的 dhplugin --simulate。",
+    schema &&
+      patch &&
+      typeof patch === "object" &&
+      !Array.isArray(patch) &&
+      Object.keys(patch).every((k) => k === "put" || k === "remove"),
+    "模块只可提交已授权的私有数据修改",
   );
-  const { program: p, permissions } = normalize(manifest);
+  const { put = {}, remove = [] } = patch;
+  check(
+    put &&
+      typeof put === "object" &&
+      !Array.isArray(put) &&
+      Array.isArray(remove),
+    "检查数据提案 put 和 remove",
+  );
+  const keys = [...Object.keys(put), ...remove];
+  check(
+    keys.length <= 32 &&
+      new Set(keys).size === keys.length &&
+      keys.every((k) => typeof k === "string" && /^[a-z0-9_]{1,40}$/.test(k)),
+    "数据提案最多 32 个不重复的合法键",
+  );
+  for (const k of remove) delete data[k];
+  Object.assign(data, put);
+  check(
+    Object.keys(data).length <= 256 && bytes(data) <= schema.quota,
+    "模块提案超过私有存储配额",
+  );
+}
+
+function resultForSelector(response, api, rules) {
+  if (response === undefined) return { rules: [] };
+  const result = Array.isArray(response) ? { rules: response } : response;
+  check(
+    (Array.isArray(response) || api === 3) &&
+      result &&
+      typeof result === "object" &&
+      Object.keys(result).every((k) => k === "rules" || k === "data") &&
+      Array.isArray(result.rules),
+    "模块应返回规则 ID 数组或 v3 的 {rules,data} 对象",
+  );
+  check(
+    result.rules.every((id) => rules.some((r) => r.id === id)) &&
+      new Set(result.rules).size === result.rules.length,
+    "选择器返回了未知或重复的规则 ID",
+  );
+  return result;
+}
+
+export function simulate(manifest, scenario, { select, trace = false } = {}) {
+  check(
+    manifest.api !== 1 && (!manifest.wasm || typeof select === "function"),
+    "此包包含 WebAssembly。仅对可信包使用 replay 包名.dhplugin 场景.json --allow-wasm",
+  );
+  check(
+    scenario && typeof scenario === "object" && !Array.isArray(scenario),
+    "演练脚本应为含 events 的对象",
+  );
+  const { program: p, permissions: declared } = normalize(manifest);
+  let permissions = declared;
+  if (scenario.grants !== undefined) {
+    check(
+      Array.isArray(scenario.grants) &&
+        scenario.grants.every((g) => declared.includes(g)),
+      "演练授权必须来自插件权限清单",
+    );
+    permissions = normalize({
+      ...manifest,
+      permissions: scenario.grants,
+    }).permissions;
+  }
+  const steps = [],
+    viewers = new Map(),
+    sources = new Map();
+  function alias(map, key, prefix) {
+    if (!map.has(key)) map.set(key, prefix + (map.size + 1));
+    return map.get(key);
+  }
   const options = settings(p, scenario.settings ?? {});
   const ref = (key) =>
     typeof key === "string" && key.startsWith("$")
@@ -164,11 +239,29 @@ export function simulate(manifest, scenario) {
       ? JSON.stringify([platform, v.source ?? "example"])
       : "";
     const eid = JSON.stringify([source, v.event_id ?? String(index)]);
-    if (seen.has(eid)) continue;
+    const step = trace
+      ? { index: index + 1, kind: v.kind, applied: [], skipped: [] }
+      : null;
+    if (step) steps.push(step);
+    const skip = (reason, rule) => {
+      if (step) step.skipped.push({ reason, ...(rule ? { rule } : {}) });
+    };
+    if (seen.has(eid)) {
+      skip("duplicate");
+      continue;
+    }
     seen.add(eid);
-    const time = Math.min(86400, Math.max(0, Math.trunc(v.after ?? 0)));
+    check(
+      v.after === undefined ||
+        (Number.isInteger(v.after) && v.after >= 0 && v.after <= 86400),
+      "第 " + (index + 1) + " 条事件的 after 需要 0 至 86400 的整秒",
+    );
+    const time = v.after ?? 0;
     clock = Math.max(clock, time);
-    if (!permissions.includes(inputs.get(v.kind))) continue;
+    if (!permissions.includes(inputs.get(v.kind))) {
+      skip("permission");
+      continue;
+    }
     const viewer = JSON.stringify([source, String(v.viewer ?? "demo")]);
     const user = [
       "chat",
@@ -192,12 +285,69 @@ export function simulate(manifest, scenario) {
       cents: Math.max(0, Math.min(1000000000, Math.trunc(v.cents ?? 0))),
       name: user && permissions.includes("names") ? "演练观众" : undefined,
     };
-    for (const r of p.rules) {
+    const candidates = p.rules.filter(
+      (r) =>
+        r.on === e.kind &&
+        (!r.platform || r.platform === platform) &&
+        (r.on !== "service_result" || r.service === v.service),
+    );
+    if (!candidates.length) {
+      skip("subscription");
+      continue;
+    }
+    let chosen, proposal;
+    if (manifest.wasm) {
+      const frame = {
+        ...e,
+        event_id: "event-" + seen.size,
+        room: "rehearsal-room",
+        session: "rehearsal-session",
+        time: 1727971200 + time,
+        recovered: !!v.recovered,
+        ...(external ? { source: alias(sources, source, "channel-") } : {}),
+        ...(e.kind === "service_result" ? { service: v.service } : {}),
+        ...(user && permissions.includes("identity")
+          ? { viewer: alias(viewers, viewer, "viewer-") }
+          : {}),
+        ...(!external &&
+        user &&
+        permissions.includes("roles") &&
+        ["owner", "moderator", "viewer"].includes(v.role)
+          ? { role: v.role }
+          : {}),
+      };
+      let decision;
+      try {
+        decision = resultForSelector(
+          select({
+            event: frame,
+            settings: options,
+            ...(p.data ? { data } : {}),
+          }),
+          manifest.api,
+          p.rules,
+        );
+      } catch (error) {
+        throw Error(
+          "第 " + (index + 1) + " 条事件（" + v.kind + "） · " + error.message,
+        );
+      }
+      chosen = new Set(decision.rules);
+      if (step) step.selected = [...chosen];
+      if (!chosen.size) {
+        skip("selector");
+        continue;
+      }
+      if (!v.recovered) proposal = decision.data;
+    }
+    for (const r of candidates) {
+      if (chosen && !chosen.has(r.id)) {
+        skip("selector", r.id);
+        continue;
+      }
       if (
-        r.on !== e.kind ||
-        (r.platform && r.platform !== platform) ||
-        (r.on === "service_result" && r.service !== v.service) ||
-        (r.form && e.input == null) ||
+        (r.form &&
+          (e.input == null || !e.input.trim() || /\p{Cc}/u.test(e.input))) ||
         (r.on === "button" && r.id !== e.content) ||
         (r.enabled && !ref(r.enabled)) ||
         (r.minimum && e.cents < ref(r.minimum)) ||
@@ -208,11 +358,16 @@ export function simulate(manifest, scenario) {
             (r.role === "moderators" && v.role === "moderator")
           )) ||
         (r.when && !equal(data[r.when.key] ?? null, r.when.equals))
-      )
+      ) {
+        skip("condition", r.id);
         continue;
+      }
       const who = JSON.stringify([r.id, viewer]);
       if (r.member_cooldown) {
-        if (last.has(who) && time < last.get(who) + r.member_cooldown) continue;
+        if (last.has(who) && time < last.get(who) + r.member_cooldown) {
+          skip("member_cooldown", r.id);
+          continue;
+        }
         last.set(who, time);
       }
       let total = 0;
@@ -222,9 +377,17 @@ export function simulate(manifest, scenario) {
         const day = w.period === "day" ? Math.floor(time / 86400) : 0;
         const key = JSON.stringify([day, w.kind === "ranking" ? viewer : ""]);
         total = sums.get(key) ?? 0;
-        if (["begin", "finish"].includes(r.add) && v.recovered) continue;
-        if (r.add === "begin" && !m.started.has(viewer))
+        if (["begin", "finish"].includes(r.add) && v.recovered) {
+          skip("recovered", r.id);
+          continue;
+        }
+        if (r.add === "begin") {
+          if (m.started.has(viewer)) {
+            skip("already_started", r.id);
+            continue;
+          }
           m.started.set(viewer, time);
+        }
         if (!["read", "begin"].includes(r.add)) {
           let n =
             r.add === "one"
@@ -236,18 +399,27 @@ export function simulate(manifest, scenario) {
                   : ref(r.add);
           if (r.add === "finish") {
             const start = m.started.get(viewer);
-            if (start === undefined || start >= time) continue;
+            if (start === undefined || start >= time) {
+              skip("not_started", r.id);
+              continue;
+            }
             m.started.delete(viewer);
             n = time - start;
             m.intervals.push({ start, end: time });
           }
-          if (n <= 0) continue;
+          if (n <= 0) {
+            skip("amount", r.id);
+            continue;
+          }
           if (r.once) {
             const dedup = JSON.stringify([
               who,
               r.once === "day" ? Math.floor(time / 86400) : 0,
             ]);
-            if (once.has(dedup)) continue;
+            if (once.has(dedup)) {
+              skip("once", r.id);
+              continue;
+            }
             once.add(dedup);
           }
           m.delta += n;
@@ -258,12 +430,22 @@ export function simulate(manifest, scenario) {
             total += n;
             sums.set(key, total);
           }
-          if (r.reached && !(total - n < ref(w.goal) && total >= ref(w.goal)))
+          if (r.reached && !(total - n < ref(w.goal) && total >= ref(w.goal))) {
+            skip("threshold", r.id);
             continue;
+          }
         }
       }
-      if (v.recovered) continue;
+      if (v.recovered) {
+        skip("recovered", r.id);
+        continue;
+      }
+      if (proposal !== undefined) {
+        applyProposal(p.data, data, proposal);
+        proposal = undefined;
+      }
       if (r.write) mutate(p.data, data, r.write, e);
+      if (step) step.applied.push(r.id);
       if (r.effect && (!r.notify || ref(r.notify)))
         effects.push({
           effect: r.effect,
@@ -330,5 +512,10 @@ export function simulate(manifest, scenario) {
       panel: panelBlocks(panel, cards, data, false),
       overlay: panelBlocks(panel, cards, data, true),
     });
-  return { cards, effects, ...(p.data ? { data } : {}) };
+  return {
+    cards,
+    effects,
+    ...(p.data ? { data } : {}),
+    ...(trace ? { trace: steps } : {}),
+  };
 }

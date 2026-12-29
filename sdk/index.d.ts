@@ -213,6 +213,8 @@ export type ReplayEvent = Pick<Frame, "kind"> &
     after?: number;
   };
 export interface Scenario {
+  /** Replay the requested subset, keeping all permissions the host requires. */
+  grants?: Capability[];
   settings?: SelectorInput["settings"];
   /** Provide 1 to 50 events in chronological order. */
   events: ReplayEvent[];
