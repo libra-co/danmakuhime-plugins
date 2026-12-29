@@ -20,6 +20,25 @@ node --test sdk/test.mjs
 
 Mac 工具箱内置 `dhplugin`，打包、校验和演练不需要应用源码。以下命令以解压得到的 `DanmakuHime-SDK` 目录为工作目录。
 
+## TypeScript 项目
+
+`index.d.ts` 提供 v2 和 v3 的声明类型。NodeNext 项目可在工具箱根目录新建 `trial.mts`，通过只导入类型的方式引用 `./sdk/index.js`。实际解析来自同目录下的类型声明。`scenario.mjs` 是可在 Node 和浏览器中使用的运行时模块，已附配套声明。
+
+```ts
+import type { ReplayEvent, Scenario } from "./sdk/index.js";
+import { asScenario, desktopProject } from "./sdk/scenario.mjs";
+
+const events: ReplayEvent[] = [
+  {kind:"button", content:"add", input:"介绍主题"},
+  {kind:"list", panel:"desk", block:0, op:"remove", row:0},
+  {kind:"list", panel:"desk", block:0, op:"undo",
+   expect:{data:{items:["介绍主题"]}}}
+];
+const trial: Scenario = desktopProject(asScenario(events));
+```
+
+`row` 和 `block` 从 0 开始。除撤销外的行操作需要行号，`access` 至少提供 `grants` 或 `sources`。用 `tsc --strict --noEmit --target es2022 --module nodenext trial.mts` 检查类型，再通过演练验证实际权限与数据。
+
 ## 演练示例
 
 ```sh
