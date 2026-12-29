@@ -1,5 +1,6 @@
 // Deterministic author preview. No networking. Only the opt-in worker supplies
 // a selector. A service_result must be supplied explicitly by the fixture.
+import { asScenario } from "./scenario.mjs";
 import { canonical, inputs, normalize } from "./contract.mjs";
 const check = (ok, message) => {
   if (!ok) throw new Error(message);
@@ -164,10 +165,7 @@ export function simulate(manifest, scenario, { select, trace = false } = {}) {
     manifest.api !== 1 && (!manifest.wasm || typeof select === "function"),
     "此包包含 WebAssembly。仅对可信包使用 replay 包名.dhplugin 场景.json --allow-wasm",
   );
-  check(
-    scenario && typeof scenario === "object" && !Array.isArray(scenario),
-    "演练脚本应为含 events 的对象",
-  );
+  scenario = asScenario(scenario);
   const { program: p, permissions: declared } = normalize(manifest);
   let permissions = declared;
   if (scenario.grants !== undefined) {
@@ -219,26 +217,14 @@ export function simulate(manifest, scenario, { select, trace = false } = {}) {
       ids.add(cmd);
     }
   const rows = scenario.events;
-  check(
-    Array.isArray(rows) && rows.length && rows.length <= 50,
-    "演练需要 1 至 50 条事件",
-  );
   let clock = 0;
   for (const [index, v] of rows.entries()) {
-    check(v && inputs.has(v.kind), "演练事件类型无效");
     const external = ["source_chat", "source_support"].includes(v.kind);
     const platform = external ? v.platform : undefined;
-    if (external)
-      check(
-        ["twitch", "bilibili", "youtube"].includes(platform),
-        "额外来源需要 platform",
-      );
-    if (v.kind === "service_result")
-      check(typeof v.service === "string", "服务回执需要 service");
     const source = external
       ? JSON.stringify([platform, v.source ?? "example"])
       : "";
-    const eid = JSON.stringify([source, v.event_id ?? String(index)]);
+    const eid = JSON.stringify([source, v.event_id ?? index]);
     const step = trace
       ? { index: index + 1, kind: v.kind, applied: [], skipped: [] }
       : null;
@@ -251,11 +237,6 @@ export function simulate(manifest, scenario, { select, trace = false } = {}) {
       continue;
     }
     seen.add(eid);
-    check(
-      v.after === undefined ||
-        (Number.isInteger(v.after) && v.after >= 0 && v.after <= 86400),
-      "第 " + (index + 1) + " 条事件的 after 需要 0 至 86400 的整秒",
-    );
     const time = v.after ?? 0;
     clock = Math.max(clock, time);
     if (!permissions.includes(inputs.get(v.kind))) {

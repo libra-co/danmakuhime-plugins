@@ -26,11 +26,13 @@ const help = [
   "  build <声明式清单> <新包.dhplugin> [作者私钥]",
   "  pack <清单> <模块.wasm> <新包.dhplugin> [作者私钥]",
   "  replay <清单或安装包> <演练.json> [--trace] [--allow-wasm]",
+  "  desktop-events <演练.json> [新数组.json]",
   "  keygen <新私钥.pem>",
   "  sign <未签名包> <作者私钥> <新包.dhplugin>",
   "  check <包.dhplugin>",
   "演练实际发布文件时请传入 .dhplugin。仅在信任来源时允许模块执行。",
 ].join("\n");
+import { desktopEvents } from "./scenario.mjs";
 import { simulate } from "./replay.mjs";
 import { normalize } from "./contract.mjs";
 function read(file) {
@@ -133,6 +135,23 @@ async function main() {
       dir,
       "。修改 manifest.json 后，用 replay 命令检查效果。",
     );
+    return;
+  }
+  if (command === "desktop-events" && [1, 2].includes(args.length)) {
+    const [fixture, target] = args;
+    const { events, hasOptions } = desktopEvents(read(fixture));
+    const body = JSON.stringify(events, null, 2) + "\n";
+    if (hasOptions)
+      console.error("只导出事件数组。请在弹幕姬中另行核对设置与模拟权限。");
+    if (target) {
+      assert.equal(extname(target), ".json", "请使用新的 .json 文件名");
+      writeFileSync(target, body, { flag: "wx" });
+      console.log(
+        "已导出 " +
+          events.length +
+          " 条，复制文件内容到「本机演练 → 开发者 · 重放事件」。",
+      );
+    } else process.stdout.write(body);
     return;
   }
   if (command === "replay" && args.length >= 2) {

@@ -12,10 +12,12 @@ import {
   effects,
   grant,
 } from "./ui.mjs";
+import { asScenario } from "./sdk/scenario.mjs";
+import { openDesktopExport } from "./desktop.mjs";
 import { normalize } from "./sdk/contract.mjs";
 import { simulate } from "./sdk/replay.mjs";
 const manifest = () => JSON.parse($("#manifest").value);
-const scenario = () => JSON.parse($("#scenario").value);
+const scenario = () => asScenario(JSON.parse($("#scenario").value));
 const tell = (value = "", bad = false) => message($("#play-note"), value, bad);
 let template,
   view = "private",
@@ -34,6 +36,7 @@ function changed() {
 }
 function tab(value) {
   mode = value;
+  $("#desktop-events").hidden = value !== "scenario";
   for (const b of all("[data-tab]")) {
     const yes = b.dataset.tab === value;
     b.setAttribute("aria-pressed", String(yes));
@@ -271,7 +274,9 @@ function run() {
     const p = manifest(),
       s = scenario();
     if (p.publisher || p.wasm || ![2, 3].includes(p.api))
-      throw Error("这里编辑无签名、无模块的 v2 或 v3 源清单。请在「调试安装包」中打开成品。");
+      throw Error(
+        "这里编辑无签名、无模块的 v2 或 v3 源清单。请在「调试安装包」中打开成品。",
+      );
     current = simulate(p, s);
     tell();
     display();
@@ -363,6 +368,13 @@ function setup() {
       tell(
         "已生成未签名的测试包。请在兼容版本弹幕姬的「扩展与诊断」中选择「安装本地插件」。",
       );
+    } catch (e) {
+      fail(e);
+    }
+  };
+  $("#desktop-events").onclick = () => {
+    try {
+      openDesktopExport(scenario());
     } catch (e) {
       fail(e);
     }

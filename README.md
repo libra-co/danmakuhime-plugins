@@ -14,6 +14,8 @@
 
 [下载 1.0.0](https://libra-co.github.io/danmakuhime-plugins/market/packages/qboard.dhplugin) · [回放 15 条模拟消息与操作](https://libra-co.github.io/danmakuhime-plugins/debug.html#io.github.libra-co.qboard) · [阅读源码和使用说明](https://github.com/libra-co/danmakuhime-plugins/tree/main/submissions/io.github.libra-co.qboard/1.0.0)
 
+在应用内试用时输入 `提问 麦克风怎么选？`。要验证改题、顺延和重复投递，在调试页点「导出到弹幕姬」，再把事件数组粘贴到已安装插件的「本机演练 → 开发者 · 重放事件」。预期待答 2、已答 1。[完整验收步骤](sdk/DEBUGGING.md#把同一场演练带到-mac)
+
 ## 我想做插件
 
 只想检查成品时，打开[安装包调试页](https://libra-co.github.io/danmakuhime-plugins/debug.html)。用自己的模拟事件逐步回放，切换主播和 OBS 面板，不用登录直播账号。要从最少字段开始，可把下面的 `signals` 换成 `blank`。
@@ -39,6 +41,8 @@ node sdk/pack.mjs replay feedback/local.dhplugin feedback/replay.json --trace
 node sdk/market.mjs verify market/catalog.json
 node --test sdk/test.mjs
 ```
+
+已下载工具箱时，保留原始 ZIP，解压后从目录内执行 `python3 scripts/bundle.py --check`。如果 ZIP 改过名字或保存在别处，追加实际的 ZIP 路径。此命令比较源码与压缩包内容，签名目录另由上面的校验命令核对。
 
 测试使用合成事件和临时作者密钥，覆盖作者验证、签名包、权限、迁移、演练、版本和社区评价。无需连接真实直播间。
 

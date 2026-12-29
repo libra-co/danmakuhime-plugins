@@ -136,7 +136,17 @@ function detail({ package: p, category, github, digest, tags }) {
   const sample = localExample(p.id);
   const source = sample
     ? link("修改模板", "#play/" + sample, "btn")
-    : link("开发文档", "#guide", "btn");
+    : p.id.startsWith("org.danmakuhime.")
+      ? link("开发文档", "#guide", "btn")
+      : link(
+          "投稿资料",
+          repo +
+            "/tree/main/submissions/" +
+            encodeURIComponent(p.id) +
+            "/" +
+            encodeURIComponent(p.version),
+          "btn",
+        );
   const draft = node("select", "");
   draft.setAttribute("aria-label", "给插件评分");
   draft.append(new Option("选择评分", ""));
@@ -175,7 +185,7 @@ function detail({ package: p, category, github, digest, tags }) {
       "",
       "应用版本 " +
         p.requires +
-        "。下载后，在「偏好设置 → 扩展与诊断 → 安装本地插件」中选择文件。安装前可使用模拟事件试用。",
+        "。下载后，在「偏好设置 → 管理与更新 → 扩展与诊断 → 安装本地插件」中选择文件。安装前可使用模拟事件试用。",
     ),
     node(
       "div",

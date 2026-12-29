@@ -1,5 +1,7 @@
 // Local developer preview. File contents are only read into memory.
 import { $, button, effects, grant, json, message, node, save } from "./ui.mjs";
+import { asScenario } from "./sdk/scenario.mjs";
+import { openDesktopExport } from "./desktop.mjs";
 import { normalize } from "./sdk/contract.mjs";
 import { replayPackage } from "./sdk/debug.mjs";
 import { verifyCatalog, verifyPackage, fingerprint } from "./sdk/catalog.mjs";
@@ -89,6 +91,7 @@ async function fileJSON(f, limit) {
   return JSON.parse(await f.text());
 }
 async function usePackage(readPackage, readExample, fromMarket = false) {
+  const previous = { id: pkg?.id, text: field.value, original };
   clearPackage();
   const id = generation;
   try {
@@ -149,14 +152,26 @@ async function usePackage(readPackage, readExample, fromMarket = false) {
     );
     info.hidden = false;
     $("#wasm-trust").hidden = !full.wasm;
-    original = sample;
-    field.value = JSON.stringify(original, null, 2);
+    const keep =
+      !fromMarket &&
+      previous.text.trim() &&
+      (!previous.id || previous.id === full.id);
+    original = keep ? previous.original : sample;
+    field.value = keep ? previous.text : JSON.stringify(original, null, 2);
     pkg = full;
     update();
-    if (full.wasm) tell("已核对文件，尚未运行模块。请先确认来源。");
+    if (full.wasm)
+      tell(
+        (keep && previous.id ? "已保留事件。" : "") +
+          "已核对文件，尚未运行模块。请先确认来源。",
+      );
     else if (fromMarket) await preview();
   } catch (e) {
-    if (id === generation) fail(e);
+    if (id === generation) {
+      field.value = previous.text;
+      original = previous.original;
+      fail(e);
+    }
   }
 }
 async function choose(id) {
@@ -185,12 +200,7 @@ async function choose(id) {
     true,
   );
 }
-const scenario = () => {
-  const s = JSON.parse(field.value);
-  if (!Array.isArray(s?.events) || !s.events.length || s.events.length > 50)
-    throw Error("请提供 1 到 50 条模拟事件");
-  return s;
-};
+const scenario = () => asScenario(JSON.parse(field.value));
 function append(e) {
   if (pending) return;
   try {
@@ -391,8 +401,7 @@ $("#fixture").onchange = async (e) => {
   try {
     const v = await fileJSON(f, 512);
     if (id !== generation) return;
-    field.value = JSON.stringify(v, null, 2);
-    scenario();
+    field.value = JSON.stringify(asScenario(v), null, 2);
     tell("已载入事件，点击运行演练。");
   } catch (e) {
     if (id === generation) fail(e);
@@ -417,6 +426,13 @@ $("#restore").onclick = () => {
   clearResults();
   tell();
   field.value = JSON.stringify(original, null, 2);
+};
+$("#desktop-events").onclick = () => {
+  try {
+    openDesktopExport(scenario());
+  } catch (e) {
+    fail(e);
+  }
 };
 $("#save").onclick = () => {
   try {

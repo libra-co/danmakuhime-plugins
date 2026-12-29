@@ -212,7 +212,11 @@ export type ReplayEvent = Pick<Frame, "kind"> &
     /** Seconds since the rehearsal began, max 86400. */
     after?: number;
   };
+/** The desktop rehearsal text field accepts only ReplayEvent[]. */
+export type ReplayInput = Scenario | ReplayEvent[];
 export interface Scenario {
+  /** SDK v1 single setting. */
+  setting?: string;
   /** Replay the requested subset, keeping all permissions the host requires. */
   grants?: Capability[];
   settings?: SelectorInput["settings"];
