@@ -1,0 +1,91 @@
+{
+  "events": [
+    {
+      "kind": "connect"
+    },
+    {
+      "kind": "chat",
+      "viewer": "a",
+      "content": "晚上好",
+      "after": 1
+    },
+    {
+      "kind": "chat",
+      "viewer": "a",
+      "content": "提问 麦克风怎么选？",
+      "after": 2,
+      "event_id": "main-1"
+    },
+    {
+      "kind": "source_chat",
+      "platform": "twitch",
+      "source": "studio",
+      "viewer": "a",
+      "content": "提问：怎样降低风噪？",
+      "after": 3
+    },
+    {
+      "kind": "chat",
+      "viewer": "a",
+      "content": "提问 两人访谈用什么麦克风？",
+      "after": 5
+    },
+    {
+      "kind": "chat",
+      "viewer": "b",
+      "content": "提问 迟到的旧问题",
+      "after": 6,
+      "recovered": true
+    },
+    {
+      "kind": "button",
+      "content": "pause",
+      "after": 7
+    },
+    {
+      "kind": "chat",
+      "viewer": "b",
+      "content": "提问 暂停期间不该入队",
+      "after": 8
+    },
+    {
+      "kind": "button",
+      "content": "manual",
+      "input": "下次直播时间？",
+      "after": 9
+    },
+    {
+      "kind": "button",
+      "content": "later",
+      "after": 10
+    },
+    {
+      "kind": "button",
+      "content": "done",
+      "after": 11
+    },
+    {
+      "kind": "button",
+      "content": "skip",
+      "after": 12
+    },
+    {
+      "kind": "button",
+      "content": "resume",
+      "after": 13
+    },
+    {
+      "kind": "chat",
+      "viewer": "b",
+      "content": "提问：如何接入调音台？",
+      "after": 14
+    },
+    {
+      "kind": "chat",
+      "viewer": "a",
+      "content": "提问 同编号的重复投递",
+      "event_id": "main-1",
+      "after": 16
+    }
+  ]
+}

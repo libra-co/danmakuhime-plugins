@@ -1,5 +1,5 @@
 {
-  "revision": 2,
+  "revision": 3,
   "updated": "2026-12-29",
   "publishers": [
     {
@@ -155,6 +155,16 @@
       "tags": [
         "礼物",
         "提醒"
+      ]
+    },
+    {
+      "file": "packages/qboard.dhplugin",
+      "category": "直播助手",
+      "tags": [
+        "提问",
+        "答疑",
+        "排队",
+        "多频道"
       ]
     }
   ],
