@@ -1,0 +1,18 @@
+{
+  "id": "org.danmakuhime.questions",
+  "name": "弹幕提问箱",
+  "author": "DanmakuHime",
+  "description": "只挑出含中英文问号的普通弹幕，放到私有提醒里，方便集中回答。",
+  "api": 1,
+  "version": "1.0.1",
+  "requires": ">=0.5.0",
+  "permissions": [
+    "chat",
+    "notes"
+  ],
+  "wasm": "AGFzbQEAAAABDAJgAAF/YAN/f38BfgMDAgABBQQBAQEBBx0DBm1lbW9yeQIABWlucHV0AAAIb25fZXZlbnQAAQqJAgIFAEGAIAuAAgEEf0GAICABaiEFQYAgIQMgAEEBRwRAQgAPCwJAA0AgA0ELaiAFSwRAQgAPCyADKQMAQqLGvfPGrpm39ABRIAMvAQhBovQARiADLQAKQSJGcXENASADQQFqIQMMAAsLIANBC2ohBCAEIQMCQANAIAMgBU8EQEIADwsgAy0AAEEiRg0BIAMtAABBP0YgAygCAEH///8HcUHv+f4ERnIEQEEBIQYLIAMtAABB3ABGBEAgA0EBaiEDCyADQQFqIQMMAAsLIAZFBEBCAA8LIAMgBGshASABQaABSwRAQoCAgICAIEI4hA8LQQkgBCAB/AoAACABQaL6ATsBCSABQQtqrQsLTQIAQQALCXsibm90ZSI6IgBBgAILOHsibm90ZSI6IuacieS4gOadoei+g+mVv+eahOaPkOmXru+8jOivt+afpeeci+W8ueW5leOAgiJ9AFcEbmFtZQIuAQEHAARraW5kAQNsZW4CBWNlbnRzAwFpBAVzdGFydAUDZW5kBghxdWVzdGlvbgMgAQEEAQVmb3VuZAIGc2VhcmNoBAZxdW90ZWQFBHNjYW4=",
+  "publisher": {
+    "key": "fc1f8c4f74d78c26f886f2f3c19bb3a062042b88059bffe14a427e538a892b23",
+    "signature": "3246e346fcc6dd326b1d6bbf76debd19f1cbfaa463d9ab5cb236f62f70102c8ab81df76c2f91bbf1d7d36e8afa5885fe830b2e929b9e6ba687770c0380d6560c"
+  }
+}

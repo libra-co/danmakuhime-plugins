@@ -1,0 +1,618 @@
+// Shared between the offline command line and the browser editor.
+// Only inspect modules. Neither the inspector nor the simulator runs guest code.
+import { versionParts } from "./versions.mjs";
+function assert(ok, message) {
+  if (!ok) throw new Error(message);
+}
+export const permissions = [
+  "chat",
+  "support",
+  "names",
+  "notes",
+  "highlight",
+  "identity",
+  "roles",
+  "presence",
+  "lifecycle",
+  "timer",
+  "controls",
+  "storage",
+  "widgets",
+  "tasks",
+  "obs",
+  "vts",
+  "vts_hotkey",
+  "speech",
+  "reply",
+  "service",
+  "animation",
+  "source_chat",
+  "source_support",
+  "private_data",
+  "panels",
+  "service_result",
+];
+const fields = [
+  "id",
+  "name",
+  "author",
+  "description",
+  "api",
+  "version",
+  "requires",
+  "permissions",
+  "wasm",
+  "program",
+];
+export const canonical = (v) =>
+  Array.isArray(v)
+    ? v.map(canonical)
+    : v && typeof v === "object"
+      ? Object.fromEntries(
+          Object.keys(v)
+            .sort()
+            .map((key) => [key, canonical(v[key])]),
+        )
+      : v;
+// Keep the Node packer usable on its own, without npm or a copy of the host.
+// Check the author-facing declarations before signing. The host still checks
+// compatibility, validates the guest ABI and enforces grants at execution time.
+export const inputs = new Map(
+  Object.entries({
+    chat: "chat",
+    gift: "support",
+    guard: "support",
+    superchat: "support",
+    enter: "presence",
+    follow: "presence",
+    start: "lifecycle",
+    stop: "lifecycle",
+    connect: "lifecycle",
+    disconnect: "lifecycle",
+    timer: "timer",
+    button: "controls",
+    source_chat: "source_chat",
+    source_support: "source_support",
+    service_result: "service_result",
+  }),
+);
+export const effects = new Map(
+  Object.entries({
+    note: "notes",
+    task: "tasks",
+    highlight: "highlight",
+    scene: "obs",
+    vts: "vts",
+    vts_hotkey: "vts_hotkey",
+    reply: "reply",
+    speech: "speech",
+    service: "service",
+    hearts: "animation",
+    confetti: "animation",
+    sparkle: "animation",
+    comet: "animation",
+    aurora: "animation",
+  }),
+);
+const ruleStrings = [
+  "id",
+  "on",
+  "equals",
+  "role",
+  "metric",
+  "add",
+  "once",
+  "effect",
+  "text",
+  "label",
+  "enabled",
+  "notify",
+  "minimum",
+];
+const ruleNumbers = ["cooldown", "member_cooldown", "every"];
+const clean = (v, limit) =>
+  typeof v === "string" &&
+  v.trim() &&
+  Array.from(v).length <= limit &&
+  !/\p{Cc}/u.test(v);
+const integer = (n, min, max) => Number.isInteger(n) && n >= min && n <= max;
+function keys(obj, names, path) {
+  assert(
+    obj && typeof obj === "object" && !Array.isArray(obj),
+    path + " 必须是对象",
+  );
+  for (const k of Object.keys(obj))
+    assert(names.includes(k), path + "." + k + " 是未知字段");
+}
+const dataKey = (key) =>
+  typeof key === "string" && /^[a-z0-9_]{1,40}$/.test(key);
+function validateData(d) {
+  keys(d, ["version", "quota", "migrations"], "program.data");
+  const migrations = d.migrations ?? [];
+  assert(
+    integer(d.version, 1, 32) &&
+      integer(d.quota, 128, 32768) &&
+      Array.isArray(migrations) &&
+      migrations.length === d.version - 1,
+    "私有数据版本须为 1 至 32，需提供所有迁移，配额为 128 至 32768 字节",
+  );
+  for (const [i, m] of migrations.entries()) {
+    keys(m, ["from", "rename", "remove"], "program.data.migrations");
+    const { rename = {}, remove = [] } = m;
+    assert(
+      m.from === i + 1 &&
+        Array.isArray(remove) &&
+        rename &&
+        typeof rename === "object" &&
+        !Array.isArray(rename),
+      "请按顺序填写迁移规则",
+    );
+    const all = [...Object.keys(rename), ...Object.values(rename), ...remove];
+    assert(
+      all.every(dataKey) &&
+        new Set(all).size === all.length &&
+        Object.keys(rename).length + remove.length <= 256,
+      "迁移键名无效或存在冲突",
+    );
+  }
+}
+function validateExtras(
+  { rules, data, services = [], panels = [], widgets = [] },
+  declare,
+  need,
+  ref,
+) {
+  if (data !== undefined) {
+    need("program.data", "private_data");
+    validateData(data);
+  }
+  assert(
+    Array.isArray(panels) &&
+      panels.length <= 4 &&
+      Array.isArray(services) &&
+      services.length <= 4,
+    "每个插件最多 4 个面板和 4 个服务",
+  );
+  for (const [i, s] of services.entries()) {
+    const path = "program.services[" + i + "]";
+    declare(s, path, ["id", "label", "kind", "language"]);
+    assert(
+      clean(s.label, 48) &&
+        ["translate", "assistant", "custom"].includes(s.kind) &&
+        (s.kind === "translate"
+          ? ref(s.language, "text")
+          : s.language === undefined || s.language === "") &&
+        rules.some((r) => r.effect === "service" && r.service === s.id),
+      path + " 需要用途、有效的语言设置与请求规则",
+    );
+  }
+  for (const [i, p] of panels.entries()) {
+    const path = "program.panels[" + i + "]";
+    declare(p, path, ["id", "title", "columns", "accent", "blocks"]);
+    need(path, "panels");
+    assert(
+      clean(p.title, 40) &&
+        integer(p.columns, 1, 4) &&
+        typeof p.accent === "string" &&
+        /^#[a-f0-9]{6}$/i.test(p.accent) &&
+        Array.isArray(p.blocks) &&
+        integer(p.blocks.length, 1, 16),
+      path + " 名称、列数、主题色或区块数量无效",
+    );
+    for (const [idx, b] of p.blocks.entries()) {
+      const pos = path + ".blocks[" + idx + "]";
+      keys(
+        b,
+        ["kind", "label", "metric", "rule", "key", "public", "span"],
+        pos,
+      );
+      if (b.public) need(pos, "widgets");
+      assert(
+        clean(b.label, 80) &&
+          integer(b.span === undefined ? 1 : b.span, 1, p.columns) &&
+          (b.public === undefined || typeof b.public === "boolean") &&
+          ["rule", "key", "metric"].every(
+            (k) => b[k] === undefined || typeof b[k] === "string",
+          ),
+        pos + " 宽度、标签或可见性无效",
+      );
+      const metric = widgets.find((w) => w.id === b.metric);
+      const manual = rules.find((r) => r.id === b.rule && r.on === "button");
+      let valid = false;
+      switch (b.kind) {
+        case "text":
+        case "badge":
+          valid = !b.key && !b.rule && !b.metric;
+          break;
+        case "value":
+        case "bar":
+        case "ranking":
+          valid =
+            !b.key &&
+            !b.rule &&
+            metric &&
+            (b.kind === "value" ||
+              metric.kind === (b.kind === "bar" ? "progress" : "ranking"));
+          break;
+        case "data":
+          valid = data && dataKey(b.key) && !b.metric && !b.rule && !b.public;
+          break;
+        case "button":
+        case "input":
+          valid =
+            manual &&
+            !b.metric &&
+            !b.key &&
+            !b.public &&
+            !!manual.form === (b.kind === "input");
+          break;
+      }
+      assert(valid, pos + " 类型或引用无效，私有数据和操作不能上屏");
+    }
+  }
+}
+function validateExtraRule(r, path, { data, panels = [], services = [] }) {
+  const remote = ["source_chat", "source_support"].includes(r.on);
+  assert(
+    !r.platform ||
+      (remote && ["bilibili", "twitch", "youtube"].includes(r.platform)),
+    path + " 额外来源平台无效",
+  );
+  assert(
+    !remote || ["task", "note", "service", "", undefined].includes(r.effect),
+    path + " 额外消息不能直接触发公开操作",
+  );
+  assert(
+    r.form === undefined || typeof r.form === "boolean",
+    path + ".form 须为开关",
+  );
+  if (r.form)
+    assert(
+      r.on === "button" &&
+        panels.some((p) =>
+          p.blocks.some((b) => b.kind === "input" && b.rule === r.id),
+        ),
+      path + " 需绑定输入区块",
+    );
+  if (r.effect === "service" || r.on === "service_result") {
+    assert(
+      services.some((s) => s.id === r.service),
+      path + " 缺少服务声明",
+    );
+    if (r.on === "service_result")
+      assert(
+        [undefined, "", "note", "task"].includes(r.effect),
+        path + " 服务回执不能外发",
+      );
+  } else assert(!r.service, path + " 不需要服务");
+  if (
+    r.write !== undefined ||
+    r.when !== undefined ||
+    r.text?.includes("{data.")
+  )
+    assert(data, path + " 需声明 data");
+  if (r.text?.includes("{data.") || (r.form && r.text?.includes("{input}")))
+    assert(
+      [undefined, "", "note", "task", "service"].includes(r.effect),
+      path + " 私有字段和表单输入只能用于私有提醒、待办或逐次确认的服务",
+    );
+  if (r.when !== undefined) {
+    keys(r.when, ["key", "equals"], path + ".when");
+    assert(
+      dataKey(r.when.key) && Object.hasOwn(r.when, "equals"),
+      path + " 数据条件无效",
+    );
+  }
+  if (r.write !== undefined) {
+    keys(r.write, ["key", "op", "value"], path + ".write");
+    const { key, op, value } = r.write;
+    assert(
+      dataKey(key) &&
+        ((op === "set" && value != null) ||
+          (op === "increment" && Number.isSafeInteger(value)) ||
+          (["capture", "remove"].includes(op) && value == null)),
+      path + " 写入操作无效",
+    );
+  }
+}
+
+function validateProgram(program, grants, api) {
+  keys(
+    program,
+    [
+      "fields",
+      "widgets",
+      "rules",
+      "places",
+      ...(api === 3 ? ["data", "panels", "services"] : []),
+    ],
+    "program",
+  );
+  const { fields = [], widgets = [], rules, places = {} } = program;
+  assert(Array.isArray(fields) && fields.length <= 12, "设置项最多 12 个");
+  assert(Array.isArray(widgets) && widgets.length <= 6, "组件最多 6 个");
+  assert(
+    Array.isArray(rules) && rules.length >= 1 && rules.length <= 24,
+    "需要 1–24 条规则",
+  );
+  const ids = new Set();
+  function declare(item, path, names) {
+    keys(item, names, path);
+    assert(
+      typeof item.id === "string" &&
+        /^[a-z0-9_]{1,40}$/.test(item.id) &&
+        !ids.has(item.id),
+      path + ".id 无效或重复",
+    );
+    ids.add(item.id);
+  }
+  function need(path, permission) {
+    assert(permission, path + " 不支持此事件或动作");
+    assert(grants.includes(permission), path + " 缺少 " + permission + " 权限");
+  }
+  const ref = (s, ...types) =>
+    fields.some((f) => "$" + f.id === s && types.includes(f.kind));
+  for (const [i, f] of fields.entries()) {
+    const path = "program.fields[" + i + "]";
+    declare(f, path, ["id", "kind", "label", "default"]);
+    assert(clean(f.label, 40), path + ".label 无效");
+    assert(
+      (f.kind === "text" && clean(f.default, 80)) ||
+        (f.kind === "toggle" && typeof f.default === "boolean") ||
+        (["number", "money"].includes(f.kind) &&
+          integer(f.default, 1, 100000000)),
+      path + " 类型或默认值无效",
+    );
+  }
+  for (const [i, w] of widgets.entries()) {
+    const path = "program.widgets[" + i + "]";
+    declare(w, path, ["id", "kind", "unit", "title", "goal", "period", "draw"]);
+    need(path, "widgets");
+    need(path, "storage");
+    assert(
+      clean(w.title, 40) &&
+        ["ranking", "counter", "progress"].includes(w.kind) &&
+        ["points", "seconds", "count", "cents"].includes(w.unit) &&
+        [undefined, "", "day", "session"].includes(w.period) &&
+        (w.draw === undefined || typeof w.draw === "boolean") &&
+        (w.goal === undefined || typeof w.goal === "string"),
+      path + " 名称、类型、单位或周期无效",
+    );
+    if (w.kind === "ranking") need(path, "identity");
+    if (w.kind === "progress")
+      assert(ref(w.goal, "number", "money"), path + ".goal 需要数字或金额设置");
+    if (w.unit === "seconds")
+      assert(w.kind === "ranking", path + " 计时仅适用于排行");
+    if (w.draw)
+      assert(
+        w.kind === "ranking" && w.period === "session" && w.unit === "count",
+        path + " 抽选仅适用于本场次数排行",
+      );
+  }
+  if (api === 3) validateExtras(program, declare, need, ref);
+  else
+    assert(
+      grants.every((x) => permissions.indexOf(x) < 21),
+      "新版权限需要 SDK v3",
+    );
+  for (const [i, r] of rules.entries()) {
+    const path = "program.rules[" + i + "]";
+    declare(r, path, [
+      ...ruleStrings,
+      ...ruleNumbers,
+      "reached",
+      ...(api === 3 ? ["form", "write", "when", "service", "platform"] : []),
+    ]);
+    for (const name of [...ruleStrings, "service", "platform"])
+      if (r[name] !== undefined)
+        assert(typeof r[name] === "string", path + "." + name + " 须为文字");
+    for (const name of ruleNumbers)
+      if (r[name] !== undefined)
+        assert(integer(r[name], 0, 86400), path + "." + name + " 秒数无效");
+    assert(
+      r.reached === undefined || typeof r.reached === "boolean",
+      path + ".reached 须为开关",
+    );
+    const source = inputs.get(r.on);
+    need(path + ".on", source);
+    if (api === 3) validateExtraRule(r, path, program);
+    const audience = [
+      "chat",
+      "support",
+      "presence",
+      "source_chat",
+      "source_support",
+    ].includes(source);
+    if (r.member_cooldown) {
+      need(path, "identity");
+      need(path, "storage");
+      assert(audience, path + " 逐人冷却需要观众事件");
+    }
+    if (r.minimum)
+      assert(
+        source === "support" && ref(r.minimum, "money"),
+        path + ".minimum 需要付费事件和金额设置",
+      );
+    for (const name of ["enabled", "notify"])
+      if (r[name])
+        assert(ref(r[name], "toggle"), path + "." + name + " 需要开关设置");
+    if (r.on === "timer")
+      assert(integer(r.every, 10, 86400), path + ".every 需要 10–86400 秒");
+    if (r.on === "button")
+      assert(clean(r.label, 32), path + " 缺少有效按钮名称");
+    if (r.equals)
+      assert(
+        clean(r.equals, 80) &&
+          (!r.equals.startsWith("$") || ref(r.equals, "text")),
+        path + ".equals 口令或设置无效",
+      );
+    if (r.role) {
+      need(path, "roles");
+      assert(
+        r.on === "chat" && ["owner", "moderators"].includes(r.role),
+        path + " 身份条件只适用于弹幕",
+      );
+    }
+    if (r.metric) {
+      const w = widgets.find((w) => w.id === r.metric);
+      assert(w, path + ".metric 引用了未知组件 " + r.metric);
+      if (w.kind === "ranking") assert(audience, path + " 排行需要观众事件");
+      assert(
+        ["read", "one", "count", "cents", "begin", "finish"].includes(r.add) ||
+          ref(r.add, "number"),
+        path + ".add 增量无效",
+      );
+      if (r.once)
+        assert(
+          w.kind === "ranking" && ["day", "session"].includes(r.once),
+          path + " 去重周期无效",
+        );
+      if (r.reached)
+        assert(w.kind === "progress", path + " 达标条件需要进度组件");
+      if (w.draw)
+        assert(
+          r.on === "chat" &&
+            r.equals &&
+            r.add === "one" &&
+            r.once === "session",
+          path + " 抽选仅支持每人每场一次的免费口令",
+        );
+      if (["begin", "finish"].includes(r.add))
+        assert(
+          w.unit === "seconds" && r.on === "chat" && r.equals && !r.once,
+          path + " 计时需要完整口令",
+        );
+      else
+        assert(
+          w.unit !== "seconds" || r.add === "read",
+          path + " 计时排行只接受开始、结束或读取",
+        );
+    } else
+      assert(
+        (r.effect || r.write) && !r.reached && !r.once,
+        path + " 需要可执行的动作或组件",
+      );
+    if (r.effect) {
+      const output = effects.get(r.effect);
+      need(path + ".effect", output);
+      assert(clean(r.text, 160), path + " 缺少有效动作文字");
+      if (output === "animation")
+        assert(
+          source === "presence" || source === "support",
+          path + " 动效需要进场、关注或付费事件",
+        );
+      if (["scene", "vts", "vts_hotkey"].includes(r.effect))
+        assert(
+          r.role && r.equals && ref(r.text, "text"),
+          path + " 设备动作需要主播或房管的完整口令和固定文字设置",
+        );
+    }
+  }
+  for (const w of widgets) {
+    const linked = rules.filter((r) => r.metric === w.id);
+    if (w.unit === "seconds")
+      assert(
+        ["begin", "finish"].every((add) => linked.some((r) => r.add === add)),
+        w.id + " 缺少计时口令",
+      );
+    if (w.draw) assert(linked.length === 1, w.id + " 需要唯一的抽选口令");
+  }
+  keys(places, ["tasks", "sidebar", "summary"], "program.places");
+  for (const [name, list] of Object.entries(places)) {
+    assert(
+      Array.isArray(list) &&
+        list.length <= 3 &&
+        new Set(list).size === list.length &&
+        list.every(
+          (id) =>
+            widgets.some((w) => w.id === id) ||
+            (name !== "summary" && program.panels?.some((p) => p.id === id)) ||
+            (name === "tasks" &&
+              rules.some((r) => r.id === id && r.on === "button")),
+        ),
+      "工作区引用重复或无效，仅待办支持手动按钮",
+    );
+  }
+}
+
+export function normalize(src) {
+  const p = { ...src };
+  assert(
+    Object.keys(p).every((k) => fields.includes(k) || k === "publisher"),
+    "存在未知字段",
+  );
+  assert(
+    [1, 2, 3].includes(p.api) &&
+      typeof p.id === "string" &&
+      p.id.length <= 80 &&
+      /^[a-z0-9-]+(?:\.[a-z0-9-]+)+$/.test(p.id),
+    "SDK 或插件标识无效",
+  );
+  for (const [key, limit] of Object.entries({
+    name: 60,
+    author: 60,
+    description: 240,
+    requires: 120,
+    version: 60,
+  })) {
+    assert(
+      typeof p[key] === "string" &&
+        p[key].trim() &&
+        Array.from(p[key]).length <= limit &&
+        !/\p{Cc}/u.test(p[key]),
+      key,
+    );
+  }
+  assert(
+    Array.isArray(p.permissions) &&
+      p.permissions.every((x) => permissions.includes(x)),
+    "未知权限",
+  );
+  versionParts(p.version);
+  const grants = permissions.filter((x) => p.permissions.includes(x));
+  assert(grants.length === p.permissions.length, "权限不可重复");
+  if (p.api === 1) {
+    assert(
+      !p.program &&
+        grants.every((g) => permissions.slice(0, 5).includes(g)) &&
+        grants.some((x) => ["chat", "support"].includes(x)) &&
+        grants.some((x) => ["notes", "highlight"].includes(x)),
+      "SDK v1 权限或声明无效",
+    );
+  } else {
+    validateProgram(p.program, grants, p.api);
+    p.program = canonical(p.program);
+    p.wasm ??= "";
+  }
+  if (p.api === 1 || p.wasm) {
+    const decoded = atob(p.wasm);
+    const bytes = Uint8Array.from(decoded, (c) => c.charCodeAt(0));
+    assert(
+      bytes.length <= 524288 && btoa(decoded) === p.wasm,
+      "模块大小或编码无效",
+    );
+    const mod = new WebAssembly.Module(bytes);
+    assert(!WebAssembly.Module.imports(mod).length, "插件不可导入外部功能");
+    const exports = WebAssembly.Module.exports(mod);
+    for (const [name, kind] of [
+      ["memory", "memory"],
+      ["input", "function"],
+      ["on_event", "function"],
+    ]) {
+      assert(
+        exports.some((e) => e.name === name && e.kind === kind),
+        "缺少 " + name,
+      );
+    }
+  }
+  const pkg = Object.fromEntries(
+    fields.filter((k) => p[k] !== undefined).map((k) => [k, p[k]]),
+  );
+  pkg.permissions = grants;
+  assert(
+    new TextEncoder().encode(JSON.stringify(pkg, null, 2)).byteLength <=
+      768 * 1024,
+    "包超出 768 KiB",
+  );
+  return pkg;
+}

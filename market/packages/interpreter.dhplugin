@@ -1,0 +1,130 @@
+{
+  "id": "org.danmakuhime.interpreter",
+  "name": "跨台翻译助手",
+  "author": "DanmakuHime",
+  "description": "将额外频道的消息放进待翻译队列，也能手动输入。逐条确认后再发送，译文留在本机面板。",
+  "api": 3,
+  "version": "1.0.0",
+  "requires": ">=0.5.1, <0.6.0",
+  "permissions": [
+    "notes",
+    "controls",
+    "storage",
+    "widgets",
+    "service",
+    "source_chat",
+    "private_data",
+    "panels",
+    "service_result"
+  ],
+  "wasm": "",
+  "program": {
+    "data": {
+      "quota": 4096,
+      "version": 1
+    },
+    "fields": [
+      {
+        "default": "简体中文",
+        "id": "lang",
+        "kind": "text",
+        "label": "译成哪种语言"
+      }
+    ],
+    "panels": [
+      {
+        "accent": "#267F77",
+        "blocks": [
+          {
+            "kind": "badge",
+            "label": "仅自己可见"
+          },
+          {
+            "kind": "value",
+            "label": "本场已译",
+            "metric": "done"
+          },
+          {
+            "key": "translated",
+            "kind": "data",
+            "label": "最近一条译文",
+            "span": 2
+          },
+          {
+            "kind": "input",
+            "label": "想翻译的文字",
+            "rule": "write_text",
+            "span": 2
+          }
+        ],
+        "columns": 2,
+        "id": "desk",
+        "title": "直播译稿"
+      }
+    ],
+    "places": {
+      "sidebar": [
+        "desk"
+      ],
+      "summary": [
+        "done"
+      ],
+      "tasks": [
+        "desk"
+      ]
+    },
+    "rules": [
+      {
+        "cooldown": 15,
+        "effect": "service",
+        "id": "translate_message",
+        "on": "source_chat",
+        "service": "translate",
+        "text": "{text}"
+      },
+      {
+        "effect": "service",
+        "form": true,
+        "id": "write_text",
+        "label": "发起翻译",
+        "on": "button",
+        "service": "translate",
+        "text": "{input}"
+      },
+      {
+        "add": "one",
+        "effect": "note",
+        "id": "keep",
+        "metric": "done",
+        "on": "service_result",
+        "service": "translate",
+        "text": "译文 · {text}",
+        "write": {
+          "key": "translated",
+          "op": "capture"
+        }
+      }
+    ],
+    "services": [
+      {
+        "id": "translate",
+        "kind": "translate",
+        "label": "翻译这句话",
+        "language": "$lang"
+      }
+    ],
+    "widgets": [
+      {
+        "id": "done",
+        "kind": "counter",
+        "period": "session",
+        "title": "译文",
+        "unit": "count"
+      }
+    ]
+  },
+  "publisher": {
+    "key": "fc1f8c4f74d78c26f886f2f3c19bb3a062042b88059bffe14a427e538a892b23",
+    "signature": "3659ff7c74a9f6ea1d114d8a219a2d922f5e22ceb59844ae349a68f657ee75e4ba126c61bcb70e463bcd0356ca03e5cad1f3200d6ca6c0d68aebe3b2e070ae0a"
+  }
+}

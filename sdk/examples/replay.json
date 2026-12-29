@@ -1,0 +1,146 @@
+{
+  "settings": {},
+  "events": [
+    {
+      "kind": "chat",
+      "content": "签到",
+      "viewer": "a",
+      "event_id": "c1"
+    },
+    {
+      "kind": "chat",
+      "content": "签到",
+      "viewer": "b",
+      "event_id": "c2"
+    },
+    {
+      "kind": "chat",
+      "content": "签到",
+      "viewer": "a",
+      "event_id": "c3"
+    },
+    {
+      "kind": "gift",
+      "content": "花",
+      "count": 2,
+      "cents": 6500,
+      "event_id": "g1"
+    },
+    {
+      "kind": "gift",
+      "content": "花",
+      "count": 2,
+      "cents": 6500,
+      "event_id": "g1",
+      "recovered": true
+    },
+    {
+      "kind": "gift",
+      "content": "花",
+      "count": 1,
+      "cents": 3500,
+      "event_id": "g2",
+      "recovered": true
+    },
+    {
+      "kind": "chat",
+      "content": "切到聊天",
+      "role": "viewer",
+      "event_id": "m1"
+    },
+    {
+      "kind": "chat",
+      "content": "切到聊天",
+      "role": "moderator",
+      "event_id": "m2"
+    },
+    {
+      "kind": "chat",
+      "content": "我参加",
+      "viewer": "a"
+    },
+    {
+      "kind": "chat",
+      "content": "我参加",
+      "viewer": "b"
+    },
+    {
+      "kind": "chat",
+      "content": "我参加",
+      "viewer": "a"
+    },
+    {
+      "kind": "chat",
+      "content": "今天播什么？",
+      "event_id": "question1",
+      "viewer": "c"
+    },
+    {
+      "kind": "chat",
+      "content": "开始专注",
+      "viewer": "a"
+    },
+    {
+      "kind": "chat",
+      "content": "结束专注",
+      "viewer": "a",
+      "after": 1500
+    },
+    {
+      "kind": "chat",
+      "viewer": "a",
+      "content": "红队"
+    },
+    {
+      "kind": "chat",
+      "viewer": "a",
+      "content": "红队"
+    },
+    {
+      "kind": "chat",
+      "viewer": "b",
+      "content": "蓝队"
+    },
+    {
+      "kind": "chat",
+      "viewer": "c",
+      "content": "红队"
+    },
+    {
+      "kind": "chat",
+      "viewer": "a",
+      "content": "发光"
+    },
+    {
+      "kind": "chat",
+      "viewer": "b",
+      "content": "发光"
+    },
+    {
+      "kind": "chat",
+      "viewer": "c",
+      "content": "发光"
+    },
+    {
+      "kind": "chat",
+      "role": "viewer",
+      "content": "挥挥手"
+    },
+    {
+      "kind": "chat",
+      "role": "moderator",
+      "content": "挥挥手"
+    },
+    {
+      "kind": "follow",
+      "viewer": "a"
+    },
+    {
+      "kind": "superchat",
+      "cents": 1000,
+      "viewer": "b",
+      "after": 7,
+      "content": "欢迎"
+    }
+  ]
+}

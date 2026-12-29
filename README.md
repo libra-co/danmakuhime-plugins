@@ -1,0 +1,37 @@
+# 弹幕姬插件平台
+
+面向主播和开发者的独立插件市场。这里提供 MIT 许可的 SDK、文档、可运行示例和已签名的市场目录。本项目不包含桌面应用、原生工具或应用源码。
+
+[浏览插件](https://libra-co.github.io/danmakuhime-plugins/#market) · [在线演练](https://libra-co.github.io/danmakuhime-plugins/#play) · [开发文档](https://libra-co.github.io/danmakuhime-plugins/#guide) · [下载纯源码工具箱](https://libra-co.github.io/danmakuhime-plugins/DanmakuHime-Plugins.zip)
+
+## 我是主播
+
+在网站按用途选择插件，展开查看权限、适用版本和作者，下载单个 `.dhplugin`。在兼容版本的弹幕姬中进入「偏好设置 → 扩展与诊断」，先试用，再安装和授权。支持直接在应用内浏览签名市场的版本可从「发现插件」安装。v3 示例需要 0.5.1 或兼容更新版，桌面应用的实际可用版本以作者提供的渠道为准。
+
+## 我想做插件
+
+可先在浏览器演练，也可以从本目录运行 Node.js 20 及以上版本，无需安装依赖。
+
+```sh
+node sdk/pack.mjs init signals dev.example.feedback "我的署名" feedback
+node sdk/pack.mjs replay feedback/manifest.json feedback/replay.json
+node sdk/pack.mjs build feedback/manifest.json feedback/local.dhplugin
+node sdk/pack.mjs check feedback/local.dhplugin
+```
+
+- [第一个插件](sdk/starter/README.md) 和 [v3 开发指南](sdk/v3.md) 讲解从规则到直播面板、私有数据和服务请求的完整流程。
+- [兼容性](sdk/COMPATIBILITY.md)、[v2 规则](sdk/v2.md)、[v1 模块](sdk/README.md)、[类型定义](sdk/index.d.ts) 与 [JSON Schema](sdk/manifest.schema.json) 提供接口参考。
+- [署名与上架](sdk/PUBLISHING.md) 和 [贡献指南](CONTRIBUTING.md) 说明账号核验、签名、审查、评价与撤回机制。无需进入市场也可以自行发布。
+
+## 校验
+
+```sh
+node sdk/market.mjs verify market/catalog.json
+node --test sdk/test.mjs
+```
+
+测试使用合成事件和临时作者密钥，覆盖作者验证、签名包、权限、迁移、演练、版本和社区评价。无需连接真实直播间。
+
+[目录公钥与校验实现](sdk/catalog.mjs) · [MIT 许可](LICENSE)
+
+收录插件的版权和许可由各自作者声明。提交到市场仅代表授予必要的分发权限。

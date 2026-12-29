@@ -1,0 +1,80 @@
+{
+  "id": "org.danmakuhime.rally",
+  "name": "红蓝应援赛",
+  "author": "DanmakuHime",
+  "description": "发送红队或蓝队为喜欢的一方加分。每人每队每 10 秒可加 1 分，主播可以从组件重新计分。",
+  "api": 2,
+  "version": "1.0.1",
+  "requires": ">=0.5.0",
+  "permissions": [
+    "chat",
+    "identity",
+    "storage",
+    "widgets"
+  ],
+  "wasm": "",
+  "program": {
+    "fields": [
+      {
+        "default": "红队",
+        "id": "left",
+        "kind": "text",
+        "label": "红队口令"
+      },
+      {
+        "default": "蓝队",
+        "id": "right",
+        "kind": "text",
+        "label": "蓝队口令"
+      }
+    ],
+    "places": {
+      "sidebar": [
+        "red",
+        "blue"
+      ],
+      "summary": [
+        "red",
+        "blue"
+      ]
+    },
+    "rules": [
+      {
+        "add": "one",
+        "equals": "$left",
+        "id": "add_red",
+        "member_cooldown": 10,
+        "metric": "red",
+        "on": "chat"
+      },
+      {
+        "add": "one",
+        "equals": "$right",
+        "id": "add_blue",
+        "member_cooldown": 10,
+        "metric": "blue",
+        "on": "chat"
+      }
+    ],
+    "widgets": [
+      {
+        "id": "red",
+        "kind": "counter",
+        "period": "session",
+        "title": "红队",
+        "unit": "count"
+      },
+      {
+        "id": "blue",
+        "kind": "counter",
+        "period": "session",
+        "title": "蓝队",
+        "unit": "count"
+      }
+    ]
+  },
+  "publisher": {
+    "key": "fc1f8c4f74d78c26f886f2f3c19bb3a062042b88059bffe14a427e538a892b23",
+    "signature": "f01750e4ae4182a6c6c97b52726bd45efba5da67017548dc4b8ad282a62645dbf494d8780bf59fe7946741ff7380c44f84aea0082f57052e9b0914f438c84d01"
+  }
+}

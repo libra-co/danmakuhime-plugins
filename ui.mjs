@@ -1,0 +1,116 @@
+export const $ = (s) => document.querySelector(s);
+export const all = (s) => Array.from(document.querySelectorAll(s));
+export function node(tag, cls = "", ...children) {
+  const el = document.createElement(tag);
+  if (cls) el.className = cls;
+  for (const part of children) if (part != null) el.append(part);
+  return el;
+}
+export function button(label, cls, fn) {
+  const b = node("button", cls, label);
+  b.type = "button";
+  b.addEventListener("click", fn);
+  return b;
+}
+export function link(label, url, cls = "") {
+  const a = node("a", cls, label);
+  a.href = url;
+  if (a.origin !== location.origin) {
+    a.target = "_blank";
+    a.rel = "noopener noreferrer";
+  }
+  return a;
+}
+export function save(name, value) {
+  const blob = new Blob(
+    [typeof value === "string" ? value : JSON.stringify(value, null, 2)],
+    { type: "application/octet-stream" },
+  );
+  const url = URL.createObjectURL(blob),
+    a = link("", url);
+  a.download = name;
+  document.body.append(a);
+  a.click();
+  a.remove();
+  setTimeout(() => URL.revokeObjectURL(url), 10000);
+}
+export function message(el, info, error = false) {
+  el.textContent = info;
+  el.hidden = !info;
+  el.classList.toggle("error", error);
+}
+export async function read(path) {
+  const response = await fetch(path, {
+    credentials: "omit",
+    redirect: "error",
+  });
+  if (!response.ok) throw Error("读取失败，HTTP " + response.status);
+  return response;
+}
+export const json = async (path) => (await read(path)).json();
+export const repo = "https://github.com/libra-co/danmakuhime-plugins";
+export const grant = {
+  chat: "主房间弹幕",
+  support: "礼物、SC 与大航海",
+  names: "观众昵称",
+  notes: "私有提醒",
+  highlight: "提出上屏建议",
+  identity: "匿名观众代号",
+  roles: "房管和主播身份",
+  presence: "进场与关注",
+  lifecycle: "连接和开播状态",
+  timer: "定时任务",
+  controls: "手动控件",
+  storage: "本机统计",
+  widgets: "直播组件",
+  tasks: "工作台待办",
+  obs: "请求切换 OBS 场景",
+  vts: "请求 VTS 表情",
+  vts_hotkey: "请求 VTS 热键",
+  speech: "请求朗读",
+  reply: "请求发送弹幕",
+  service: "请求提交服务",
+  animation: "内置动效",
+  source_chat: "已选额外频道弹幕",
+  source_support: "已选频道支持消息",
+  private_data: "本机私有数据",
+  panels: "自定义面板",
+  service_result: "接收服务返回文字",
+};
+export const effects = {
+  note: "提醒",
+  task: "待办",
+  service: "提交服务",
+  reply: "回复",
+  highlight: "上屏建议",
+  scene: "切换场景",
+  speech: "朗读",
+  vts_hotkey: "热键",
+  vts: "表情",
+};
+export const templates = {
+  signals: "跨台反馈台",
+  votegrid: "双选互动板",
+  interpreter: "跨台翻译助手",
+  copilot: "回复草稿助手",
+  backers: "跨台支持清单",
+  avcheck: "主房间反馈（v2）",
+};
+export function localExample(id) {
+  const name = id.split(".").at(-1);
+  return id === "org.danmakuhime." + name && Object.hasOwn(templates, name)
+    ? name
+    : null;
+}
+export function format(v, unit) {
+  if (unit === "cents") return "¥" + (v / 100).toFixed(2);
+  if (unit === "seconds") return Math.floor(v / 60) + " 分 " + (v % 60) + " 秒";
+  return String(v) + (unit === "points" ? " 分" : "");
+}
+export function meter(v, n) {
+  const el = node("span", "track"),
+    fill = node("i");
+  fill.style.width = Math.max(0, Math.min(100, n ? (100 * v) / n : 0)) + "%";
+  el.append(fill);
+  return el;
+}

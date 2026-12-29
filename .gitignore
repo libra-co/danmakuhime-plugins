@@ -1,0 +1,13 @@
+*.pem
+*.key
+*.p8
+*.p12
+.env
+.env.*
+.DS_Store
+node_modules/
+feedback/
+*.log
+*.app/
+*.dmg
+*.mobileprovision

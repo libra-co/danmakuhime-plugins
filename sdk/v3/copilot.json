@@ -1,0 +1,97 @@
+{
+  "id": "org.danmakuhime.copilot",
+  "name": "回复草稿助手",
+  "author": "DanmakuHime",
+  "description": "把需要回答的问题交给主播选择的服务生成回复草稿。必须先确认，不会代发弹幕。",
+  "api": 3,
+  "version": "1.0.0",
+  "requires": ">=0.5.1, <0.6.0",
+  "permissions": [
+    "controls",
+    "service",
+    "service_result",
+    "panels",
+    "private_data",
+    "tasks"
+  ],
+  "program": {
+    "data": {
+      "quota": 4096,
+      "version": 1
+    },
+    "services": [
+      {
+        "id": "draft",
+        "kind": "assistant",
+        "label": "起草一条简短回复"
+      }
+    ],
+    "panels": [
+      {
+        "id": "desk",
+        "title": "准备回复",
+        "columns": 2,
+        "accent": "#9460A5",
+        "blocks": [
+          {
+            "kind": "input",
+            "rule": "ask",
+            "label": "输入要回答的问题",
+            "span": 2
+          },
+          {
+            "kind": "data",
+            "key": "response",
+            "label": "最近的草稿",
+            "span": 2
+          },
+          {
+            "kind": "button",
+            "label": "清空草稿",
+            "rule": "clear"
+          }
+        ]
+      }
+    ],
+    "rules": [
+      {
+        "id": "ask",
+        "label": "生成草稿",
+        "on": "button",
+        "form": true,
+        "effect": "service",
+        "service": "draft",
+        "text": "{input}"
+      },
+      {
+        "id": "read",
+        "on": "service_result",
+        "service": "draft",
+        "effect": "task",
+        "text": "核对草稿 · {text}",
+        "write": {
+          "key": "response",
+          "op": "capture"
+        }
+      },
+      {
+        "id": "clear",
+        "on": "button",
+        "label": "清空草稿",
+        "write": {
+          "key": "response",
+          "op": "remove"
+        }
+      }
+    ],
+    "places": {
+      "tasks": [
+        "desk"
+      ],
+      "sidebar": [
+        "desk"
+      ],
+      "summary": []
+    }
+  }
+}

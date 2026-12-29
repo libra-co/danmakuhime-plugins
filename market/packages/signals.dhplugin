@@ -1,0 +1,163 @@
+{
+  "id": "org.danmakuhime.signals",
+  "name": "跨台反馈台",
+  "author": "DanmakuHime",
+  "description": "观众发送「没声音」或「画面卡」时累计本场反馈，主播可以记录排查结果。只展示已选择的计数。",
+  "api": 3,
+  "version": "1.0.0",
+  "requires": ">=0.5.1, <0.6.0",
+  "permissions": [
+    "chat",
+    "identity",
+    "controls",
+    "storage",
+    "widgets",
+    "tasks",
+    "source_chat",
+    "private_data",
+    "panels"
+  ],
+  "wasm": "",
+  "program": {
+    "data": {
+      "quota": 4096,
+      "version": 1
+    },
+    "fields": [
+      {
+        "default": "没声音",
+        "id": "sound",
+        "kind": "text",
+        "label": "声音反馈口令"
+      },
+      {
+        "default": "画面卡",
+        "id": "picture",
+        "kind": "text",
+        "label": "画面反馈口令"
+      }
+    ],
+    "panels": [
+      {
+        "accent": "#7565DF",
+        "blocks": [
+          {
+            "kind": "value",
+            "label": "声音反馈",
+            "metric": "audio",
+            "public": true
+          },
+          {
+            "kind": "value",
+            "label": "画面反馈",
+            "metric": "video",
+            "public": true
+          },
+          {
+            "key": "memo",
+            "kind": "data",
+            "label": "我的排查记录",
+            "span": 2
+          },
+          {
+            "kind": "input",
+            "label": "写下处理结果",
+            "rule": "memo_input",
+            "span": 2
+          }
+        ],
+        "columns": 2,
+        "id": "desk",
+        "title": "本场反馈"
+      }
+    ],
+    "places": {
+      "sidebar": [
+        "desk"
+      ],
+      "summary": [
+        "audio",
+        "video"
+      ],
+      "tasks": [
+        "desk"
+      ]
+    },
+    "rules": [
+      {
+        "add": "one",
+        "cooldown": 15,
+        "effect": "task",
+        "equals": "$sound",
+        "id": "main_audio",
+        "member_cooldown": 60,
+        "metric": "audio",
+        "on": "chat",
+        "text": "请检查监听和音量表，本场已收到 {value} 次声音反馈。"
+      },
+      {
+        "add": "one",
+        "cooldown": 15,
+        "effect": "task",
+        "equals": "$picture",
+        "id": "main_video",
+        "member_cooldown": 60,
+        "metric": "video",
+        "on": "chat",
+        "text": "请检查帧率和网络，本场已收到 {value} 次画面反馈。"
+      },
+      {
+        "add": "one",
+        "cooldown": 15,
+        "effect": "task",
+        "equals": "$sound",
+        "id": "extra_audio",
+        "member_cooldown": 60,
+        "metric": "audio",
+        "on": "source_chat",
+        "text": "请检查监听和音量表，本场已收到 {value} 次声音反馈。"
+      },
+      {
+        "add": "one",
+        "cooldown": 15,
+        "effect": "task",
+        "equals": "$picture",
+        "id": "extra_video",
+        "member_cooldown": 60,
+        "metric": "video",
+        "on": "source_chat",
+        "text": "请检查帧率和网络，本场已收到 {value} 次画面反馈。"
+      },
+      {
+        "form": true,
+        "id": "memo_input",
+        "label": "保存备注",
+        "on": "button",
+        "write": {
+          "key": "memo",
+          "op": "capture"
+        }
+      }
+    ],
+    "widgets": [
+      {
+        "id": "audio",
+        "kind": "counter",
+        "period": "session",
+        "title": "声音反馈",
+        "unit": "count"
+      },
+      {
+        "id": "video",
+        "kind": "counter",
+        "period": "session",
+        "title": "画面反馈",
+        "unit": "count"
+      }
+    ]
+  },
+  "publisher": {
+    "key": "fc1f8c4f74d78c26f886f2f3c19bb3a062042b88059bffe14a427e538a892b23",
+    "signature": "a5cdb972b43f62219716aeb9aca3fbf8d78118f8e1265ad9da150dafc95697a5223b786fbd9d8a681162452819d6ede81937d0450b556d938914a87dfd981f07"
+  }
+}

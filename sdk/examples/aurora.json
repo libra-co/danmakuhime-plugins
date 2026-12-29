@@ -1,0 +1,35 @@
+{
+  "id": "org.danmakuhime.aurora",
+  "name": "流光应援",
+  "author": "DanmakuHime",
+  "description": "关注时划过流星，收到醒目留言时出现极光。需要为本场开启画面动效。",
+  "api": 2,
+  "version": "1.0.0",
+  "requires": ">=0.5.0",
+  "permissions": [
+    "presence",
+    "support",
+    "animation",
+    "names"
+  ],
+  "program": {
+    "fields": [],
+    "widgets": [],
+    "rules": [
+      {
+        "id": "star",
+        "on": "follow",
+        "effect": "comet",
+        "text": "欢迎 {name} 关注",
+        "cooldown": 5
+      },
+      {
+        "id": "glow",
+        "on": "superchat",
+        "effect": "aurora",
+        "text": "谢谢 {name} 的醒目留言",
+        "cooldown": 5
+      }
+    ]
+  }
+}

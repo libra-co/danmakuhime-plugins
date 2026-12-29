@@ -1,0 +1,244 @@
+<!doctype html>
+<html lang="zh-Hans">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta
+      name="description"
+      content="发现弹幕姬插件。免登录试用互动面板、跨平台反馈和翻译工具，下载独立 SDK，写出自己的直播玩法。"
+    />
+    <meta name="color-scheme" content="light dark" />
+    <meta name="referrer" content="no-referrer" />
+    <meta
+      http-equiv="Content-Security-Policy"
+      content="default-src 'self'; connect-src 'self' https://api.github.com; img-src 'self' data:; script-src 'self'; style-src 'self' 'unsafe-inline'; base-uri 'none'; object-src 'none'; form-action 'none'"
+    />
+    <link rel="icon" href="mark.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="style.css" />
+    <title>弹幕姬 · 插件市场</title>
+    <script type="module" src="app.mjs"></script>
+  </head>
+  <body>
+    <a href="#content" class="jump">跳到内容</a>
+    <header class="top">
+      <div class="shell mast">
+        <a class="brand" href="#market" aria-label="弹幕姬插件平台首页"
+          ><img src="mark.svg" width="34" height="34" alt="" />弹幕姬
+          <span>插件</span></a
+        >
+        <nav aria-label="主导航">
+          <a href="#market">插件市场</a>
+          <a href="#play">在线演练</a>
+          <a href="#guide">开发文档</a>
+        </nav>
+        <div class="extras">
+          <a
+            class="repo"
+            href="https://github.com/libra-co/danmakuhime-plugins"
+            target="_blank"
+            rel="noopener"
+            >GitHub <span aria-hidden="true">↗</span></a
+          >
+          <a class="btn primary" href="DanmakuHime-Plugins.zip" download
+            >下载 SDK <span aria-hidden="true">↓</span></a
+          >
+        </div>
+      </div>
+    </header>
+    <noscript
+      >请启用 JavaScript，或直接前往
+      <a href="https://github.com/libra-co/danmakuhime-plugins">公开 SDK 仓库</a
+      >。</noscript
+    >
+    <main class="shell" id="content" tabindex="-1">
+      <section id="market" aria-label="插件市场">
+        <section class="intro">
+          <div class="intro-copy">
+            <div class="kicker">
+              <span class="signal"></span> DanmakuHime
+              <span class="faint">/</span> Plugins
+            </div>
+            <h1>为直播间加点新玩法</h1>
+            <p>
+              从跨台反馈到观众投票，找到适合你的直播工具。<br />先用模拟弹幕试一试，满意后再装到
+              Mac。
+            </p>
+            <div class="row">
+              <a class="btn primary" href="#play"
+                >打开演练台 <span aria-hidden="true">→</span></a
+              >
+              <a class="textlink" href="#guide/start">制作第一个插件</a>
+            </div>
+          </div>
+          <div class="stage" aria-label="双选互动板试用">
+            <div class="stage-head">
+              <span class="eyebrow"><i></i> 双选互动板</span
+              ><span>模拟直播</span>
+            </div>
+            <strong>今晚吃什么？</strong>
+            <div class="votes" id="vote-results" aria-live="polite"></div>
+            <div class="stage-foot">
+              <div class="row">
+                <button data-vote="a" disabled>+ 吃火锅</button
+                ><button data-vote="b" disabled>+ 吃烤肉</button>
+              </div>
+              <button id="reset-vote" disabled>重置</button>
+            </div>
+          </div>
+        </section>
+        <section class="discover" aria-labelledby="discover">
+          <div class="catalog-head">
+            <h2 id="discover">发现插件 <span id="count"></span></h2>
+            <div class="row actions">
+              <button class="soft" id="ratings" disabled>读取社区评分</button>
+              <label class="search"
+                ><svg
+                  width="18"
+                  height="18"
+                  viewBox="0 0 24 24"
+                  class="icon"
+                  aria-hidden="true"
+                >
+                  <circle cx="10" cy="10" r="7" />
+                  <path d="m15 15 6 6" />
+                </svg>
+                <input
+                  id="search"
+                  type="search"
+                  placeholder="名称、作者或使用场景"
+                  aria-label="搜索插件"
+              /></label>
+            </div>
+          </div>
+          <div class="catalog-bar">
+            <div class="row filters" role="group" aria-label="按用途筛选"></div>
+            <small id="verified" role="status">正在检查目录签名…</small>
+          </div>
+          <div class="note" id="listing-note" role="status" hidden></div>
+          <div id="cards" class="tiles"></div>
+        </section>
+        <section class="tail">
+          <div>
+            <h2>想自己做一个？</h2>
+            <p>从可修改的示例开始，用你自己的编号和署名发布。</p>
+          </div>
+          <a class="btn" href="#guide/submit"
+            >查看上架指南 <span aria-hidden="true">→</span></a
+          >
+        </section>
+      </section>
+      <section id="play" hidden>
+        <div class="section-title">
+          <div>
+            <div class="kicker"><span class="signal"></span> SDK v3</div>
+            <h1>在线演练</h1>
+            <p>
+              直接修改模板。演练只在浏览器内运行，不发送真实消息，不调用服务。
+            </p>
+          </div>
+          <a href="#guide/v3" class="textlink">阅读 v3 接口指南 ↗</a>
+        </div>
+        <div class="playbar row">
+          <label
+            >起点
+            <select id="templates" aria-label="选择模板"></select
+          ></label>
+          <button id="restore" class="soft">还原模板</button>
+          <div class="row play-actions">
+            <button class="btn" id="download-src">保存源码</button>
+            <button class="btn" id="build">生成测试包</button>
+            <button class="btn primary" id="run">▶ 运行演练</button>
+          </div>
+        </div>
+        <div id="play-note" role="status" class="note" hidden></div>
+        <div class="workbench">
+          <section class="editor pane">
+            <div class="tabbar" role="group" aria-label="编辑内容">
+              <button aria-pressed="true" data-tab="form">基础设置</button>
+              <button aria-pressed="false" data-tab="manifest">插件清单</button>
+              <button aria-pressed="false" data-tab="scenario">模拟事件</button>
+            </div>
+            <div id="form" class="form"></div>
+            <textarea
+              id="manifest"
+              spellcheck="false"
+              aria-label="插件清单 JSON"
+              wrap="off"
+              hidden
+            ></textarea>
+            <textarea
+              id="scenario"
+              spellcheck="false"
+              aria-label="模拟事件 JSON"
+              wrap="off"
+              hidden
+            ></textarea>
+            <div class="editor-foot">
+              <small id="edit-state"></small
+              ><small>⌘ / Ctrl + Enter 运行</small>
+            </div>
+          </section>
+          <section class="pane preview">
+            <div class="tabbar" role="group" aria-label="查看结果">
+              <button aria-pressed="true" data-view="private">主播面板</button>
+              <button aria-pressed="false" data-view="obs">OBS 画面</button>
+              <button aria-pressed="false" data-view="output">原始输出</button>
+            </div>
+            <div id="result" tabindex="-1" aria-live="polite"></div>
+            <div class="replay-line">
+              <label for="chat">追加模拟弹幕</label>
+              <div class="row">
+                <select id="chat-source" aria-label="弹幕来源">
+                  <option value="main">主房间</option>
+                  <option value="twitch">Twitch</option>
+                  <option value="youtube">YouTube</option>
+                  <option value="bilibili">B 站副房间</option>
+                </select>
+                <input
+                  id="chat"
+                  maxlength="512"
+                  placeholder="发送口令"
+                  aria-label="弹幕内容"
+                />
+                <button id="add-chat" class="soft">添加</button>
+              </div>
+            </div>
+          </section>
+        </div>
+        <p class="lab-note">
+          测试包不带签名。刷新页面会清除编辑内容，请及时保存源码。含 WebAssembly
+          的包需使用 Mac 工具箱演练。
+        </p>
+      </section>
+      <section id="guide" hidden>
+        <div class="manual">
+          <aside>
+            <h2>开发文档</h2>
+            <nav aria-label="开发文档" id="chapters"></nav>
+            <div class="doc-extras">
+              <a href="sdk/index.d.ts" download>TypeScript 类型 ↓</a
+              ><a href="sdk/manifest.schema.json" download>JSON Schema ↓</a>
+            </div>
+          </aside>
+          <article id="document" aria-live="polite"></article>
+          <aside id="toc" aria-label="本页内容"></aside>
+        </div>
+      </section>
+    </main>
+    <footer>
+      <div class="shell">
+        <span>DanmakuHime Plugins · MIT SDK</span>
+        <div class="row">
+          <a href="#guide/compat">兼容版本</a
+          ><a href="#guide/submit">提交插件</a
+          ><a href="https://github.com/libra-co/danmakuhime-plugins/issues"
+            >反馈问题 ↗</a
+          >
+        </div>
+      </div>
+    </footer>
+    <dialog id="detail" aria-labelledby="dialog-title">
+      <div id="detail-body"></div>
+    </dialog>
+  </body>
+</html>

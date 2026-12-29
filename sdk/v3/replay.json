@@ -1,0 +1,104 @@
+{
+  "events": [
+    {
+      "kind": "chat",
+      "content": "没声音",
+      "viewer": "a"
+    },
+    {
+      "kind": "source_chat",
+      "platform": "twitch",
+      "source": "studio",
+      "content": "没声音",
+      "viewer": "b",
+      "after": 2
+    },
+    {
+      "kind": "source_chat",
+      "platform": "twitch",
+      "source": "studio",
+      "content": "没声音",
+      "viewer": "b",
+      "after": 5
+    },
+    {
+      "kind": "source_chat",
+      "platform": "youtube",
+      "source": "channel",
+      "content": "画面卡",
+      "viewer": "b",
+      "after": 20
+    },
+    {
+      "kind": "button",
+      "content": "memo_input",
+      "input": "已切换到备用麦克风",
+      "after": 21
+    },
+    {
+      "kind": "button",
+      "content": "write_text",
+      "input": "Hello from Singapore",
+      "after": 22
+    },
+    {
+      "kind": "service_result",
+      "service": "translate",
+      "content": "来自新加坡的问候",
+      "after": 23
+    },
+    {
+      "kind": "chat",
+      "content": "吃火锅",
+      "viewer": "c",
+      "after": 25
+    },
+    {
+      "kind": "button",
+      "content": "freeze",
+      "after": 29
+    },
+    {
+      "kind": "chat",
+      "content": "吃火锅",
+      "viewer": "d",
+      "after": 30
+    },
+    {
+      "kind": "button",
+      "content": "unfreeze",
+      "after": 31
+    },
+    {
+      "kind": "source_chat",
+      "platform": "bilibili",
+      "content": "吃烤肉",
+      "viewer": "d",
+      "after": 32
+    },
+    {
+      "kind": "button",
+      "content": "ask",
+      "input": "下次几点开播？",
+      "after": 35
+    },
+    {
+      "kind": "service_result",
+      "service": "draft",
+      "content": "请留意下次开播预告。",
+      "after": 36
+    },
+    {
+      "kind": "superchat",
+      "content": "加油",
+      "cents": 3000,
+      "after": 40
+    },
+    {
+      "kind": "source_support",
+      "platform": "youtube",
+      "content": "Enjoy!",
+      "after": 44
+    }
+  ]
+}

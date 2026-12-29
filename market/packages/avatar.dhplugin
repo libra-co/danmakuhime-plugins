@@ -1,0 +1,47 @@
+{
+  "id": "org.danmakuhime.avatar",
+  "name": "虚拟形象打招呼",
+  "author": "DanmakuHime",
+  "description": "主播或房管发出完整口令后触发当前 VTube Studio 模型的热键。请填写自己模型的热键名称或 ID。",
+  "api": 2,
+  "version": "1.0.2",
+  "requires": ">=0.5.0",
+  "permissions": [
+    "chat",
+    "roles",
+    "vts_hotkey"
+  ],
+  "wasm": "",
+  "program": {
+    "fields": [
+      {
+        "default": "挥挥手",
+        "id": "phrase",
+        "kind": "text",
+        "label": "完整口令"
+      },
+      {
+        "default": "wave",
+        "id": "hotkey",
+        "kind": "text",
+        "label": "VTS 模型热键名称或 ID"
+      }
+    ],
+    "rules": [
+      {
+        "cooldown": 8,
+        "effect": "vts_hotkey",
+        "equals": "$phrase",
+        "id": "wave",
+        "on": "chat",
+        "role": "moderators",
+        "text": "$hotkey"
+      }
+    ],
+    "widgets": []
+  },
+  "publisher": {
+    "key": "fc1f8c4f74d78c26f886f2f3c19bb3a062042b88059bffe14a427e538a892b23",
+    "signature": "705c3665decc78ee020ff304278896d6570de2451e149def9528694a1e35b1eab595421a663d09d1ccf3924c3181a55b16511a4a11fbd96ae2c7622f0a450505"
+  }
+}

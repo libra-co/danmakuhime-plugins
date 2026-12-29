@@ -1,0 +1,1518 @@
+{
+  "format": 1,
+  "catalog": {
+    "revision": 2,
+    "updated": "2026-12-29",
+    "publishers": [
+      {
+        "github": "libra-co",
+        "name": "DanmakuHime",
+        "key": "fc1f8c4f74d78c26f886f2f3c19bb3a062042b88059bffe14a427e538a892b23",
+        "proof": "046eea87561a6fbac99a0dbd81f83199ede535f3f57f51f85ca8f44c24d0e574f32c06852bcc9f4f2f80d161f73fa689ce39fcf3461356a6eb48f4acbc01630a"
+      }
+    ],
+    "items": [
+      {
+        "category": "跨台工具",
+        "tags": [
+          "跨平台",
+          "反馈",
+          "声音",
+          "面板"
+        ],
+        "digest": "8b6cf64c18768ef9c20b297e936c9bd91b49102d466edbb21f565ac244b843b6",
+        "package": {
+          "id": "org.danmakuhime.signals",
+          "name": "跨台反馈台",
+          "author": "DanmakuHime",
+          "description": "观众发送「没声音」或「画面卡」时累计本场反馈，主播可以记录排查结果。只展示已选择的计数。",
+          "api": 3,
+          "version": "1.0.0",
+          "requires": ">=0.5.1, <0.6.0",
+          "permissions": [
+            "chat",
+            "identity",
+            "controls",
+            "storage",
+            "widgets",
+            "tasks",
+            "source_chat",
+            "private_data",
+            "panels"
+          ],
+          "wasm": "",
+          "program": {
+            "data": {
+              "quota": 4096,
+              "version": 1
+            },
+            "fields": [
+              {
+                "default": "没声音",
+                "id": "sound",
+                "kind": "text",
+                "label": "声音反馈口令"
+              },
+              {
+                "default": "画面卡",
+                "id": "picture",
+                "kind": "text",
+                "label": "画面反馈口令"
+              }
+            ],
+            "panels": [
+              {
+                "accent": "#7565DF",
+                "blocks": [
+                  {
+                    "kind": "value",
+                    "label": "声音反馈",
+                    "metric": "audio",
+                    "public": true
+                  },
+                  {
+                    "kind": "value",
+                    "label": "画面反馈",
+                    "metric": "video",
+                    "public": true
+                  },
+                  {
+                    "key": "memo",
+                    "kind": "data",
+                    "label": "我的排查记录",
+                    "span": 2
+                  },
+                  {
+                    "kind": "input",
+                    "label": "写下处理结果",
+                    "rule": "memo_input",
+                    "span": 2
+                  }
+                ],
+                "columns": 2,
+                "id": "desk",
+                "title": "本场反馈"
+              }
+            ],
+            "places": {
+              "sidebar": [
+                "desk"
+              ],
+              "summary": [
+                "audio",
+                "video"
+              ],
+              "tasks": [
+                "desk"
+              ]
+            },
+            "rules": [
+              {
+                "add": "one",
+                "cooldown": 15,
+                "effect": "task",
+                "equals": "$sound",
+                "id": "main_audio",
+                "member_cooldown": 60,
+                "metric": "audio",
+                "on": "chat",
+                "text": "请检查监听和音量表，本场已收到 {value} 次声音反馈。"
+              },
+              {
+                "add": "one",
+                "cooldown": 15,
+                "effect": "task",
+                "equals": "$picture",
+                "id": "main_video",
+                "member_cooldown": 60,
+                "metric": "video",
+                "on": "chat",
+                "text": "请检查帧率和网络，本场已收到 {value} 次画面反馈。"
+              },
+              {
+                "add": "one",
+                "cooldown": 15,
+                "effect": "task",
+                "equals": "$sound",
+                "id": "extra_audio",
+                "member_cooldown": 60,
+                "metric": "audio",
+                "on": "source_chat",
+                "text": "请检查监听和音量表，本场已收到 {value} 次声音反馈。"
+              },
+              {
+                "add": "one",
+                "cooldown": 15,
+                "effect": "task",
+                "equals": "$picture",
+                "id": "extra_video",
+                "member_cooldown": 60,
+                "metric": "video",
+                "on": "source_chat",
+                "text": "请检查帧率和网络，本场已收到 {value} 次画面反馈。"
+              },
+              {
+                "form": true,
+                "id": "memo_input",
+                "label": "保存备注",
+                "on": "button",
+                "write": {
+                  "key": "memo",
+                  "op": "capture"
+                }
+              }
+            ],
+            "widgets": [
+              {
+                "id": "audio",
+                "kind": "counter",
+                "period": "session",
+                "title": "声音反馈",
+                "unit": "count"
+              },
+              {
+                "id": "video",
+                "kind": "counter",
+                "period": "session",
+                "title": "画面反馈",
+                "unit": "count"
+              }
+            ]
+          },
+          "publisher": {
+            "key": "fc1f8c4f74d78c26f886f2f3c19bb3a062042b88059bffe14a427e538a892b23",
+            "signature": "a5cdb972b43f62219716aeb9aca3fbf8d78118f8e1265ad9da150dafc95697a5223b786fbd9d8a681162452819d6ede81937d0450b556d938914a87dfd981f07"
+          }
+        }
+      },
+      {
+        "category": "互动游戏",
+        "tags": [
+          "应援",
+          "投票",
+          "面板"
+        ],
+        "digest": "19658c499a6af04871d3a13262766ec979775a8729e9cef928489bfd7361ce92",
+        "package": {
+          "id": "org.danmakuhime.votegrid",
+          "name": "双选互动板",
+          "author": "DanmakuHime",
+          "description": "主播选择两条口令，观众用弹幕应援。可暂停和继续，展示时只输出进度和标题。",
+          "api": 3,
+          "version": "1.0.0",
+          "requires": ">=0.5.1, <0.6.0",
+          "permissions": [
+            "chat",
+            "identity",
+            "controls",
+            "storage",
+            "widgets",
+            "source_chat",
+            "private_data",
+            "panels"
+          ],
+          "wasm": "",
+          "program": {
+            "data": {
+              "quota": 4096,
+              "version": 1
+            },
+            "fields": [
+              {
+                "default": "吃火锅",
+                "id": "a",
+                "kind": "text",
+                "label": "第一项口令"
+              },
+              {
+                "default": "吃烤肉",
+                "id": "b",
+                "kind": "text",
+                "label": "第二项口令"
+              },
+              {
+                "default": 8,
+                "id": "goal",
+                "kind": "number",
+                "label": "目标次数"
+              }
+            ],
+            "panels": [
+              {
+                "accent": "#DC755A",
+                "blocks": [
+                  {
+                    "kind": "text",
+                    "label": "发送口令来应援",
+                    "public": true,
+                    "span": 2
+                  },
+                  {
+                    "kind": "bar",
+                    "label": "第一项",
+                    "metric": "first",
+                    "public": true
+                  },
+                  {
+                    "kind": "bar",
+                    "label": "第二项",
+                    "metric": "second",
+                    "public": true
+                  },
+                  {
+                    "kind": "button",
+                    "label": "暂停计数",
+                    "rule": "freeze"
+                  },
+                  {
+                    "kind": "button",
+                    "label": "继续计数",
+                    "rule": "unfreeze"
+                  },
+                  {
+                    "key": "hold",
+                    "kind": "data",
+                    "label": "本机暂停提示",
+                    "span": 2
+                  }
+                ],
+                "columns": 2,
+                "id": "desk",
+                "title": "今晚选哪个"
+              }
+            ],
+            "places": {
+              "sidebar": [
+                "desk"
+              ],
+              "summary": [
+                "first",
+                "second"
+              ],
+              "tasks": [
+                "desk"
+              ]
+            },
+            "rules": [
+              {
+                "add": "one",
+                "equals": "$a",
+                "id": "join_0_0",
+                "member_cooldown": 30,
+                "metric": "first",
+                "on": "chat",
+                "when": {
+                  "equals": null,
+                  "key": "hold"
+                }
+              },
+              {
+                "add": "one",
+                "equals": "$b",
+                "id": "join_0_1",
+                "member_cooldown": 30,
+                "metric": "second",
+                "on": "chat",
+                "when": {
+                  "equals": null,
+                  "key": "hold"
+                }
+              },
+              {
+                "add": "one",
+                "equals": "$a",
+                "id": "join_1_0",
+                "member_cooldown": 30,
+                "metric": "first",
+                "on": "source_chat",
+                "when": {
+                  "equals": null,
+                  "key": "hold"
+                }
+              },
+              {
+                "add": "one",
+                "equals": "$b",
+                "id": "join_1_1",
+                "member_cooldown": 30,
+                "metric": "second",
+                "on": "source_chat",
+                "when": {
+                  "equals": null,
+                  "key": "hold"
+                }
+              },
+              {
+                "id": "freeze",
+                "label": "暂停计数",
+                "on": "button",
+                "write": {
+                  "key": "hold",
+                  "op": "set",
+                  "value": "已暂停"
+                }
+              },
+              {
+                "id": "unfreeze",
+                "label": "继续计数",
+                "on": "button",
+                "write": {
+                  "key": "hold",
+                  "op": "remove"
+                }
+              }
+            ],
+            "widgets": [
+              {
+                "goal": "$goal",
+                "id": "first",
+                "kind": "progress",
+                "period": "session",
+                "title": "第一项",
+                "unit": "count"
+              },
+              {
+                "goal": "$goal",
+                "id": "second",
+                "kind": "progress",
+                "period": "session",
+                "title": "第二项",
+                "unit": "count"
+              }
+            ]
+          },
+          "publisher": {
+            "key": "fc1f8c4f74d78c26f886f2f3c19bb3a062042b88059bffe14a427e538a892b23",
+            "signature": "3c0e618c8dc8ec0ee01ad335285b82947fe73b5baf91c857606a75d7f9a4d4b7f7dca9da4a252f5a2a6b7858daf17884331aefa3f9c37aa13ab51b6eeaf71f02"
+          }
+        }
+      },
+      {
+        "category": "跨台工具",
+        "tags": [
+          "翻译",
+          "网关",
+          "语言"
+        ],
+        "digest": "e7cb7cb961334b941b4795b48c78e2253d8bc932212069d71aa0d05260d8133b",
+        "package": {
+          "id": "org.danmakuhime.interpreter",
+          "name": "跨台翻译助手",
+          "author": "DanmakuHime",
+          "description": "将额外频道的消息放进待翻译队列，也能手动输入。逐条确认后再发送，译文留在本机面板。",
+          "api": 3,
+          "version": "1.0.0",
+          "requires": ">=0.5.1, <0.6.0",
+          "permissions": [
+            "notes",
+            "controls",
+            "storage",
+            "widgets",
+            "service",
+            "source_chat",
+            "private_data",
+            "panels",
+            "service_result"
+          ],
+          "wasm": "",
+          "program": {
+            "data": {
+              "quota": 4096,
+              "version": 1
+            },
+            "fields": [
+              {
+                "default": "简体中文",
+                "id": "lang",
+                "kind": "text",
+                "label": "译成哪种语言"
+              }
+            ],
+            "panels": [
+              {
+                "accent": "#267F77",
+                "blocks": [
+                  {
+                    "kind": "badge",
+                    "label": "仅自己可见"
+                  },
+                  {
+                    "kind": "value",
+                    "label": "本场已译",
+                    "metric": "done"
+                  },
+                  {
+                    "key": "translated",
+                    "kind": "data",
+                    "label": "最近一条译文",
+                    "span": 2
+                  },
+                  {
+                    "kind": "input",
+                    "label": "想翻译的文字",
+                    "rule": "write_text",
+                    "span": 2
+                  }
+                ],
+                "columns": 2,
+                "id": "desk",
+                "title": "直播译稿"
+              }
+            ],
+            "places": {
+              "sidebar": [
+                "desk"
+              ],
+              "summary": [
+                "done"
+              ],
+              "tasks": [
+                "desk"
+              ]
+            },
+            "rules": [
+              {
+                "cooldown": 15,
+                "effect": "service",
+                "id": "translate_message",
+                "on": "source_chat",
+                "service": "translate",
+                "text": "{text}"
+              },
+              {
+                "effect": "service",
+                "form": true,
+                "id": "write_text",
+                "label": "发起翻译",
+                "on": "button",
+                "service": "translate",
+                "text": "{input}"
+              },
+              {
+                "add": "one",
+                "effect": "note",
+                "id": "keep",
+                "metric": "done",
+                "on": "service_result",
+                "service": "translate",
+                "text": "译文 · {text}",
+                "write": {
+                  "key": "translated",
+                  "op": "capture"
+                }
+              }
+            ],
+            "services": [
+              {
+                "id": "translate",
+                "kind": "translate",
+                "label": "翻译这句话",
+                "language": "$lang"
+              }
+            ],
+            "widgets": [
+              {
+                "id": "done",
+                "kind": "counter",
+                "period": "session",
+                "title": "译文",
+                "unit": "count"
+              }
+            ]
+          },
+          "publisher": {
+            "key": "fc1f8c4f74d78c26f886f2f3c19bb3a062042b88059bffe14a427e538a892b23",
+            "signature": "3659ff7c74a9f6ea1d114d8a219a2d922f5e22ceb59844ae349a68f657ee75e4ba126c61bcb70e463bcd0356ca03e5cad1f3200d6ca6c0d68aebe3b2e070ae0a"
+          }
+        }
+      },
+      {
+        "category": "直播助手",
+        "tags": [
+          "AI",
+          "草稿",
+          "回复"
+        ],
+        "digest": "a57864f19083369f91abbfde7ce57b39c4ac090f7decd98173d24213581e5157",
+        "package": {
+          "id": "org.danmakuhime.copilot",
+          "name": "回复草稿助手",
+          "author": "DanmakuHime",
+          "description": "把需要回答的问题交给主播选择的服务生成回复草稿。必须先确认，不会代发弹幕。",
+          "api": 3,
+          "version": "1.0.0",
+          "requires": ">=0.5.1, <0.6.0",
+          "permissions": [
+            "controls",
+            "tasks",
+            "service",
+            "private_data",
+            "panels",
+            "service_result"
+          ],
+          "wasm": "",
+          "program": {
+            "data": {
+              "quota": 4096,
+              "version": 1
+            },
+            "panels": [
+              {
+                "accent": "#9460A5",
+                "blocks": [
+                  {
+                    "kind": "input",
+                    "label": "输入要回答的问题",
+                    "rule": "ask",
+                    "span": 2
+                  },
+                  {
+                    "key": "response",
+                    "kind": "data",
+                    "label": "最近的草稿",
+                    "span": 2
+                  },
+                  {
+                    "kind": "button",
+                    "label": "清空草稿",
+                    "rule": "clear"
+                  }
+                ],
+                "columns": 2,
+                "id": "desk",
+                "title": "准备回复"
+              }
+            ],
+            "places": {
+              "sidebar": [
+                "desk"
+              ],
+              "summary": [],
+              "tasks": [
+                "desk"
+              ]
+            },
+            "rules": [
+              {
+                "effect": "service",
+                "form": true,
+                "id": "ask",
+                "label": "生成草稿",
+                "on": "button",
+                "service": "draft",
+                "text": "{input}"
+              },
+              {
+                "effect": "task",
+                "id": "read",
+                "on": "service_result",
+                "service": "draft",
+                "text": "核对草稿 · {text}",
+                "write": {
+                  "key": "response",
+                  "op": "capture"
+                }
+              },
+              {
+                "id": "clear",
+                "label": "清空草稿",
+                "on": "button",
+                "write": {
+                  "key": "response",
+                  "op": "remove"
+                }
+              }
+            ],
+            "services": [
+              {
+                "id": "draft",
+                "kind": "assistant",
+                "label": "起草一条简短回复"
+              }
+            ]
+          },
+          "publisher": {
+            "key": "fc1f8c4f74d78c26f886f2f3c19bb3a062042b88059bffe14a427e538a892b23",
+            "signature": "f124af143dfb1497958a4aac21de6a77456c8f8157075cf8472f64b3c8e40733fc94230acf18265758c752c2aef95541b239092420d103d8b5ce5c1efb0bde02"
+          }
+        }
+      },
+      {
+        "category": "跨台工具",
+        "tags": [
+          "付费",
+          "答谢",
+          "醒目留言"
+        ],
+        "digest": "d36ff32a957a792d046fbb0c12d4b34fb6678d45fc408a977e24a42539668771",
+        "package": {
+          "id": "org.danmakuhime.backers",
+          "name": "跨台支持清单",
+          "author": "DanmakuHime",
+          "description": "把已授权频道的付费留言收集为私有待办。不同币种不混算，只记录条数，可按需授予昵称权限。",
+          "api": 3,
+          "version": "1.0.0",
+          "requires": ">=0.5.1, <0.6.0",
+          "permissions": [
+            "support",
+            "names",
+            "storage",
+            "widgets",
+            "tasks",
+            "source_support",
+            "panels"
+          ],
+          "wasm": "",
+          "program": {
+            "panels": [
+              {
+                "accent": "#A96436",
+                "blocks": [
+                  {
+                    "kind": "value",
+                    "label": "主房间",
+                    "metric": "paid",
+                    "public": true
+                  },
+                  {
+                    "kind": "value",
+                    "label": "其他频道",
+                    "metric": "remote",
+                    "public": true
+                  }
+                ],
+                "columns": 2,
+                "id": "desk",
+                "title": "本场支持"
+              }
+            ],
+            "places": {
+              "sidebar": [
+                "desk"
+              ],
+              "summary": [
+                "paid",
+                "remote"
+              ],
+              "tasks": [
+                "desk"
+              ]
+            },
+            "rules": [
+              {
+                "add": "one",
+                "effect": "task",
+                "id": "pay",
+                "metric": "paid",
+                "on": "superchat",
+                "text": "答谢 {name} 的醒目留言"
+              },
+              {
+                "add": "one",
+                "effect": "task",
+                "id": "thank",
+                "metric": "remote",
+                "on": "source_support",
+                "text": "来自 {platform} 的支持 · {name}"
+              }
+            ],
+            "widgets": [
+              {
+                "id": "paid",
+                "kind": "counter",
+                "period": "session",
+                "title": "主房间支持",
+                "unit": "count"
+              },
+              {
+                "id": "remote",
+                "kind": "counter",
+                "period": "session",
+                "title": "其他频道支持",
+                "unit": "count"
+              }
+            ]
+          },
+          "publisher": {
+            "key": "fc1f8c4f74d78c26f886f2f3c19bb3a062042b88059bffe14a427e538a892b23",
+            "signature": "ece53e680f5c94877cf3243c3ab5083662ade40c4a92802dd006a05d8858ab311a8363cb0ec0e6a59aeddfe9e8d277446f9c126d341de9e16e54e8c2dcf97b08"
+          }
+        }
+      },
+      {
+        "category": "互动游戏",
+        "tags": [
+          "签到",
+          "排行",
+          "打卡"
+        ],
+        "digest": "308ac435cb5d55c6a2cb64eb743783d57d43d10a632dbd2633e4b2277f83affb",
+        "package": {
+          "id": "org.danmakuhime.checkin",
+          "name": "每日签到",
+          "author": "DanmakuHime",
+          "description": "观众发送口令签到。每天每人一次，积分跨场累积，可在观众卡片查询。",
+          "api": 2,
+          "version": "1.0.1",
+          "requires": ">=0.5.0",
+          "permissions": [
+            "chat",
+            "names",
+            "notes",
+            "identity",
+            "storage",
+            "widgets"
+          ],
+          "wasm": "",
+          "program": {
+            "fields": [
+              {
+                "default": "签到",
+                "id": "keyword",
+                "kind": "text",
+                "label": "签到口令"
+              },
+              {
+                "default": 1,
+                "id": "points",
+                "kind": "number",
+                "label": "每次加分"
+              },
+              {
+                "default": true,
+                "id": "remind",
+                "kind": "toggle",
+                "label": "显示签到提醒"
+              }
+            ],
+            "rules": [
+              {
+                "add": "$points",
+                "effect": "note",
+                "equals": "$keyword",
+                "id": "join",
+                "metric": "score",
+                "notify": "$remind",
+                "on": "chat",
+                "once": "day",
+                "text": "{name} 签到成功，当前积分 {value}。"
+              }
+            ],
+            "widgets": [
+              {
+                "id": "score",
+                "kind": "ranking",
+                "title": "签到积分榜",
+                "unit": "points"
+              }
+            ]
+          },
+          "publisher": {
+            "key": "fc1f8c4f74d78c26f886f2f3c19bb3a062042b88059bffe14a427e538a892b23",
+            "signature": "39e0aeecee23ba54fbafecb3475bf23f19b44f7a74a4d31ac84e9024605b4a15203ed6eb3785e27055d5f1eec5e054b2ab32c97fa17d540d5144189cb255280d"
+          }
+        }
+      },
+      {
+        "category": "直播助手",
+        "tags": [
+          "礼物",
+          "目标",
+          "进度"
+        ],
+        "digest": "47a5c15543757a13d9f12ca795b63096eb7f108bbf41568507f676eb4cbc83f8",
+        "package": {
+          "id": "org.danmakuhime.goal",
+          "name": "礼物目标条",
+          "author": "DanmakuHime",
+          "description": "累计付费礼物，达标时提醒。可预览目标进度，确认后展示给观众。",
+          "api": 2,
+          "version": "1.1.1",
+          "requires": ">=0.5.0",
+          "permissions": [
+            "support",
+            "notes",
+            "controls",
+            "storage",
+            "widgets"
+          ],
+          "wasm": "",
+          "program": {
+            "fields": [
+              {
+                "default": 10000,
+                "id": "target",
+                "kind": "money",
+                "label": "目标金额（元）"
+              }
+            ],
+            "places": {
+              "sidebar": [
+                "fund"
+              ],
+              "summary": [
+                "fund"
+              ],
+              "tasks": [
+                "preview"
+              ]
+            },
+            "rules": [
+              {
+                "add": "cents",
+                "effect": "note",
+                "id": "gift",
+                "metric": "fund",
+                "on": "gift",
+                "reached": true,
+                "text": "礼物目标达成，已收到 {yuan} 元！"
+              },
+              {
+                "add": "read",
+                "effect": "note",
+                "id": "preview",
+                "label": "查看当前进度",
+                "metric": "fund",
+                "on": "button",
+                "text": "本期已累计 {yuan} 元。"
+              }
+            ],
+            "widgets": [
+              {
+                "goal": "$target",
+                "id": "fund",
+                "kind": "progress",
+                "title": "本期礼物目标",
+                "unit": "cents"
+              }
+            ]
+          },
+          "publisher": {
+            "key": "fc1f8c4f74d78c26f886f2f3c19bb3a062042b88059bffe14a427e538a892b23",
+            "signature": "dc72f856f6b42da336f22d4b0f2cbfa80ade634e8b8ba3e7155d555876a8fdccaf6a2dc8ffafac8594b7aafb9c4db192031a77edab3921a64e8f8cd10fa2c902"
+          }
+        }
+      },
+      {
+        "category": "直播助手",
+        "tags": [
+          "提问",
+          "待办"
+        ],
+        "digest": "bb04101882946b7caeba40c10913cfd8b86cdc03e3089a56c5171e42cfe90744",
+        "package": {
+          "id": "org.danmakuhime.questions",
+          "name": "弹幕提问箱",
+          "author": "DanmakuHime",
+          "description": "只挑出含中英文问号的普通弹幕，放到私有提醒里，方便集中回答。",
+          "api": 1,
+          "version": "1.0.1",
+          "requires": ">=0.5.0",
+          "permissions": [
+            "chat",
+            "notes"
+          ],
+          "wasm": "AGFzbQEAAAABDAJgAAF/YAN/f38BfgMDAgABBQQBAQEBBx0DBm1lbW9yeQIABWlucHV0AAAIb25fZXZlbnQAAQqJAgIFAEGAIAuAAgEEf0GAICABaiEFQYAgIQMgAEEBRwRAQgAPCwJAA0AgA0ELaiAFSwRAQgAPCyADKQMAQqLGvfPGrpm39ABRIAMvAQhBovQARiADLQAKQSJGcXENASADQQFqIQMMAAsLIANBC2ohBCAEIQMCQANAIAMgBU8EQEIADwsgAy0AAEEiRg0BIAMtAABBP0YgAygCAEH///8HcUHv+f4ERnIEQEEBIQYLIAMtAABB3ABGBEAgA0EBaiEDCyADQQFqIQMMAAsLIAZFBEBCAA8LIAMgBGshASABQaABSwRAQoCAgICAIEI4hA8LQQkgBCAB/AoAACABQaL6ATsBCSABQQtqrQsLTQIAQQALCXsibm90ZSI6IgBBgAILOHsibm90ZSI6IuacieS4gOadoei+g+mVv+eahOaPkOmXru+8jOivt+afpeeci+W8ueW5leOAgiJ9AFcEbmFtZQIuAQEHAARraW5kAQNsZW4CBWNlbnRzAwFpBAVzdGFydAUDZW5kBghxdWVzdGlvbgMgAQEEAQVmb3VuZAIGc2VhcmNoBAZxdW90ZWQFBHNjYW4=",
+          "publisher": {
+            "key": "fc1f8c4f74d78c26f886f2f3c19bb3a062042b88059bffe14a427e538a892b23",
+            "signature": "3246e346fcc6dd326b1d6bbf76debd19f1cbfaa463d9ab5cb236f62f70102c8ab81df76c2f91bbf1d7d36e8afa5885fe830b2e929b9e6ba687770c0380d6560c"
+          }
+        }
+      },
+      {
+        "category": "互动游戏",
+        "tags": [
+          "计时",
+          "学习"
+        ],
+        "digest": "a9fe140b88872c16543efd032c260a8a90bef1170b0299195a3613b662d82a72",
+        "package": {
+          "id": "org.danmakuhime.focus",
+          "name": "一起专注",
+          "author": "DanmakuHime",
+          "description": "用开始、暂停、继续和结束口令分段计时。每天按北京时间累计，主播可撤销误记的一段。",
+          "api": 2,
+          "version": "1.1.1",
+          "requires": ">=0.5.0",
+          "permissions": [
+            "chat",
+            "names",
+            "notes",
+            "identity",
+            "storage",
+            "widgets"
+          ],
+          "wasm": "",
+          "program": {
+            "fields": [
+              {
+                "default": "开始专注",
+                "id": "start",
+                "kind": "text",
+                "label": "开始口令"
+              },
+              {
+                "default": "结束专注",
+                "id": "end",
+                "kind": "text",
+                "label": "结束口令"
+              },
+              {
+                "default": "暂停专注",
+                "id": "pause",
+                "kind": "text",
+                "label": "暂停口令"
+              },
+              {
+                "default": "继续专注",
+                "id": "resume",
+                "kind": "text",
+                "label": "继续口令"
+              }
+            ],
+            "rules": [
+              {
+                "add": "begin",
+                "effect": "note",
+                "equals": "$start",
+                "id": "start_study",
+                "metric": "study",
+                "on": "chat",
+                "text": "{name} 开始专注。"
+              },
+              {
+                "add": "finish",
+                "effect": "note",
+                "equals": "$end",
+                "id": "finish_study",
+                "metric": "study",
+                "on": "chat",
+                "text": "{name} 本日已专注 {value} 秒。"
+              },
+              {
+                "add": "finish",
+                "effect": "note",
+                "equals": "$pause",
+                "id": "pause_study",
+                "metric": "study",
+                "on": "chat",
+                "text": "{name} 暂停专注，本日已专注 {value} 秒。"
+              },
+              {
+                "add": "begin",
+                "effect": "note",
+                "equals": "$resume",
+                "id": "resume_study",
+                "metric": "study",
+                "on": "chat",
+                "text": "{name} 继续专注。"
+              }
+            ],
+            "widgets": [
+              {
+                "id": "study",
+                "kind": "ranking",
+                "period": "day",
+                "title": "今日专注时长",
+                "unit": "seconds"
+              }
+            ]
+          },
+          "publisher": {
+            "key": "fc1f8c4f74d78c26f886f2f3c19bb3a062042b88059bffe14a427e538a892b23",
+            "signature": "f2dd2be555d7c4571082feaf9328e9eccc9e6cecebb61a306b7223e314663e5b071f01392dc44ede8699521991817d0fcaad69bac3df9d830f77ae403d794d04"
+          }
+        }
+      },
+      {
+        "category": "互动游戏",
+        "tags": [
+          "抽选",
+          "报名"
+        ],
+        "digest": "05cb3d0001844d8651a2df728e669107757d0e408bef949709ffb0535ee4f276",
+        "package": {
+          "id": "org.danmakuhime.draw",
+          "name": "弹幕抽选",
+          "author": "DanmakuHime",
+          "description": "本场发送口令即可参加，每人一次。由主播手动随机抽选，已选观众不再重复。",
+          "api": 2,
+          "version": "1.0.1",
+          "requires": ">=0.5.0",
+          "permissions": [
+            "chat",
+            "names",
+            "identity",
+            "storage",
+            "widgets"
+          ],
+          "wasm": "",
+          "program": {
+            "fields": [
+              {
+                "default": "我参加",
+                "id": "keyword",
+                "kind": "text",
+                "label": "报名口令"
+              }
+            ],
+            "rules": [
+              {
+                "add": "one",
+                "equals": "$keyword",
+                "id": "join",
+                "metric": "raffle",
+                "on": "chat",
+                "once": "session"
+              }
+            ],
+            "widgets": [
+              {
+                "draw": true,
+                "id": "raffle",
+                "kind": "ranking",
+                "period": "session",
+                "title": "本场报名",
+                "unit": "count"
+              }
+            ]
+          },
+          "publisher": {
+            "key": "fc1f8c4f74d78c26f886f2f3c19bb3a062042b88059bffe14a427e538a892b23",
+            "signature": "8fa1fd9404740adc090f44e1c66cfa673e5a4c0553b2effebada2405db5987a9de7b91ca9c61f62259d1e8a20b3986a5f5f7b94dce6104cd39e203adb0f55f0c"
+          }
+        }
+      },
+      {
+        "category": "互动游戏",
+        "tags": [
+          "灯塔",
+          "能量"
+        ],
+        "digest": "9ae8e8ee507e6a7b26362f8bb08dd834af2941f10bd4958a718d771bbd3ccc5b",
+        "package": {
+          "id": "org.danmakuhime.beacon",
+          "name": "点亮灯塔",
+          "author": "DanmakuHime",
+          "description": "全房间一起发光。用口令积攒能量，达到目标后给主播发一条私有提醒。",
+          "api": 2,
+          "version": "1.0.1",
+          "requires": ">=0.5.0",
+          "permissions": [
+            "chat",
+            "notes",
+            "identity",
+            "storage",
+            "widgets"
+          ],
+          "wasm": "",
+          "program": {
+            "fields": [
+              {
+                "default": "发光",
+                "id": "phrase",
+                "kind": "text",
+                "label": "应援口令"
+              },
+              {
+                "default": 3,
+                "id": "finish",
+                "kind": "number",
+                "label": "点亮需要的能量"
+              }
+            ],
+            "places": {
+              "sidebar": [
+                "light"
+              ],
+              "summary": [
+                "light"
+              ],
+              "tasks": [
+                "light"
+              ]
+            },
+            "rules": [
+              {
+                "add": "one",
+                "effect": "note",
+                "equals": "$phrase",
+                "id": "shine",
+                "member_cooldown": 6,
+                "metric": "light",
+                "on": "chat",
+                "reached": true,
+                "text": "灯塔亮了！大家一起集齐了 {value} 点能量。"
+              }
+            ],
+            "widgets": [
+              {
+                "goal": "$finish",
+                "id": "light",
+                "kind": "progress",
+                "period": "session",
+                "title": "一起点亮灯塔",
+                "unit": "points"
+              }
+            ]
+          },
+          "publisher": {
+            "key": "fc1f8c4f74d78c26f886f2f3c19bb3a062042b88059bffe14a427e538a892b23",
+            "signature": "5cb63973471ddec37feea139b95b2d65dbb037137921b305478e0870d82ff66839e4a616e9f50931e6e9ae44b1d48d55ac08239048f99fa55e267d0937218900"
+          }
+        }
+      },
+      {
+        "category": "互动游戏",
+        "tags": [
+          "对战",
+          "比分"
+        ],
+        "digest": "c5adec861a53c38d6e266a56234d027ddc02656f3b4f53da3c2b212018ce7480",
+        "package": {
+          "id": "org.danmakuhime.rally",
+          "name": "红蓝应援赛",
+          "author": "DanmakuHime",
+          "description": "发送红队或蓝队为喜欢的一方加分。每人每队每 10 秒可加 1 分，主播可以从组件重新计分。",
+          "api": 2,
+          "version": "1.0.1",
+          "requires": ">=0.5.0",
+          "permissions": [
+            "chat",
+            "identity",
+            "storage",
+            "widgets"
+          ],
+          "wasm": "",
+          "program": {
+            "fields": [
+              {
+                "default": "红队",
+                "id": "left",
+                "kind": "text",
+                "label": "红队口令"
+              },
+              {
+                "default": "蓝队",
+                "id": "right",
+                "kind": "text",
+                "label": "蓝队口令"
+              }
+            ],
+            "places": {
+              "sidebar": [
+                "red",
+                "blue"
+              ],
+              "summary": [
+                "red",
+                "blue"
+              ]
+            },
+            "rules": [
+              {
+                "add": "one",
+                "equals": "$left",
+                "id": "add_red",
+                "member_cooldown": 10,
+                "metric": "red",
+                "on": "chat"
+              },
+              {
+                "add": "one",
+                "equals": "$right",
+                "id": "add_blue",
+                "member_cooldown": 10,
+                "metric": "blue",
+                "on": "chat"
+              }
+            ],
+            "widgets": [
+              {
+                "id": "red",
+                "kind": "counter",
+                "period": "session",
+                "title": "红队",
+                "unit": "count"
+              },
+              {
+                "id": "blue",
+                "kind": "counter",
+                "period": "session",
+                "title": "蓝队",
+                "unit": "count"
+              }
+            ]
+          },
+          "publisher": {
+            "key": "fc1f8c4f74d78c26f886f2f3c19bb3a062042b88059bffe14a427e538a892b23",
+            "signature": "f01750e4ae4182a6c6c97b52726bd45efba5da67017548dc4b8ad282a62645dbf494d8780bf59fe7946741ff7380c44f84aea0082f57052e9b0914f438c84d01"
+          }
+        }
+      },
+      {
+        "category": "设备联动",
+        "tags": [
+          "房管",
+          "OBS",
+          "切换"
+        ],
+        "digest": "ecf2f318bcd158a4852cfa11bc5ac455be9fca2b9f036661a28f28e1b4e9e597",
+        "package": {
+          "id": "org.danmakuhime.director",
+          "name": "房管切场景",
+          "author": "DanmakuHime",
+          "description": "仅主播或房管发送完整口令时请求切换到指定 OBS 场景。默认逐次确认。",
+          "api": 2,
+          "version": "1.0.1",
+          "requires": ">=0.5.0",
+          "permissions": [
+            "chat",
+            "roles",
+            "obs"
+          ],
+          "wasm": "",
+          "program": {
+            "fields": [
+              {
+                "default": "切到聊天",
+                "id": "phrase",
+                "kind": "text",
+                "label": "完整口令"
+              },
+              {
+                "default": "聊天",
+                "id": "scene",
+                "kind": "text",
+                "label": "OBS 场景名"
+              }
+            ],
+            "rules": [
+              {
+                "cooldown": 15,
+                "effect": "scene",
+                "equals": "$phrase",
+                "id": "switch",
+                "on": "chat",
+                "role": "moderators",
+                "text": "$scene"
+              }
+            ],
+            "widgets": []
+          },
+          "publisher": {
+            "key": "fc1f8c4f74d78c26f886f2f3c19bb3a062042b88059bffe14a427e538a892b23",
+            "signature": "e2b71c8e31047f29f772e99a0fcf0bd021ffd08750e2c6a7ce1eca471763e9915ea7dd83fa7fe493b95359b9b95537d3bccfbd1b330311d4f0e504d6e340ef01"
+          }
+        }
+      },
+      {
+        "category": "画面动效",
+        "tags": [
+          "礼物",
+          "欢迎",
+          "爱心"
+        ],
+        "digest": "dba3acb7cdf89bc2bbcf5129e47fd260ee6074fad8a2cdfdfb87155a369142ad",
+        "package": {
+          "id": "org.danmakuhime.party",
+          "name": "星光欢迎",
+          "author": "DanmakuHime",
+          "description": "在 OBS 中展示进场和礼物动效。需主播逐场开启，进场欢迎每人间隔半小时。",
+          "api": 2,
+          "version": "1.0.1",
+          "requires": ">=0.5.0",
+          "permissions": [
+            "support",
+            "names",
+            "identity",
+            "presence",
+            "storage",
+            "animation"
+          ],
+          "wasm": "",
+          "program": {
+            "fields": [
+              {
+                "default": 1000,
+                "id": "amount",
+                "kind": "money",
+                "label": "礼物门槛（元）"
+              },
+              {
+                "default": false,
+                "id": "visits",
+                "kind": "toggle",
+                "label": "开启进场欢迎"
+              }
+            ],
+            "rules": [
+              {
+                "cooldown": 6,
+                "effect": "sparkle",
+                "enabled": "$visits",
+                "id": "welcome",
+                "member_cooldown": 1800,
+                "on": "enter",
+                "text": "欢迎 {name}"
+              },
+              {
+                "cooldown": 4,
+                "effect": "hearts",
+                "id": "cheers",
+                "minimum": "$amount",
+                "on": "gift",
+                "text": "谢谢 {name} 的支持"
+              },
+              {
+                "cooldown": 5,
+                "effect": "confetti",
+                "id": "guard",
+                "on": "guard",
+                "text": "谢谢 {name} 加入大航海"
+              }
+            ],
+            "widgets": []
+          },
+          "publisher": {
+            "key": "fc1f8c4f74d78c26f886f2f3c19bb3a062042b88059bffe14a427e538a892b23",
+            "signature": "9eb14c2e3562f0c6eddfcd105baa47fe6f4c45ac59fb84cb5352b77ca7e5421188fef954d49fff4088288b6967e00f8df49e389245314e873ff914237f087e07"
+          }
+        }
+      },
+      {
+        "category": "设备联动",
+        "tags": [
+          "模型",
+          "VTS",
+          "热键"
+        ],
+        "digest": "344cbb843b9ab1fa4e74cedf012bcc584ceb6401fa8bf9eecbd2c27012e8e817",
+        "package": {
+          "id": "org.danmakuhime.avatar",
+          "name": "虚拟形象打招呼",
+          "author": "DanmakuHime",
+          "description": "主播或房管发出完整口令后触发当前 VTube Studio 模型的热键。请填写自己模型的热键名称或 ID。",
+          "api": 2,
+          "version": "1.0.2",
+          "requires": ">=0.5.0",
+          "permissions": [
+            "chat",
+            "roles",
+            "vts_hotkey"
+          ],
+          "wasm": "",
+          "program": {
+            "fields": [
+              {
+                "default": "挥挥手",
+                "id": "phrase",
+                "kind": "text",
+                "label": "完整口令"
+              },
+              {
+                "default": "wave",
+                "id": "hotkey",
+                "kind": "text",
+                "label": "VTS 模型热键名称或 ID"
+              }
+            ],
+            "rules": [
+              {
+                "cooldown": 8,
+                "effect": "vts_hotkey",
+                "equals": "$phrase",
+                "id": "wave",
+                "on": "chat",
+                "role": "moderators",
+                "text": "$hotkey"
+              }
+            ],
+            "widgets": []
+          },
+          "publisher": {
+            "key": "fc1f8c4f74d78c26f886f2f3c19bb3a062042b88059bffe14a427e538a892b23",
+            "signature": "705c3665decc78ee020ff304278896d6570de2451e149def9528694a1e35b1eab595421a663d09d1ccf3924c3181a55b16511a4a11fbd96ae2c7622f0a450505"
+          }
+        }
+      },
+      {
+        "category": "画面动效",
+        "tags": [
+          "流星",
+          "极光"
+        ],
+        "digest": "f13728387eeac9a896452b76cd3fce47cdbf975e35d09b8d137011253239583b",
+        "package": {
+          "id": "org.danmakuhime.aurora",
+          "name": "流光应援",
+          "author": "DanmakuHime",
+          "description": "关注时划过流星，收到醒目留言时出现极光。需要为本场开启画面动效。",
+          "api": 2,
+          "version": "1.0.1",
+          "requires": ">=0.5.0",
+          "permissions": [
+            "support",
+            "names",
+            "presence",
+            "animation"
+          ],
+          "wasm": "",
+          "program": {
+            "fields": [],
+            "rules": [
+              {
+                "cooldown": 5,
+                "effect": "comet",
+                "id": "star",
+                "on": "follow",
+                "text": "欢迎 {name} 关注"
+              },
+              {
+                "cooldown": 5,
+                "effect": "aurora",
+                "id": "glow",
+                "on": "superchat",
+                "text": "谢谢 {name} 的醒目留言"
+              }
+            ],
+            "widgets": []
+          },
+          "publisher": {
+            "key": "fc1f8c4f74d78c26f886f2f3c19bb3a062042b88059bffe14a427e538a892b23",
+            "signature": "91738b5d97e12e5f0b2095361dff7cc89bc76952b15c2a05381e9ecf458ad1aafc316790ebcc92671503ddef9e0df4e711c1ed1e098d54234569eec88fdb5c0f"
+          }
+        }
+      },
+      {
+        "category": "直播助手",
+        "tags": [
+          "礼物",
+          "提醒"
+        ],
+        "digest": "168dea8af6682652044c3028064739bf66222c1e4ca99bcdb5c2174e381cf06b",
+        "package": {
+          "id": "org.danmakuhime.support",
+          "name": "大额支持提醒",
+          "author": "DanmakuHime",
+          "description": "收到 30 元及以上的付费互动时，提醒主播并提供一条待审核的感谢语。",
+          "api": 1,
+          "version": "1.0.1",
+          "requires": ">=0.5.0",
+          "permissions": [
+            "support",
+            "notes",
+            "highlight"
+          ],
+          "wasm": "AGFzbQEAAAABDAJgAAF/YAN/f38BfgMDAgABBQQBAQEBBx0DBm1lbW9yeQIABWlucHV0AAAIb25fZXZlbnQAAQoZAgUAQYAgCxEAIAJBuBdOBH5C5gAFQgALCwtsAQBBAAtmeyJub3RlIjoi5pyJ5LiA5Lu96LaF6L+H5oiW6L6+5YiwIDMwIOWFg+eahOaUr+aMge+8jOiusOW+l+etlOiwoiIsImhpZ2hsaWdodCI6IuiwouiwouS9oOeahOaUr+aMge+8gSJ9AB8EbmFtZQIYAQEDAARraW5kAQZsZW5ndGgCBWNlbnRz",
+          "publisher": {
+            "key": "fc1f8c4f74d78c26f886f2f3c19bb3a062042b88059bffe14a427e538a892b23",
+            "signature": "23834e387ca28054ea54c8eb67c46b2e2dba88e42da8ed06c95fc4355e2f102db0ec4fc73a5c1ac0f2b64088c1a1b89471808422436a459af4b5ef64b2e7ad0f"
+          }
+        }
+      }
+    ],
+    "revocations": []
+  },
+  "signature": "cc2daa3315ed6189daa1199e15ac329f02644c24cd36dc1d3086ada792974fa2815861f8c56652b8c5840ba26844c78c9798bb2568c284fb3c12d4c50dee4601"
+}

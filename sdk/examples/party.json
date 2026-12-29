@@ -1,0 +1,60 @@
+{
+  "id": "org.danmakuhime.party",
+  "name": "星光欢迎",
+  "author": "DanmakuHime",
+  "description": "在 OBS 中展示进场和礼物动效。需主播逐场开启，进场欢迎每人间隔半小时。",
+  "api": 2,
+  "version": "1.0.0",
+  "requires": ">=0.5.0",
+  "permissions": [
+    "support",
+    "names",
+    "presence",
+    "identity",
+    "storage",
+    "animation"
+  ],
+  "program": {
+    "fields": [
+      {
+        "id": "amount",
+        "label": "礼物门槛（元）",
+        "kind": "money",
+        "default": 1000
+      },
+      {
+        "id": "visits",
+        "label": "开启进场欢迎",
+        "kind": "toggle",
+        "default": false
+      }
+    ],
+    "widgets": [],
+    "rules": [
+      {
+        "id": "welcome",
+        "on": "enter",
+        "effect": "sparkle",
+        "enabled": "$visits",
+        "text": "欢迎 {name}",
+        "member_cooldown": 1800,
+        "cooldown": 6
+      },
+      {
+        "id": "cheers",
+        "on": "gift",
+        "minimum": "$amount",
+        "effect": "hearts",
+        "text": "谢谢 {name} 的支持",
+        "cooldown": 4
+      },
+      {
+        "id": "guard",
+        "on": "guard",
+        "effect": "confetti",
+        "text": "谢谢 {name} 加入大航海",
+        "cooldown": 5
+      }
+    ]
+  }
+}

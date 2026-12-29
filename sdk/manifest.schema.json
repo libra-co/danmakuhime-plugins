@@ -1,0 +1,840 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "DanmakuHime SDK v1 / v2 / v3",
+  "description": "Source manifest or single-file .dhplugin package",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "id",
+    "name",
+    "author",
+    "description",
+    "version",
+    "api",
+    "requires",
+    "permissions"
+  ],
+  "properties": {
+    "id": {
+      "type": "string",
+      "pattern": "^[a-z0-9-]+(?:\\.[a-z0-9-]+)+$",
+      "maxLength": 80
+    },
+    "name": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 60
+    },
+    "author": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 60
+    },
+    "description": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 240
+    },
+    "version": {
+      "type": "string",
+      "description": "SemVer",
+      "maxLength": 60,
+      "minLength": 1
+    },
+    "api": {
+      "enum": [
+        1,
+        2,
+        3
+      ]
+    },
+    "requires": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 120,
+      "description": "Rust semver::VersionReq"
+    },
+    "permissions": {
+      "type": "array",
+      "uniqueItems": true,
+      "items": {
+        "enum": [
+          "chat",
+          "support",
+          "names",
+          "notes",
+          "highlight",
+          "identity",
+          "roles",
+          "presence",
+          "lifecycle",
+          "timer",
+          "controls",
+          "storage",
+          "widgets",
+          "tasks",
+          "obs",
+          "vts",
+          "vts_hotkey",
+          "speech",
+          "reply",
+          "service",
+          "animation",
+          "source_chat",
+          "source_support",
+          "private_data",
+          "panels",
+          "service_result"
+        ]
+      }
+    },
+    "wasm": {
+      "type": "string",
+      "contentEncoding": "base64",
+      "maxLength": 699052
+    },
+    "publisher": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "key",
+        "signature"
+      ],
+      "properties": {
+        "key": {
+          "type": "string",
+          "pattern": "^[0-9a-f]{64}$"
+        },
+        "signature": {
+          "type": "string",
+          "pattern": "^[0-9a-f]{128}$"
+        }
+      }
+    },
+    "program": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "rules"
+      ],
+      "properties": {
+        "rules": {
+          "type": "array",
+          "minItems": 1,
+          "maxItems": 24,
+          "items": {
+            "type": "object",
+            "required": [
+              "id",
+              "on"
+            ],
+            "additionalProperties": false,
+            "properties": {
+              "id": {
+                "type": "string",
+                "pattern": "^[a-z0-9_]{1,40}$"
+              },
+              "equals": {
+                "type": "string"
+              },
+              "metric": {
+                "type": "string"
+              },
+              "enabled": {
+                "type": "string"
+              },
+              "text": {
+                "type": "string"
+              },
+              "add": {
+                "type": "string"
+              },
+              "label": {
+                "type": "string"
+              },
+              "on": {
+                "enum": [
+                  "chat",
+                  "superchat",
+                  "gift",
+                  "guard",
+                  "enter",
+                  "follow",
+                  "start",
+                  "stop",
+                  "connect",
+                  "disconnect",
+                  "timer",
+                  "button",
+                  "source_chat",
+                  "source_support",
+                  "service_result"
+                ]
+              },
+              "effect": {
+                "enum": [
+                  "note",
+                  "task",
+                  "highlight",
+                  "scene",
+                  "vts",
+                  "vts_hotkey",
+                  "speech",
+                  "reply",
+                  "service",
+                  "confetti",
+                  "hearts",
+                  "sparkle",
+                  "comet",
+                  "aurora"
+                ]
+              },
+              "role": {
+                "enum": [
+                  "owner",
+                  "moderators"
+                ]
+              },
+              "once": {
+                "enum": [
+                  "day",
+                  "session"
+                ]
+              },
+              "cooldown": {
+                "type": "integer",
+                "minimum": 0,
+                "maximum": 86400
+              },
+              "every": {
+                "type": "integer",
+                "minimum": 10,
+                "maximum": 86400
+              },
+              "reached": {
+                "type": "boolean"
+              },
+              "notify": {
+                "type": "string"
+              },
+              "member_cooldown": {
+                "type": "integer",
+                "minimum": 0,
+                "maximum": 86400
+              },
+              "minimum": {
+                "type": "string"
+              },
+              "platform": {
+                "enum": [
+                  "bilibili",
+                  "twitch",
+                  "youtube"
+                ]
+              },
+              "service": {
+                "type": "string",
+                "pattern": "^[a-z0-9_]{1,40}$"
+              },
+              "form": {
+                "type": "boolean"
+              },
+              "when": {
+                "type": "object",
+                "additionalProperties": false,
+                "properties": {
+                  "key": {
+                    "type": "string",
+                    "pattern": "^[a-z0-9_]{1,40}$"
+                  },
+                  "equals": {}
+                },
+                "required": [
+                  "key",
+                  "equals"
+                ]
+              },
+              "write": {
+                "type": "object",
+                "additionalProperties": false,
+                "properties": {
+                  "key": {
+                    "type": "string",
+                    "pattern": "^[a-z0-9_]{1,40}$"
+                  },
+                  "op": {
+                    "enum": [
+                      "set",
+                      "remove",
+                      "capture",
+                      "increment"
+                    ]
+                  },
+                  "value": {}
+                },
+                "required": [
+                  "key",
+                  "op"
+                ],
+                "allOf": [
+                  {
+                    "if": {
+                      "properties": {
+                        "op": {
+                          "enum": [
+                            "increment"
+                          ]
+                        }
+                      }
+                    },
+                    "then": {
+                      "required": [
+                        "value"
+                      ],
+                      "properties": {
+                        "value": {
+                          "type": "integer",
+                          "minimum": -9007199254740991,
+                          "maximum": 9007199254740991
+                        }
+                      }
+                    }
+                  },
+                  {
+                    "if": {
+                      "properties": {
+                        "op": {
+                          "enum": [
+                            "set"
+                          ]
+                        }
+                      }
+                    },
+                    "then": {
+                      "required": [
+                        "value"
+                      ],
+                      "properties": {
+                        "value": {
+                          "not": {
+                            "type": "null"
+                          }
+                        }
+                      }
+                    }
+                  }
+                ]
+              }
+            }
+          }
+        },
+        "fields": {
+          "type": "array",
+          "maxItems": 12,
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "id",
+              "label",
+              "kind",
+              "default"
+            ],
+            "properties": {
+              "id": {
+                "type": "string",
+                "pattern": "^[a-z0-9_]{1,40}$"
+              },
+              "label": {
+                "type": "string"
+              },
+              "kind": {
+                "enum": [
+                  "number",
+                  "text",
+                  "toggle",
+                  "money"
+                ]
+              },
+              "default": {
+                "type": [
+                  "string",
+                  "boolean",
+                  "integer"
+                ]
+              }
+            }
+          }
+        },
+        "widgets": {
+          "type": "array",
+          "maxItems": 6,
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "id",
+              "title",
+              "kind",
+              "unit"
+            ],
+            "properties": {
+              "id": {
+                "type": "string",
+                "pattern": "^[a-z0-9_]{1,40}$"
+              },
+              "title": {
+                "type": "string"
+              },
+              "kind": {
+                "enum": [
+                  "progress",
+                  "ranking",
+                  "counter"
+                ]
+              },
+              "unit": {
+                "enum": [
+                  "count",
+                  "points",
+                  "cents",
+                  "seconds"
+                ]
+              },
+              "goal": {
+                "type": "string"
+              },
+              "period": {
+                "enum": [
+                  "day",
+                  "session"
+                ]
+              },
+              "draw": {
+                "type": "boolean"
+              }
+            }
+          }
+        },
+        "places": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "tasks": {
+              "type": "array",
+              "maxItems": 3,
+              "uniqueItems": true,
+              "items": {
+                "type": "string"
+              }
+            },
+            "sidebar": {
+              "type": "array",
+              "maxItems": 3,
+              "uniqueItems": true,
+              "items": {
+                "type": "string"
+              }
+            },
+            "summary": {
+              "type": "array",
+              "maxItems": 3,
+              "uniqueItems": true,
+              "items": {
+                "type": "string"
+              }
+            }
+          }
+        },
+        "data": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "version": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 32
+            },
+            "quota": {
+              "type": "integer",
+              "minimum": 128,
+              "maximum": 32768
+            },
+            "migrations": {
+              "type": "array",
+              "maxItems": 31,
+              "items": {
+                "type": "object",
+                "additionalProperties": false,
+                "properties": {
+                  "from": {
+                    "type": "integer",
+                    "minimum": 1,
+                    "maximum": 31
+                  },
+                  "rename": {
+                    "type": "object",
+                    "propertyNames": {
+                      "type": "string",
+                      "pattern": "^[a-z0-9_]{1,40}$"
+                    },
+                    "additionalProperties": {
+                      "type": "string",
+                      "pattern": "^[a-z0-9_]{1,40}$"
+                    }
+                  },
+                  "remove": {
+                    "type": "array",
+                    "maxItems": 256,
+                    "items": {
+                      "type": "string",
+                      "pattern": "^[a-z0-9_]{1,40}$"
+                    },
+                    "uniqueItems": true
+                  }
+                },
+                "required": [
+                  "from"
+                ]
+              }
+            }
+          },
+          "required": [
+            "version",
+            "quota"
+          ]
+        },
+        "panels": {
+          "type": "array",
+          "maxItems": 4,
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "properties": {
+              "id": {
+                "type": "string",
+                "pattern": "^[a-z0-9_]{1,40}$"
+              },
+              "title": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 40
+              },
+              "columns": {
+                "type": "integer",
+                "minimum": 1,
+                "maximum": 4
+              },
+              "accent": {
+                "type": "string",
+                "pattern": "^#[0-9a-fA-F]{6}$"
+              },
+              "blocks": {
+                "type": "array",
+                "maxItems": 16,
+                "items": {
+                  "type": "object",
+                  "additionalProperties": false,
+                  "properties": {
+                    "kind": {
+                      "enum": [
+                        "text",
+                        "badge",
+                        "value",
+                        "bar",
+                        "ranking",
+                        "data",
+                        "button",
+                        "input"
+                      ]
+                    },
+                    "label": {
+                      "type": "string",
+                      "minLength": 1,
+                      "maxLength": 80
+                    },
+                    "span": {
+                      "type": "integer",
+                      "minimum": 1,
+                      "maximum": 4
+                    },
+                    "public": {
+                      "type": "boolean"
+                    },
+                    "metric": {
+                      "type": "string",
+                      "pattern": "^[a-z0-9_]{1,40}$"
+                    },
+                    "key": {
+                      "type": "string",
+                      "pattern": "^[a-z0-9_]{1,40}$"
+                    },
+                    "rule": {
+                      "type": "string",
+                      "pattern": "^[a-z0-9_]{1,40}$"
+                    }
+                  },
+                  "required": [
+                    "kind",
+                    "label"
+                  ],
+                  "allOf": [
+                    {
+                      "if": {
+                        "properties": {
+                          "kind": {
+                            "enum": [
+                              "value",
+                              "bar",
+                              "ranking"
+                            ]
+                          }
+                        }
+                      },
+                      "then": {
+                        "required": [
+                          "metric"
+                        ]
+                      }
+                    },
+                    {
+                      "if": {
+                        "properties": {
+                          "kind": {
+                            "enum": [
+                              "data"
+                            ]
+                          }
+                        }
+                      },
+                      "then": {
+                        "required": [
+                          "key"
+                        ],
+                        "properties": {
+                          "public": {
+                            "const": false
+                          }
+                        }
+                      }
+                    },
+                    {
+                      "if": {
+                        "properties": {
+                          "kind": {
+                            "enum": [
+                              "button",
+                              "input"
+                            ]
+                          }
+                        }
+                      },
+                      "then": {
+                        "required": [
+                          "rule"
+                        ],
+                        "properties": {
+                          "public": {
+                            "const": false
+                          }
+                        }
+                      }
+                    }
+                  ]
+                },
+                "minItems": 1
+              }
+            },
+            "required": [
+              "id",
+              "title",
+              "columns",
+              "accent",
+              "blocks"
+            ]
+          }
+        },
+        "services": {
+          "type": "array",
+          "maxItems": 4,
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "properties": {
+              "id": {
+                "type": "string",
+                "pattern": "^[a-z0-9_]{1,40}$"
+              },
+              "label": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 48
+              },
+              "kind": {
+                "enum": [
+                  "assistant",
+                  "custom",
+                  "translate"
+                ]
+              },
+              "language": {
+                "type": "string",
+                "pattern": "^\\$[a-z0-9_]{1,40}$"
+              }
+            },
+            "required": [
+              "id",
+              "label",
+              "kind"
+            ],
+            "if": {
+              "properties": {
+                "kind": {
+                  "enum": [
+                    "translate"
+                  ]
+                }
+              }
+            },
+            "then": {
+              "required": [
+                "language"
+              ]
+            }
+          }
+        }
+      }
+    }
+  },
+  "dependentRequired": {
+    "publisher": [
+      "wasm"
+    ]
+  },
+  "if": {
+    "properties": {
+      "api": {
+        "const": 1
+      }
+    }
+  },
+  "then": {
+    "not": {
+      "required": [
+        "program"
+      ]
+    },
+    "properties": {
+      "permissions": {
+        "items": {
+          "enum": [
+            "chat",
+            "support",
+            "names",
+            "notes",
+            "highlight"
+          ]
+        },
+        "allOf": [
+          {
+            "contains": {
+              "enum": [
+                "chat",
+                "support"
+              ]
+            }
+          },
+          {
+            "contains": {
+              "enum": [
+                "notes",
+                "highlight"
+              ]
+            }
+          }
+        ]
+      }
+    }
+  },
+  "else": {
+    "required": [
+      "program"
+    ]
+  },
+  "allOf": [
+    {
+      "if": {
+        "properties": {
+          "api": {
+            "const": 2
+          }
+        }
+      },
+      "then": {
+        "properties": {
+          "permissions": {
+            "items": {
+              "enum": [
+                "chat",
+                "support",
+                "names",
+                "notes",
+                "highlight",
+                "identity",
+                "roles",
+                "presence",
+                "lifecycle",
+                "timer",
+                "controls",
+                "storage",
+                "widgets",
+                "tasks",
+                "obs",
+                "vts",
+                "vts_hotkey",
+                "speech",
+                "reply",
+                "service",
+                "animation"
+              ]
+            }
+          },
+          "program": {
+            "properties": {
+              "data": false,
+              "panels": false,
+              "services": false,
+              "rules": {
+                "items": {
+                  "properties": {
+                    "on": {
+                      "enum": [
+                        "chat",
+                        "superchat",
+                        "gift",
+                        "guard",
+                        "enter",
+                        "follow",
+                        "start",
+                        "stop",
+                        "connect",
+                        "disconnect",
+                        "timer",
+                        "button"
+                      ]
+                    },
+                    "platform": false,
+                    "service": false,
+                    "form": false,
+                    "when": false,
+                    "write": false
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    }
+  ]
+}

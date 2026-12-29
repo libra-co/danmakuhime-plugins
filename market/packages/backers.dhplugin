@@ -1,0 +1,93 @@
+{
+  "id": "org.danmakuhime.backers",
+  "name": "跨台支持清单",
+  "author": "DanmakuHime",
+  "description": "把已授权频道的付费留言收集为私有待办。不同币种不混算，只记录条数，可按需授予昵称权限。",
+  "api": 3,
+  "version": "1.0.0",
+  "requires": ">=0.5.1, <0.6.0",
+  "permissions": [
+    "support",
+    "names",
+    "storage",
+    "widgets",
+    "tasks",
+    "source_support",
+    "panels"
+  ],
+  "wasm": "",
+  "program": {
+    "panels": [
+      {
+        "accent": "#A96436",
+        "blocks": [
+          {
+            "kind": "value",
+            "label": "主房间",
+            "metric": "paid",
+            "public": true
+          },
+          {
+            "kind": "value",
+            "label": "其他频道",
+            "metric": "remote",
+            "public": true
+          }
+        ],
+        "columns": 2,
+        "id": "desk",
+        "title": "本场支持"
+      }
+    ],
+    "places": {
+      "sidebar": [
+        "desk"
+      ],
+      "summary": [
+        "paid",
+        "remote"
+      ],
+      "tasks": [
+        "desk"
+      ]
+    },
+    "rules": [
+      {
+        "add": "one",
+        "effect": "task",
+        "id": "pay",
+        "metric": "paid",
+        "on": "superchat",
+        "text": "答谢 {name} 的醒目留言"
+      },
+      {
+        "add": "one",
+        "effect": "task",
+        "id": "thank",
+        "metric": "remote",
+        "on": "source_support",
+        "text": "来自 {platform} 的支持 · {name}"
+      }
+    ],
+    "widgets": [
+      {
+        "id": "paid",
+        "kind": "counter",
+        "period": "session",
+        "title": "主房间支持",
+        "unit": "count"
+      },
+      {
+        "id": "remote",
+        "kind": "counter",
+        "period": "session",
+        "title": "其他频道支持",
+        "unit": "count"
+      }
+    ]
+  },
+  "publisher": {
+    "key": "fc1f8c4f74d78c26f886f2f3c19bb3a062042b88059bffe14a427e538a892b23",
+    "signature": "ece53e680f5c94877cf3243c3ab5083662ade40c4a92802dd006a05d8858ab311a8363cb0ec0e6a59aeddfe9e8d277446f9c126d341de9e16e54e8c2dcf97b08"
+  }
+}

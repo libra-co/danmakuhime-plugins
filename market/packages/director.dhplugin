@@ -1,0 +1,47 @@
+{
+  "id": "org.danmakuhime.director",
+  "name": "房管切场景",
+  "author": "DanmakuHime",
+  "description": "仅主播或房管发送完整口令时请求切换到指定 OBS 场景。默认逐次确认。",
+  "api": 2,
+  "version": "1.0.1",
+  "requires": ">=0.5.0",
+  "permissions": [
+    "chat",
+    "roles",
+    "obs"
+  ],
+  "wasm": "",
+  "program": {
+    "fields": [
+      {
+        "default": "切到聊天",
+        "id": "phrase",
+        "kind": "text",
+        "label": "完整口令"
+      },
+      {
+        "default": "聊天",
+        "id": "scene",
+        "kind": "text",
+        "label": "OBS 场景名"
+      }
+    ],
+    "rules": [
+      {
+        "cooldown": 15,
+        "effect": "scene",
+        "equals": "$phrase",
+        "id": "switch",
+        "on": "chat",
+        "role": "moderators",
+        "text": "$scene"
+      }
+    ],
+    "widgets": []
+  },
+  "publisher": {
+    "key": "fc1f8c4f74d78c26f886f2f3c19bb3a062042b88059bffe14a427e538a892b23",
+    "signature": "e2b71c8e31047f29f772e99a0fcf0bd021ffd08750e2c6a7ce1eca471763e9915ea7dd83fa7fe493b95359b9b95537d3bccfbd1b330311d4f0e504d6e340ef01"
+  }
+}

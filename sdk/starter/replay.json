@@ -1,0 +1,55 @@
+{
+  "events": [
+    {
+      "kind": "chat",
+      "content": "晚上好",
+      "viewer": "a",
+      "after": 0
+    },
+    {
+      "kind": "chat",
+      "content": "没声音",
+      "viewer": "a",
+      "event_id": "first",
+      "after": 1
+    },
+    {
+      "kind": "chat",
+      "content": "没声音",
+      "viewer": "a",
+      "event_id": "first",
+      "after": 1
+    },
+    {
+      "kind": "chat",
+      "content": "没声音",
+      "viewer": "a",
+      "after": 8
+    },
+    {
+      "kind": "chat",
+      "content": "画面卡",
+      "viewer": "a",
+      "after": 10
+    },
+    {
+      "kind": "chat",
+      "content": "没声音",
+      "viewer": "b",
+      "after": 32
+    },
+    {
+      "kind": "chat",
+      "content": "画面卡",
+      "viewer": "b",
+      "after": 45,
+      "recovered": true
+    },
+    {
+      "kind": "chat",
+      "content": "没声音",
+      "viewer": "a",
+      "after": 65
+    }
+  ]
+}

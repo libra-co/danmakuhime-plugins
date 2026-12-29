@@ -1,0 +1,66 @@
+{
+  "id": "org.danmakuhime.beacon",
+  "name": "点亮灯塔",
+  "author": "DanmakuHime",
+  "description": "全房间一起发光。用口令积攒能量，达到目标后给主播发一条私有提醒。",
+  "api": 2,
+  "version": "1.0.0",
+  "requires": ">=0.5.0",
+  "permissions": [
+    "chat",
+    "identity",
+    "storage",
+    "widgets",
+    "notes"
+  ],
+  "program": {
+    "fields": [
+      {
+        "id": "phrase",
+        "label": "应援口令",
+        "kind": "text",
+        "default": "发光"
+      },
+      {
+        "id": "finish",
+        "label": "点亮需要的能量",
+        "kind": "number",
+        "default": 3
+      }
+    ],
+    "widgets": [
+      {
+        "id": "light",
+        "title": "一起点亮灯塔",
+        "kind": "progress",
+        "period": "session",
+        "unit": "points",
+        "goal": "$finish"
+      }
+    ],
+    "rules": [
+      {
+        "id": "shine",
+        "on": "chat",
+        "equals": "$phrase",
+        "metric": "light",
+        "add": "one",
+        "member_cooldown": 6,
+        "reached": true,
+        "effect": "note",
+        "text": "灯塔亮了！大家一起集齐了 {value} 点能量。"
+      }
+    ],
+    "places": {
+      "tasks": [
+        "light"
+      ],
+      "sidebar": [
+        "light"
+      ],
+      "summary": [
+        "light"
+      ]
+    }
+  }
+}

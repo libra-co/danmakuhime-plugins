@@ -1,0 +1,71 @@
+{
+  "id": "org.danmakuhime.goal",
+  "name": "礼物目标条",
+  "author": "DanmakuHime",
+  "description": "累计付费礼物，达标时提醒。可预览目标进度，确认后展示给观众。",
+  "api": 2,
+  "version": "1.1.1",
+  "requires": ">=0.5.0",
+  "permissions": [
+    "support",
+    "notes",
+    "controls",
+    "storage",
+    "widgets"
+  ],
+  "wasm": "",
+  "program": {
+    "fields": [
+      {
+        "default": 10000,
+        "id": "target",
+        "kind": "money",
+        "label": "目标金额（元）"
+      }
+    ],
+    "places": {
+      "sidebar": [
+        "fund"
+      ],
+      "summary": [
+        "fund"
+      ],
+      "tasks": [
+        "preview"
+      ]
+    },
+    "rules": [
+      {
+        "add": "cents",
+        "effect": "note",
+        "id": "gift",
+        "metric": "fund",
+        "on": "gift",
+        "reached": true,
+        "text": "礼物目标达成，已收到 {yuan} 元！"
+      },
+      {
+        "add": "read",
+        "effect": "note",
+        "id": "preview",
+        "label": "查看当前进度",
+        "metric": "fund",
+        "on": "button",
+        "text": "本期已累计 {yuan} 元。"
+      }
+    ],
+    "widgets": [
+      {
+        "goal": "$target",
+        "id": "fund",
+        "kind": "progress",
+        "title": "本期礼物目标",
+        "unit": "cents"
+      }
+    ]
+  },
+  "publisher": {
+    "key": "fc1f8c4f74d78c26f886f2f3c19bb3a062042b88059bffe14a427e538a892b23",
+    "signature": "dc72f856f6b42da336f22d4b0f2cbfa80ade634e8b8ba3e7155d555876a8fdccaf6a2dc8ffafac8594b7aafb9c4db192031a77edab3921a64e8f8cd10fa2c902"
+  }
+}

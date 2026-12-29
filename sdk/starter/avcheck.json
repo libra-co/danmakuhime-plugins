@@ -1,0 +1,94 @@
+{
+  "api": 2,
+  "id": "org.example.avcheck",
+  "name": "声音与画面反馈",
+  "author": "SDK 示例作者",
+  "description": "按本场累计观众反馈，并生成私有排查待办。同一人对同一口令一分钟只计一次。",
+  "version": "1.0.0",
+  "requires": ">=0.5.0, <0.6.0",
+  "permissions": [
+    "chat",
+    "identity",
+    "storage",
+    "widgets",
+    "tasks"
+  ],
+  "program": {
+    "fields": [
+      {
+        "id": "audio_text",
+        "label": "声音反馈口令",
+        "kind": "text",
+        "default": "没声音"
+      },
+      {
+        "id": "video_text",
+        "label": "画面反馈口令",
+        "kind": "text",
+        "default": "画面卡"
+      },
+      {
+        "id": "notify",
+        "label": "生成排查待办",
+        "kind": "toggle",
+        "default": true
+      }
+    ],
+    "widgets": [
+      {
+        "id": "audio",
+        "title": "声音反馈",
+        "kind": "counter",
+        "unit": "count",
+        "period": "session"
+      },
+      {
+        "id": "video",
+        "title": "画面反馈",
+        "kind": "counter",
+        "unit": "count",
+        "period": "session"
+      }
+    ],
+    "rules": [
+      {
+        "id": "audio_issue",
+        "on": "chat",
+        "equals": "$audio_text",
+        "member_cooldown": 60,
+        "metric": "audio",
+        "add": "one",
+        "effect": "task",
+        "text": "有人反馈没声音，请检查音量表和监听。本场已收到 {value} 次声音反馈。",
+        "notify": "$notify",
+        "cooldown": 30
+      },
+      {
+        "id": "video_issue",
+        "on": "chat",
+        "equals": "$video_text",
+        "member_cooldown": 60,
+        "metric": "video",
+        "add": "one",
+        "effect": "task",
+        "text": "有人反馈画面卡，请检查帧率与网络。本场已收到 {value} 次画面反馈。",
+        "notify": "$notify",
+        "cooldown": 30
+      }
+    ],
+    "places": {
+      "tasks": [
+        "audio",
+        "video"
+      ],
+      "sidebar": [
+        "audio",
+        "video"
+      ],
+      "summary": [
+        "audio",
+        "video"
+      ]
+    }
+  }
+}

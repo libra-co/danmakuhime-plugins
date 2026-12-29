@@ -1,0 +1,102 @@
+{
+  "id": "org.danmakuhime.copilot",
+  "name": "回复草稿助手",
+  "author": "DanmakuHime",
+  "description": "把需要回答的问题交给主播选择的服务生成回复草稿。必须先确认，不会代发弹幕。",
+  "api": 3,
+  "version": "1.0.0",
+  "requires": ">=0.5.1, <0.6.0",
+  "permissions": [
+    "controls",
+    "tasks",
+    "service",
+    "private_data",
+    "panels",
+    "service_result"
+  ],
+  "wasm": "",
+  "program": {
+    "data": {
+      "quota": 4096,
+      "version": 1
+    },
+    "panels": [
+      {
+        "accent": "#9460A5",
+        "blocks": [
+          {
+            "kind": "input",
+            "label": "输入要回答的问题",
+            "rule": "ask",
+            "span": 2
+          },
+          {
+            "key": "response",
+            "kind": "data",
+            "label": "最近的草稿",
+            "span": 2
+          },
+          {
+            "kind": "button",
+            "label": "清空草稿",
+            "rule": "clear"
+          }
+        ],
+        "columns": 2,
+        "id": "desk",
+        "title": "准备回复"
+      }
+    ],
+    "places": {
+      "sidebar": [
+        "desk"
+      ],
+      "summary": [],
+      "tasks": [
+        "desk"
+      ]
+    },
+    "rules": [
+      {
+        "effect": "service",
+        "form": true,
+        "id": "ask",
+        "label": "生成草稿",
+        "on": "button",
+        "service": "draft",
+        "text": "{input}"
+      },
+      {
+        "effect": "task",
+        "id": "read",
+        "on": "service_result",
+        "service": "draft",
+        "text": "核对草稿 · {text}",
+        "write": {
+          "key": "response",
+          "op": "capture"
+        }
+      },
+      {
+        "id": "clear",
+        "label": "清空草稿",
+        "on": "button",
+        "write": {
+          "key": "response",
+          "op": "remove"
+        }
+      }
+    ],
+    "services": [
+      {
+        "id": "draft",
+        "kind": "assistant",
+        "label": "起草一条简短回复"
+      }
+    ]
+  },
+  "publisher": {
+    "key": "fc1f8c4f74d78c26f886f2f3c19bb3a062042b88059bffe14a427e538a892b23",
+    "signature": "f124af143dfb1497958a4aac21de6a77456c8f8157075cf8472f64b3c8e40733fc94230acf18265758c752c2aef95541b239092420d103d8b5ce5c1efb0bde02"
+  }
+}

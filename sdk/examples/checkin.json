@@ -1,0 +1,60 @@
+{
+  "id": "org.danmakuhime.checkin",
+  "name": "每日签到",
+  "author": "DanmakuHime",
+  "description": "观众发送口令签到。每天每人一次，积分跨场累积，可在观众卡片查询。",
+  "api": 2,
+  "version": "1.0.0",
+  "requires": ">=0.5.0",
+  "permissions": [
+    "chat",
+    "names",
+    "identity",
+    "storage",
+    "widgets",
+    "notes"
+  ],
+  "program": {
+    "fields": [
+      {
+        "id": "keyword",
+        "label": "签到口令",
+        "kind": "text",
+        "default": "签到"
+      },
+      {
+        "id": "points",
+        "label": "每次加分",
+        "kind": "number",
+        "default": 1
+      },
+      {
+        "id": "remind",
+        "label": "显示签到提醒",
+        "kind": "toggle",
+        "default": true
+      }
+    ],
+    "widgets": [
+      {
+        "id": "score",
+        "title": "签到积分榜",
+        "kind": "ranking",
+        "unit": "points"
+      }
+    ],
+    "rules": [
+      {
+        "id": "join",
+        "on": "chat",
+        "equals": "$keyword",
+        "metric": "score",
+        "add": "$points",
+        "once": "day",
+        "effect": "note",
+        "notify": "$remind",
+        "text": "{name} 签到成功，当前积分 {value}。"
+      }
+    ]
+  }
+}

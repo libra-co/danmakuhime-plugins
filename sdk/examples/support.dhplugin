@@ -1,0 +1,15 @@
+{
+  "api": 1,
+  "author": "DanmakuHime",
+  "description": "收到 30 元及以上的付费互动时，提醒主播并提供一条待审核的感谢语。",
+  "id": "org.danmakuhime.support",
+  "name": "大额支持提醒",
+  "permissions": [
+    "support",
+    "notes",
+    "highlight"
+  ],
+  "requires": ">=0.5.0",
+  "version": "1.0.0",
+  "wasm": "AGFzbQEAAAABDAJgAAF/YAN/f38BfgMDAgABBQQBAQEBBx0DBm1lbW9yeQIABWlucHV0AAAIb25fZXZlbnQAAQoZAgUAQYAgCxEAIAJBuBdOBH5C5gAFQgALCwtsAQBBAAtmeyJub3RlIjoi5pyJ5LiA5Lu96LaF6L+H5oiW6L6+5YiwIDMwIOWFg+eahOaUr+aMge+8jOiusOW+l+etlOiwoiIsImhpZ2hsaWdodCI6IuiwouiwouS9oOeahOaUr+aMge+8gSJ9AB8EbmFtZQIYAQEDAARraW5kAQZsZW5ndGgCBWNlbnRz"
+}

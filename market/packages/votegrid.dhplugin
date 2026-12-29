@@ -1,0 +1,193 @@
+{
+  "id": "org.danmakuhime.votegrid",
+  "name": "双选互动板",
+  "author": "DanmakuHime",
+  "description": "主播选择两条口令，观众用弹幕应援。可暂停和继续，展示时只输出进度和标题。",
+  "api": 3,
+  "version": "1.0.0",
+  "requires": ">=0.5.1, <0.6.0",
+  "permissions": [
+    "chat",
+    "identity",
+    "controls",
+    "storage",
+    "widgets",
+    "source_chat",
+    "private_data",
+    "panels"
+  ],
+  "wasm": "",
+  "program": {
+    "data": {
+      "quota": 4096,
+      "version": 1
+    },
+    "fields": [
+      {
+        "default": "吃火锅",
+        "id": "a",
+        "kind": "text",
+        "label": "第一项口令"
+      },
+      {
+        "default": "吃烤肉",
+        "id": "b",
+        "kind": "text",
+        "label": "第二项口令"
+      },
+      {
+        "default": 8,
+        "id": "goal",
+        "kind": "number",
+        "label": "目标次数"
+      }
+    ],
+    "panels": [
+      {
+        "accent": "#DC755A",
+        "blocks": [
+          {
+            "kind": "text",
+            "label": "发送口令来应援",
+            "public": true,
+            "span": 2
+          },
+          {
+            "kind": "bar",
+            "label": "第一项",
+            "metric": "first",
+            "public": true
+          },
+          {
+            "kind": "bar",
+            "label": "第二项",
+            "metric": "second",
+            "public": true
+          },
+          {
+            "kind": "button",
+            "label": "暂停计数",
+            "rule": "freeze"
+          },
+          {
+            "kind": "button",
+            "label": "继续计数",
+            "rule": "unfreeze"
+          },
+          {
+            "key": "hold",
+            "kind": "data",
+            "label": "本机暂停提示",
+            "span": 2
+          }
+        ],
+        "columns": 2,
+        "id": "desk",
+        "title": "今晚选哪个"
+      }
+    ],
+    "places": {
+      "sidebar": [
+        "desk"
+      ],
+      "summary": [
+        "first",
+        "second"
+      ],
+      "tasks": [
+        "desk"
+      ]
+    },
+    "rules": [
+      {
+        "add": "one",
+        "equals": "$a",
+        "id": "join_0_0",
+        "member_cooldown": 30,
+        "metric": "first",
+        "on": "chat",
+        "when": {
+          "equals": null,
+          "key": "hold"
+        }
+      },
+      {
+        "add": "one",
+        "equals": "$b",
+        "id": "join_0_1",
+        "member_cooldown": 30,
+        "metric": "second",
+        "on": "chat",
+        "when": {
+          "equals": null,
+          "key": "hold"
+        }
+      },
+      {
+        "add": "one",
+        "equals": "$a",
+        "id": "join_1_0",
+        "member_cooldown": 30,
+        "metric": "first",
+        "on": "source_chat",
+        "when": {
+          "equals": null,
+          "key": "hold"
+        }
+      },
+      {
+        "add": "one",
+        "equals": "$b",
+        "id": "join_1_1",
+        "member_cooldown": 30,
+        "metric": "second",
+        "on": "source_chat",
+        "when": {
+          "equals": null,
+          "key": "hold"
+        }
+      },
+      {
+        "id": "freeze",
+        "label": "暂停计数",
+        "on": "button",
+        "write": {
+          "key": "hold",
+          "op": "set",
+          "value": "已暂停"
+        }
+      },
+      {
+        "id": "unfreeze",
+        "label": "继续计数",
+        "on": "button",
+        "write": {
+          "key": "hold",
+          "op": "remove"
+        }
+      }
+    ],
+    "widgets": [
+      {
+        "goal": "$goal",
+        "id": "first",
+        "kind": "progress",
+        "period": "session",
+        "title": "第一项",
+        "unit": "count"
+      },
+      {
+        "goal": "$goal",
+        "id": "second",
+        "kind": "progress",
+        "period": "session",
+        "title": "第二项",
+        "unit": "count"
+      }
+    ]
+  },
+  "publisher": {
+    "key": "fc1f8c4f74d78c26f886f2f3c19bb3a062042b88059bffe14a427e538a892b23",
+    "signature": "3c0e618c8dc8ec0ee01ad335285b82947fe73b5baf91c857606a75d7f9a4d4b7f7dca9da4a252f5a2a6b7858daf17884331aefa3f9c37aa13ab51b6eeaf71f02"
+  }
+}

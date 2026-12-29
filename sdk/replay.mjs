@@ -1,0 +1,334 @@
+// Pure, deterministic author preview. It makes no requests and never executes
+// arbitrary guest code. A service_result must be supplied by the fixture.
+import { canonical, inputs, normalize } from "./contract.mjs";
+const check = (ok, message) => {
+  if (!ok) throw new Error(message);
+};
+const short = (s, n) => [...s].slice(0, n).join("");
+const bytes = (o) => new TextEncoder().encode(JSON.stringify(o)).byteLength;
+const equal = (a, b) =>
+  JSON.stringify(canonical(a)) === JSON.stringify(canonical(b));
+const clean = (v, limit) => short(String(v).replace(/\p{Cc}/gu, ""), limit);
+function text(v) {
+  return v == null
+    ? ""
+    : clean(typeof v === "object" ? JSON.stringify(v) : v, 256);
+}
+function settings(program, provided) {
+  const fields = program.fields || [],
+    out = Object.create(null);
+  check(
+    provided &&
+      typeof provided === "object" &&
+      !Array.isArray(provided) &&
+      bytes(provided) <= 8192,
+    "请检查演练设置",
+  );
+  for (const key of Object.keys(provided))
+    check(
+      fields.some((f) => f.id === key),
+      "未知设置 " + key,
+    );
+  for (const f of fields) {
+    const v = Object.hasOwn(provided, f.id) ? provided[f.id] : f.default;
+    check(
+      f.kind === "toggle"
+        ? typeof v === "boolean"
+        : f.kind === "text"
+          ? typeof v === "string" &&
+            v.trim() &&
+            [...v].length <= 80 &&
+            !/\p{Cc}/u.test(v)
+          : Number.isInteger(v) && v > 0 && v <= 100000000,
+      "无效设置 " + f.id,
+    );
+    out[f.id] = v;
+  }
+  return out;
+}
+function mutate(schema, data, change, event) {
+  const k = change.key;
+  if (change.op === "remove") delete data[k];
+  else if (change.op === "capture") data[k] = event.input ?? event.content;
+  else if (change.op === "increment") {
+    const n = Object.hasOwn(data, k) ? data[k] : 0;
+    check(
+      Number.isSafeInteger(n) && Number.isSafeInteger(n + change.value),
+      "私有值不是安全整数",
+    );
+    data[k] = n + change.value;
+  } else data[k] = change.value;
+  check(
+    Object.keys(data).length <= 256 && bytes(data) <= schema.quota,
+    "演练数据超过配置配额",
+  );
+}
+function format(rule, event, total, options, data) {
+  if (["vts_hotkey", "scene", "vts"].includes(rule.effect))
+    return options[rule.text.slice(1)].trim();
+  const tokens = Object.assign(Object.create(null), options, {
+    text: event.content,
+    name: event.name ?? "观众",
+    value: total,
+    count: event.count,
+    yuan: (total / 100).toFixed(2),
+  });
+  if (event.input != null) tokens.input = event.input;
+  if (event.platform) tokens.platform = event.platform;
+  return clean(
+    rule.text.replace(/\{([^}]*)\}/g, (_, k) =>
+      k.startsWith("data.") ? text(data[k.slice(5)]) : text(tokens[k]),
+    ),
+    160,
+  );
+}
+function panelBlocks(panel, cards, data, broadcast) {
+  const blocks = panel.blocks
+    .filter((b) => !broadcast || b.public)
+    .map((b) => {
+      const out = { kind: b.kind, span: b.span ?? 1, label: b.label };
+      if (!broadcast) {
+        out.public = !!b.public;
+        if (b.rule) out.rule = b.rule;
+        if (b.kind === "data") out.text = text(data[b.key]);
+      }
+      if (b.metric) {
+        const card = cards.find((c) => c.id === b.metric);
+        Object.assign(out, {
+          unit: card.unit,
+          value: card.value,
+          goal: card.goal,
+        });
+        if (b.kind === "ranking") out.top = card.top;
+      }
+      return out;
+    });
+  return blocks.length
+    ? { columns: panel.columns, accent: panel.accent, blocks }
+    : null;
+}
+export function simulate(manifest, scenario) {
+  check(
+    !manifest.wasm && manifest.api !== 1,
+    "此工具只演练声明式规则。含模块的包请使用 Mac 工具箱的 dhplugin --simulate。",
+  );
+  const { program: p, permissions } = normalize(manifest);
+  const options = settings(p, scenario.settings ?? {});
+  const ref = (key) =>
+    typeof key === "string" && key.startsWith("$")
+      ? options[key.slice(1)]
+      : key;
+  const seen = new Set(),
+    once = new Set(),
+    last = new Map(),
+    data = Object.create(null),
+    effects = [];
+  const widgets = new Map(
+    (p.widgets || []).map((w) => [
+      w.id,
+      {
+        w,
+        sums: new Map(),
+        delta: 0,
+        started: new Map(),
+        intervals: [],
+        commands: new Set(),
+      },
+    ]),
+  );
+  for (const r of p.rules)
+    if (["begin", "finish"].includes(r.add)) {
+      const ids = widgets.get(r.metric).commands,
+        cmd = String(ref(r.equals)).trim();
+      check(!ids.has(cmd), "开始与结束口令必须不同");
+      ids.add(cmd);
+    }
+  const rows = scenario.events;
+  check(
+    Array.isArray(rows) && rows.length && rows.length <= 50,
+    "演练需要 1 至 50 条事件",
+  );
+  let clock = 0;
+  for (const [index, v] of rows.entries()) {
+    check(v && inputs.has(v.kind), "演练事件类型无效");
+    const external = ["source_chat", "source_support"].includes(v.kind);
+    const platform = external ? v.platform : undefined;
+    if (external)
+      check(
+        ["twitch", "bilibili", "youtube"].includes(platform),
+        "额外来源需要 platform",
+      );
+    if (v.kind === "service_result")
+      check(typeof v.service === "string", "服务回执需要 service");
+    const source = external
+      ? JSON.stringify([platform, v.source ?? "example"])
+      : "";
+    const eid = JSON.stringify([source, v.event_id ?? String(index)]);
+    if (seen.has(eid)) continue;
+    seen.add(eid);
+    const time = Math.min(86400, Math.max(0, Math.trunc(v.after ?? 0)));
+    clock = Math.max(clock, time);
+    if (!permissions.includes(inputs.get(v.kind))) continue;
+    const viewer = JSON.stringify([source, String(v.viewer ?? "demo")]);
+    const user = [
+      "chat",
+      "gift",
+      "superchat",
+      "guard",
+      "enter",
+      "follow",
+      "source_chat",
+      "source_support",
+    ].includes(v.kind);
+    const e = {
+      kind: v.kind,
+      platform,
+      content: short(String(v.content ?? ""), 512),
+      input:
+        v.kind === "button" && typeof v.input === "string"
+          ? short(v.input, 256)
+          : undefined,
+      count: Math.max(0, Math.min(100000, Math.trunc(v.count ?? 1))),
+      cents: Math.max(0, Math.min(1000000000, Math.trunc(v.cents ?? 0))),
+      name: user && permissions.includes("names") ? "演练观众" : undefined,
+    };
+    for (const r of p.rules) {
+      if (
+        r.on !== e.kind ||
+        (r.platform && r.platform !== platform) ||
+        (r.on === "service_result" && r.service !== v.service) ||
+        (r.form && e.input == null) ||
+        (r.on === "button" && r.id !== e.content) ||
+        (r.enabled && !ref(r.enabled)) ||
+        (r.minimum && e.cents < ref(r.minimum)) ||
+        (r.equals && e.content.trim() !== String(ref(r.equals)).trim()) ||
+        (r.role &&
+          !(
+            v.role === "owner" ||
+            (r.role === "moderators" && v.role === "moderator")
+          )) ||
+        (r.when && !equal(data[r.when.key] ?? null, r.when.equals))
+      )
+        continue;
+      const who = JSON.stringify([r.id, viewer]);
+      if (r.member_cooldown) {
+        if (last.has(who) && time < last.get(who) + r.member_cooldown) continue;
+        last.set(who, time);
+      }
+      let total = 0;
+      if (r.metric) {
+        const m = widgets.get(r.metric),
+          { w, sums } = m;
+        const day = w.period === "day" ? Math.floor(time / 86400) : 0;
+        const key = JSON.stringify([day, w.kind === "ranking" ? viewer : ""]);
+        total = sums.get(key) ?? 0;
+        if (["begin", "finish"].includes(r.add) && v.recovered) continue;
+        if (r.add === "begin" && !m.started.has(viewer))
+          m.started.set(viewer, time);
+        if (!["read", "begin"].includes(r.add)) {
+          let n =
+            r.add === "one"
+              ? 1
+              : r.add === "count"
+                ? e.count
+                : r.add === "cents"
+                  ? e.cents
+                  : ref(r.add);
+          if (r.add === "finish") {
+            const start = m.started.get(viewer);
+            if (start === undefined || start >= time) continue;
+            m.started.delete(viewer);
+            n = time - start;
+            m.intervals.push({ start, end: time });
+          }
+          if (n <= 0) continue;
+          if (r.once) {
+            const dedup = JSON.stringify([
+              who,
+              r.once === "day" ? Math.floor(time / 86400) : 0,
+            ]);
+            if (once.has(dedup)) continue;
+            once.add(dedup);
+          }
+          m.delta += n;
+          if (w.period === "day" && r.add === "finish" && time === 86400) {
+            const yesterday = JSON.stringify([0, viewer]);
+            sums.set(yesterday, (sums.get(yesterday) ?? 0) + n);
+          } else {
+            total += n;
+            sums.set(key, total);
+          }
+          if (r.reached && !(total - n < ref(w.goal) && total >= ref(w.goal)))
+            continue;
+        }
+      }
+      if (v.recovered) continue;
+      if (r.write) mutate(p.data, data, r.write, e);
+      if (r.effect && (!r.notify || ref(r.notify)))
+        effects.push({
+          effect: r.effect,
+          rule: r.id,
+          text: format(r, e, total, options, data),
+        });
+    }
+  }
+  const cards = Array.from(
+    widgets.values(),
+    ({ w, sums, delta, intervals }, index) => {
+      const day = w.period === "day" ? Math.floor(clock / 86400) : 0;
+      const totals = [...sums.entries()]
+        .filter(([k]) => JSON.parse(k)[0] === day)
+        .map(([, v]) => v)
+        .sort((a, b) => b - a);
+      return {
+        id: w.id,
+        title: w.title,
+        kind: w.kind,
+        unit: w.unit,
+        period: w.period || "",
+        draw: !!w.draw,
+        drawn: 0,
+        winners: [],
+        goal: ref(w.goal) ?? 0,
+        value: w.kind === "ranking" ? totals.length : (totals[0] ?? 0),
+        delta,
+        top:
+          w.kind === "ranking"
+            ? totals.slice(0, 5).map((value, i) => ({
+                value,
+                name: permissions.includes("names")
+                  ? "演练观众"
+                  : "演练观众 " + (i + 1),
+              }))
+            : [],
+        intervals: intervals
+          .reverse()
+          .sort((a, b) => b.end - a.end)
+          .slice(0, 10)
+          .map(({ start, end }, i) => ({
+            start: 1727971200 + start,
+            end: 1727971200 + end,
+            key: "demo-" + index + "-" + i,
+            name: permissions.includes("names")
+              ? "演练观众"
+              : "演练观众 " + (i + 1),
+          })),
+      };
+    },
+  );
+  for (const panel of p.panels ?? [])
+    cards.push({
+      id: panel.id,
+      title: panel.title,
+      kind: "panel",
+      value: 0,
+      intervals: null,
+      delta: 0,
+      unit: "count",
+      top: [],
+      goal: 0,
+      panel: panelBlocks(panel, cards, data, false),
+      overlay: panelBlocks(panel, cards, data, true),
+    });
+  return { cards, effects, ...(p.data ? { data } : {}) };
+}

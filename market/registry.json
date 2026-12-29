@@ -1,0 +1,162 @@
+{
+  "revision": 2,
+  "updated": "2026-12-29",
+  "publishers": [
+    {
+      "github": "libra-co",
+      "name": "DanmakuHime",
+      "key": "fc1f8c4f74d78c26f886f2f3c19bb3a062042b88059bffe14a427e538a892b23",
+      "proof": "046eea87561a6fbac99a0dbd81f83199ede535f3f57f51f85ca8f44c24d0e574f32c06852bcc9f4f2f80d161f73fa689ce39fcf3461356a6eb48f4acbc01630a"
+    }
+  ],
+  "items": [
+    {
+      "file": "packages/signals.dhplugin",
+      "category": "跨台工具",
+      "tags": [
+        "跨平台",
+        "反馈",
+        "声音",
+        "面板"
+      ]
+    },
+    {
+      "file": "packages/votegrid.dhplugin",
+      "category": "互动游戏",
+      "tags": [
+        "应援",
+        "投票",
+        "面板"
+      ]
+    },
+    {
+      "file": "packages/interpreter.dhplugin",
+      "category": "跨台工具",
+      "tags": [
+        "翻译",
+        "网关",
+        "语言"
+      ]
+    },
+    {
+      "file": "packages/copilot.dhplugin",
+      "category": "直播助手",
+      "tags": [
+        "AI",
+        "草稿",
+        "回复"
+      ]
+    },
+    {
+      "file": "packages/backers.dhplugin",
+      "category": "跨台工具",
+      "tags": [
+        "付费",
+        "答谢",
+        "醒目留言"
+      ]
+    },
+    {
+      "file": "packages/checkin.dhplugin",
+      "category": "互动游戏",
+      "tags": [
+        "签到",
+        "排行",
+        "打卡"
+      ]
+    },
+    {
+      "file": "packages/goal.dhplugin",
+      "category": "直播助手",
+      "tags": [
+        "礼物",
+        "目标",
+        "进度"
+      ]
+    },
+    {
+      "file": "packages/questions.dhplugin",
+      "category": "直播助手",
+      "tags": [
+        "提问",
+        "待办"
+      ]
+    },
+    {
+      "file": "packages/focus.dhplugin",
+      "category": "互动游戏",
+      "tags": [
+        "计时",
+        "学习"
+      ]
+    },
+    {
+      "file": "packages/draw.dhplugin",
+      "category": "互动游戏",
+      "tags": [
+        "抽选",
+        "报名"
+      ]
+    },
+    {
+      "file": "packages/beacon.dhplugin",
+      "category": "互动游戏",
+      "tags": [
+        "灯塔",
+        "能量"
+      ]
+    },
+    {
+      "file": "packages/rally.dhplugin",
+      "category": "互动游戏",
+      "tags": [
+        "对战",
+        "比分"
+      ]
+    },
+    {
+      "file": "packages/director.dhplugin",
+      "category": "设备联动",
+      "tags": [
+        "房管",
+        "OBS",
+        "切换"
+      ]
+    },
+    {
+      "file": "packages/party.dhplugin",
+      "category": "画面动效",
+      "tags": [
+        "礼物",
+        "欢迎",
+        "爱心"
+      ]
+    },
+    {
+      "file": "packages/avatar.dhplugin",
+      "category": "设备联动",
+      "tags": [
+        "模型",
+        "VTS",
+        "热键"
+      ]
+    },
+    {
+      "file": "packages/aurora.dhplugin",
+      "category": "画面动效",
+      "tags": [
+        "流星",
+        "极光"
+      ]
+    },
+    {
+      "file": "packages/support.dhplugin",
+      "category": "直播助手",
+      "tags": [
+        "礼物",
+        "提醒"
+      ]
+    }
+  ],
+  "revocations": []
+}

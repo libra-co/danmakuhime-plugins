@@ -1,0 +1,51 @@
+{
+  "id": "org.danmakuhime.draw",
+  "name": "弹幕抽选",
+  "author": "DanmakuHime",
+  "description": "本场发送口令即可参加，每人一次。由主播手动随机抽选，已选观众不再重复。",
+  "api": 2,
+  "version": "1.0.1",
+  "requires": ">=0.5.0",
+  "permissions": [
+    "chat",
+    "names",
+    "identity",
+    "storage",
+    "widgets"
+  ],
+  "wasm": "",
+  "program": {
+    "fields": [
+      {
+        "default": "我参加",
+        "id": "keyword",
+        "kind": "text",
+        "label": "报名口令"
+      }
+    ],
+    "rules": [
+      {
+        "add": "one",
+        "equals": "$keyword",
+        "id": "join",
+        "metric": "raffle",
+        "on": "chat",
+        "once": "session"
+      }
+    ],
+    "widgets": [
+      {
+        "draw": true,
+        "id": "raffle",
+        "kind": "ranking",
+        "period": "session",
+        "title": "本场报名",
+        "unit": "count"
+      }
+    ]
+  },
+  "publisher": {
+    "key": "fc1f8c4f74d78c26f886f2f3c19bb3a062042b88059bffe14a427e538a892b23",
+    "signature": "8fa1fd9404740adc090f44e1c66cfa673e5a4c0553b2effebada2405db5987a9de7b91ca9c61f62259d1e8a20b3986a5f5f7b94dce6104cd39e203adb0f55f0c"
+  }
+}

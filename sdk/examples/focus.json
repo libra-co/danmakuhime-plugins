@@ -1,0 +1,92 @@
+{
+  "id": "org.danmakuhime.focus",
+  "name": "一起专注",
+  "author": "DanmakuHime",
+  "description": "用开始、暂停、继续和结束口令分段计时。每天按北京时间累计，主播可撤销误记的一段。",
+  "api": 2,
+  "version": "1.1.0",
+  "requires": ">=0.5.0",
+  "permissions": [
+    "chat",
+    "names",
+    "identity",
+    "storage",
+    "widgets",
+    "notes"
+  ],
+  "program": {
+    "fields": [
+      {
+        "id": "start",
+        "label": "开始口令",
+        "kind": "text",
+        "default": "开始专注"
+      },
+      {
+        "id": "end",
+        "label": "结束口令",
+        "kind": "text",
+        "default": "结束专注"
+      },
+      {
+        "id": "pause",
+        "label": "暂停口令",
+        "kind": "text",
+        "default": "暂停专注"
+      },
+      {
+        "id": "resume",
+        "label": "继续口令",
+        "kind": "text",
+        "default": "继续专注"
+      }
+    ],
+    "widgets": [
+      {
+        "id": "study",
+        "title": "今日专注时长",
+        "kind": "ranking",
+        "unit": "seconds",
+        "period": "day"
+      }
+    ],
+    "rules": [
+      {
+        "id": "start_study",
+        "on": "chat",
+        "equals": "$start",
+        "metric": "study",
+        "add": "begin",
+        "effect": "note",
+        "text": "{name} 开始专注。"
+      },
+      {
+        "id": "finish_study",
+        "on": "chat",
+        "equals": "$end",
+        "metric": "study",
+        "add": "finish",
+        "effect": "note",
+        "text": "{name} 本日已专注 {value} 秒。"
+      },
+      {
+        "id": "pause_study",
+        "on": "chat",
+        "equals": "$pause",
+        "metric": "study",
+        "add": "finish",
+        "effect": "note",
+        "text": "{name} 暂停专注，本日已专注 {value} 秒。"
+      },
+      {
+        "id": "resume_study",
+        "on": "chat",
+        "equals": "$resume",
+        "metric": "study",
+        "add": "begin",
+        "effect": "note",
+        "text": "{name} 继续专注。"
+      }
+    ]
+  }
+}

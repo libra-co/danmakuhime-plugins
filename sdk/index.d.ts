@@ -1,0 +1,219 @@
+/** Structural types for SDK v2 and v3 declarations and optional selector guests. */
+export type Capability =
+  | "chat"
+  | "support"
+  | "names"
+  | "notes"
+  | "highlight"
+  | "identity"
+  | "roles"
+  | "presence"
+  | "lifecycle"
+  | "timer"
+  | "controls"
+  | "storage"
+  | "widgets"
+  | "tasks"
+  | "obs"
+  | "vts"
+  | "vts_hotkey"
+  | "speech"
+  | "reply"
+  | "service"
+  | "animation"
+  | "source_chat"
+  | "source_support"
+  | "private_data"
+  | "panels"
+  | "service_result";
+export type EventKind =
+  | "chat"
+  | "gift"
+  | "superchat"
+  | "guard"
+  | "enter"
+  | "follow"
+  | "start"
+  | "stop"
+  | "connect"
+  | "disconnect"
+  | "timer"
+  | "button"
+  | "source_chat"
+  | "source_support"
+  | "service_result";
+export type Effect =
+  | "note"
+  | "task"
+  | "highlight"
+  | "scene"
+  | "vts"
+  | "vts_hotkey"
+  | "speech"
+  | "reply"
+  | "service"
+  | "hearts"
+  | "confetti"
+  | "sparkle"
+  | "comet"
+  | "aurora";
+export type SettingRef = `$${string}`;
+export type Field = { id: string; label: string } & (
+  | { kind: "text"; default: string }
+  | { kind: "number" | "money"; default: number }
+  | { kind: "toggle"; default: boolean }
+);
+export type Widget = {
+  id: string;
+  title: string;
+  unit: "points" | "count" | "cents" | "seconds";
+  period?: "day" | "session";
+  draw?: boolean;
+} & ({ kind: "ranking" | "counter" } | { kind: "progress"; goal: SettingRef });
+export type Platform = "bilibili" | "twitch" | "youtube";
+export type Json =
+  null | boolean | string | number | Json[] | { [key: string]: Json };
+export type DataWrite = { key: string } & (
+  | { op: "set"; value: Exclude<Json, null> }
+  | { op: "capture" | "remove" }
+  | { op: "increment"; value: number }
+);
+export interface DataSchema {
+  version: number;
+  /** Max UTF-8 bytes per installation, account and room, 128 to 32768. */
+  quota: number;
+  migrations?: {
+    from: number;
+    rename?: Record<string, string>;
+    remove?: string[];
+  }[];
+}
+export type Service = { id: string; label: string } & (
+  { kind: "translate"; language: SettingRef } | { kind: "assistant" | "custom" }
+);
+export type PanelBlock = { label: string; span?: number } & (
+  | { kind: "text" | "badge"; public?: boolean }
+  | { kind: "value" | "bar" | "ranking"; metric: string; public?: boolean }
+  | { kind: "button" | "input"; rule: string; public?: false }
+  | { kind: "data"; key: string; public?: false }
+);
+export interface Panel {
+  id: string;
+  title: string;
+  accent: string;
+  columns: 1 | 2 | 3 | 4;
+  blocks: PanelBlock[];
+}
+export interface Rule {
+  id: string;
+  on: EventKind;
+  /** v3 only */
+  platform?: Platform;
+  service?: string;
+  form?: boolean;
+  write?: DataWrite;
+  when?: { key: string; equals: Json };
+  equals?: string;
+  role?: "moderators" | "owner";
+  metric?: string;
+  member_cooldown?: number;
+  minimum?: SettingRef;
+  add?: "begin" | "finish" | "one" | "count" | "cents" | "read" | SettingRef;
+  once?: "day" | "session";
+  effect?: Effect;
+  text?: string;
+  cooldown?: number;
+  reached?: boolean;
+  every?: number;
+  label?: string;
+  enabled?: SettingRef;
+  notify?: SettingRef;
+}
+export interface Manifest {
+  api: 2 | 3;
+  id: string;
+  version: string;
+  requires: string;
+  author: string;
+  name: string;
+  description: string;
+  permissions: Capability[];
+  program: {
+    fields?: Field[];
+    /** v3 only */
+    data?: DataSchema;
+    panels?: Panel[];
+    services?: Service[];
+    widgets?: Widget[];
+    /** Standard host controls only. Up to three IDs per surface. */
+    places?: {
+      /** Widget, panel or manual button rule IDs. */
+      tasks?: string[];
+      /** Widget and panel IDs for a live side panel. */
+      sidebar?: string[];
+      /** Widget IDs for post-show deltas. */
+      summary?: string[];
+    };
+    rules: Rule[];
+  };
+}
+export interface Frame {
+  event_id: string;
+  room: string;
+  session: string;
+  time: number;
+  kind: EventKind;
+  content: string;
+  cents: number;
+  count: number;
+  recovered: boolean;
+  platform?: Platform;
+  /** Opaque identifier scoped to the current plugin. */
+  source?: string;
+  service?: string;
+  input?: string;
+  viewer?: string;
+  name?: string;
+  role?: "owner" | "moderator" | "viewer";
+  level?: number;
+  medal_level?: number;
+}
+export interface SelectorInput {
+  event: Frame;
+  data?: Record<string, Json>;
+  settings: Record<string, string | boolean | number>;
+}
+/** v2 guests may select rule IDs, never arbitrary commands or destinations. */
+export type SelectorOutput =
+  | string[]
+  | {
+      /** v3. Mutations are proposals, validated and committed by the host. */
+      rules: string[];
+      data?: { put?: Record<string, Json>; remove?: string[] };
+    };
+/** Synthetic replay data. Room, session, clock and name come from the host. */
+export type ReplayEvent = Pick<Frame, "kind"> &
+  Partial<
+    Pick<
+      Frame,
+      | "event_id"
+      | "content"
+      | "count"
+      | "cents"
+      | "recovered"
+      | "viewer"
+      | "role"
+      | "platform"
+      | "source"
+      | "input"
+      | "service"
+    >
+  > & {
+    /** Seconds since the rehearsal began, max 86400. */
+    after?: number;
+  };
+export interface Scenario {
+  settings?: SelectorInput["settings"];
+  /** Provide 1 to 50 events in chronological order. */
+  events: ReplayEvent[];
+}
