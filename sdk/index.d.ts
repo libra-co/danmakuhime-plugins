@@ -204,9 +204,15 @@ export type LabEvent = { after?: number } & (
       session: string;
       seed?: { version: number; values: Record<string, Json> };
     }
-  | { kind: "access"; grants?: Capability[]; sources?: string[] }
+  | ({ kind: "access" } & (
+      | { grants: Capability[]; sources?: string[] }
+      | { grants?: Capability[]; sources: string[] }
+    ))
   | { kind: "restart" }
-  | { kind: "list"; panel: string; block: number; op: ListAction; row?: number }
+  | ({ kind: "list"; panel: string; block: number } & (
+      | { op: "undo"; row?: number }
+      | { op: Exclude<ListAction, "undo">; row: number }
+    ))
 );
 /** Optional postconditions in synthetic v2 / v3 fixtures. They never reach a guest. */
 export type ReplayCheck = {
