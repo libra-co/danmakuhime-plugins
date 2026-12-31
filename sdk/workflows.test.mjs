@@ -48,6 +48,29 @@ test("the CLI separates invalid host syntax from a real but incompatible release
   assert.equal(run("check", example, "--host", "0.5.3").status, 0);
   assert.match(run("check", example, "--host", "0.5.2").stderr, /不满足/);
 });
+test("a local host check never implies that a public release can install the package", async () => {
+  const p = manifest("ideas");
+  const snapshot = { version: "0.4.1", checked: "2026-12-30" };
+  const report = await diagnose(p, { host: "0.5.4", publicClient: snapshot });
+  assert(report.ok);
+  assert.deepEqual(report.publicClient, { ...snapshot, compatible: false });
+  const other = await diagnose(p, {
+    host: "0.4.1",
+    publicClient: { ...snapshot, version: "0.5.4" },
+  });
+  assert.equal(other.code, "HOST");
+  assert.equal(other.publicClient.compatible, true);
+  for (const publicClient of [null, { ...snapshot, version: "bad" }]) {
+    const info = await diagnose(p, { host: "0.5.4", publicClient });
+    assert(info.ok);
+    assert.equal(info.publicClient, undefined);
+  }
+  const path = fileURLToPath(new URL("starter/ideas.json", import.meta.url));
+  const local = load("capabilities.json").publicClient;
+  const cli = JSON.parse(run("doctor", path).stdout);
+  assert.equal(cli.publicClient.version, local.version);
+  assert.equal(cli.publicClient.checked, local.checked);
+});
 test("a release report checks the exact version, permissions, demos and signatures without executing a guest", async (t) => {
   const path = fileURLToPath(new URL("starter/ideas.json", import.meta.url)),
     p = manifest("ideas");

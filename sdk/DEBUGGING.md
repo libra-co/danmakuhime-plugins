@@ -11,9 +11,30 @@ node sdk/pack.mjs doctor next.dhplugin --host 0.5.3 --previous previous.dhplugin
 
 命令输出 JSON，失败返回非零。`OK` 表示静态检查通过。`FILE` 表示输入不可读，`MANIFEST` 表示声明不合法，`SIGNATURE` 表示署名核验失败，`HOST` 表示客户端版本不匹配，`UPGRADE` 表示发布者、编号、版本顺序或数据格式不符合升级条件，`DEMO` 表示演练没有通过。报告中的字段变更基于声明，桌面客户端仍需实际检查已有房间的数据。报告不能代替发布者身份核验、市场审核或设备验收。
 
+`host` 是本次检查的目标版本。报告中的 `publicClient` 单独列出上次核对的正式版、核对日期与版本兼容性。即使 `ok` 为 `true`，`publicClient.compatible` 仍可能为 `false`，表示该正式版无法安装。没有版本记录时请自行核对。指定 `--host` 不会改变这份公开记录。
+
 `demo.status` 的 `external` 表示需另给演练文件，`verified` 表示自带声明式演练已运行通过，`failed` 表示演练失败，需按 `message` 提示核对输入与断言，`manual` 表示有 WebAssembly 模块，需信任来源后显式运行。若 `demo.checks` 为 0，演练还没有核对任何预期结果。提交前请补充[可复验的断言](STUDIO.md#审核一份交付包)。
 
 使用 `node sdk/pack.mjs replay plugin.dhplugin --demo --trace` 回放。独立 Mac 版支持 `./dhplugin --capabilities` 与 `./dhplugin --demo plugin.dhplugin`。仅在确认来源后给含模块的包加 `--allow-wasm`。
+
+注意 Mac 工具箱 0.5.4 的 `./dhplugin --simulate 插件.dhplugin 事件.json` 会直接执行包内模块，不接受额外的 `--allow-wasm` 参数。仅在审核并信任插件后运行此命令。检查陌生文件时请用 `--check` 或 Node 的 `doctor`。
+
+### 清单旁边有 selector.wasm 时
+
+项目中的 v2 / v3 源清单请命名为 `manifest.json`。`doctor` 和 `check` 会一起静态检查同目录的 `selector.wasm`，不会执行模块。即使暂时没有独立的 `replay.json`，也可以检查源码。报告应显示 `guest: true`。随包演练状态应为 `manual`，没有随包演练时为 `external`。源码摘要可与同内容的未签名包对照。签名后摘要还包含署名，送审时请核对最终包。
+
+以 `my-plugin` 为项目目录，先检查再生成新包。下面最后两条命令会运行模块，只用于已审阅并信任的代码。
+
+```sh
+node sdk/pack.mjs doctor my-plugin/manifest.json
+node sdk/pack.mjs pack my-plugin/manifest.json my-plugin/selector.wasm local.dhplugin
+node sdk/pack.mjs watch my-plugin --once --allow-wasm
+node sdk/pack.mjs replay local.dhplugin my-plugin/replay.json --allow-wasm --trace
+```
+
+- 如果把这类源清单直接传给 `build`、`sign`、`replay`、`flow` 或 `migration`，工具会中止并提示先用 `pack`。遗漏选择器可能让互斥规则同时触发。纯声明项目请移走无关模块。
+- `selector.wasm` 须为非空普通文件，最大 512 KiB。遇到空文件、符号链接或大小错误，请重新编译到项目目录再试。
+- 已打包的 `.dhplugin` 始终只按包内字节检查和回放。使用其他文件名的独立 JSON 时，工具不会把旁边的模块算进去。自选模块路径时请直接 `pack`，再检查安装包。
 
 运行中的插件可在「已安装 → 管理 → 运行诊断」检查最近 32 条痕迹和 16 项执行结果。可看到未匹配、条件限制、冷却、重复、历史补记、过期与待办。没有消息时，先核对是否已连接及附加来源是否获准。诊断不复制观众或消息正文，停用及切换房间会重置当前诊断。
 
@@ -98,7 +119,7 @@ node sdk/pack.mjs pack manifest.json selector.wasm build.dhplugin
 node sdk/pack.mjs replay build.dhplugin replay.json --allow-wasm --trace
 ```
 
-`check`、`pack`、`build` 和投稿检查不会实例化模块。`replay` 对已签名包先验签。只有显式传入 `--allow-wasm` 或在网页勾选信任时才运行模块。这个选项还会检查文件中确实有模块。不要对不可信文件启用它。
+Node 的 `check`、`pack`、`build` 和投稿检查不会实例化模块。`replay` 对已签名包先验签。Node 演练需显式传入 `--allow-wasm`，网页需勾选信任。`replay` 使用这个选项还会检查文件中确实有模块。不要对不可信文件启用它。
 
 模块在独立 Worker 中运行，不提供任何导入。每轮回放限 3 秒，超时即终止。WebAssembly 的初始内存和最大内存都应不超过 64 页，表不超过 2048 项。为了在 JavaScript 环境限制资源，带模块的演练要求在模块中显式声明这些上限。若工具链只生成未设最大值的内存，可在链接时指定 `--max-memory=4194304`。这项演练限制不改变主程序的接口。
 

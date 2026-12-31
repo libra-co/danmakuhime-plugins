@@ -53,6 +53,8 @@ const trial: Scenario = desktopProject(asScenario(events));
 
 ## 演练示例
 
+以下是 Mac 工具箱的命令。0.5.4 的 `--simulate` 会直接运行插件模块，请仅用于确认来源的代码。只想查看包时请用 `--check`。使用 Node 开发含 `selector.wasm` 的项目时，参见[源码检查和打包](DEBUGGING.md#清单旁边有-selectorwasm-时)。
+
 ```sh
 ./dhplugin --check sdk/examples/questions.dhplugin
 ./dhplugin --simulate sdk/examples/questions.dhplugin sdk/examples/replay.json

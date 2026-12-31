@@ -20,6 +20,7 @@ import { githubName } from "./publication.mjs";
 import { verifyCatalog } from "./catalog.mjs";
 import { normalize } from "./contract.mjs";
 import { countCheckedEvents } from "./scenario.mjs";
+import { selectorPath } from "./selector-file.mjs";
 const sdk = dirname(fileURLToPath(import.meta.url));
 export const bundled = () =>
   JSON.parse(readFileSync(join(sdk, "../market/catalog.json"), "utf8"));
@@ -164,7 +165,7 @@ export function prepare(user, workspace, key, destination, withSource = false) {
     const dir = join(tmp, id, version);
     mkdirSync(dir, { recursive: true });
     const selected = ["manifest.json", "README.md", "LICENSE", "replay.json"];
-    const module = existsSync(join(root, "selector.wasm"));
+    const module = selectorPath(root);
     if (module) selected.push("selector.wasm");
     if (withSource)
       selected.push(

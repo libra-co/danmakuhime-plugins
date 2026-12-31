@@ -98,6 +98,17 @@ export function supportsPackage(pkg, version) {
     supportsHost(pkg.requires, version)
   );
 }
+// Informational only. The recorded public release is independent of the
+// chosen test host, and an absent snapshot must not block offline testing.
+export function publicCompatibility(pkg, snapshot) {
+  if (!snapshot?.version || !snapshot.checked) return;
+  const { version, checked } = snapshot;
+  try {
+    return { version, checked, compatible: supportsPackage(pkg, version) };
+  } catch {
+    return;
+  }
+}
 export function supportsHost(range, version) {
   const target = versionParts(version);
   const clauses = hostRange(range);

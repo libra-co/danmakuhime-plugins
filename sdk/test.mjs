@@ -11,6 +11,7 @@ import {
   mkdirSync,
   rmSync,
   existsSync,
+  symlinkSync,
 } from "node:fs";
 import { join } from "node:path";
 import { tmpdir } from "node:os";
@@ -319,6 +320,92 @@ function tinySelector(value, { result = 0x7e, pages = 1 } = {}) {
     ...section(11, [1, 0, 0x41, 0, 0x0b, ...str(text)]),
   ]).toString("base64");
 }
+test("source inspection includes the project selector without running it or replacing a packaged guest", (t) => {
+  const dir = mkdtempSync(join(tmpdir(), "dh-source-"));
+  t.after(() => rmSync(dir, { recursive: true, force: true }));
+  const src = join(dir, "manifest.json"),
+    binary = join(dir, "selector.wasm"),
+    out = join(dir, "packed.dhplugin"),
+    only = join(dir, "declarative.dhplugin"),
+    key = join(dir, "test.pem");
+  const doctor = (path) => JSON.parse(cli("pack", "doctor", path));
+  const p = json("starter", "ideas.json");
+  writeFileSync(src, JSON.stringify(p));
+  cli("pack", "keygen", key);
+  cli("pack", "build", src, only, key);
+  const original = doctor(only);
+  assert.equal(original.demo.status, "verified");
+  const copy = join(dir, "independent.json");
+  writeFileSync(copy, JSON.stringify(p));
+  const standalone = doctor(copy);
+  // Neither a declarative replay nor the guest could satisfy this demo.
+  p.program.demo.events[2].expect.metrics.ideas = 500;
+  writeFileSync(src, JSON.stringify(p));
+  writeFileSync(binary, Buffer.from(tinySelector([]), "base64"));
+  cli("pack", "pack", src, binary, out);
+  const report = doctor(src);
+  assert.equal(report.guest, true);
+  assert.equal(report.signed, false);
+  assert.equal(report.demo.status, "manual");
+  assert.equal(report.digest, doctor(out).digest);
+  assert.match(cli("pack", "check", src), new RegExp(report.digest));
+  assert.deepEqual(doctor(only), original);
+  assert.equal(standalone.guest, false);
+  assert.deepEqual(doctor(copy), standalone);
+  writeFileSync(binary, "invalid");
+  assert.throws(() => cli("pack", "check", src));
+  assert.equal(doctor(out).digest, report.digest);
+  assert.deepEqual(doctor(only), original);
+});
+test("author commands cannot silently drop the project selector even without an embedded demo", (t) => {
+  const dir = mkdtempSync(join(tmpdir(), "dh-selector-"));
+  t.after(() => rmSync(dir, { recursive: true, force: true }));
+  const src = join(dir, "manifest.json"),
+    binary = join(dir, "selector.wasm"),
+    fixture = join(dir, "replay.json"),
+    out = join(dir, "missing.dhplugin"),
+    key = join(dir, "test.pem");
+  const p = json("starter", "ideas.json");
+  writeFileSync(fixture, JSON.stringify(p.program.demo));
+  delete p.program.demo;
+  writeFileSync(src, JSON.stringify(p));
+  writeFileSync(binary, Buffer.from(tinySelector([]), "base64"));
+  cli("pack", "keygen", key);
+  for (const args of [
+    ["build", src, out, key],
+    ["sign", src, key, out],
+    ["replay", src, fixture],
+    ["replay", src, fixture, "--allow-wasm"],
+    ["flow", src, src, fixture],
+    ["migration", src, src, fixture],
+  ])
+    assert.throws(() => cli("pack", ...args), /selector\.wasm.*pack/);
+  assert(!existsSync(out));
+  const real = join(dir, "compiled.wasm");
+  writeFileSync(real, readFileSync(binary));
+  for (const bytes of [Buffer.alloc(0), Buffer.alloc(524289), null]) {
+    if (bytes) writeFileSync(binary, bytes);
+    else {
+      rmSync(binary);
+      symlinkSync(join(dir, "missing.wasm"), binary);
+    }
+    assert.throws(() => cli("pack", "pack", src, binary, out), /模块/);
+    assert.throws(() => cli("pack", "watch", dir, "--once"), /模块/);
+    const result = spawnSync(process.execPath, [
+      join(sdk, "pack.mjs"),
+      "doctor",
+      src,
+    ]);
+    assert.equal(result.status, 1);
+    assert.equal(JSON.parse(result.stdout).code, "FILE");
+    assert(!existsSync(out));
+  }
+  rmSync(binary);
+  symlinkSync(real, binary);
+  assert.throws(() => cli("pack", "pack", src, binary, out), /普通文件/);
+  assert.throws(() => cli("pack", "watch", dir, "--once"), /普通文件/);
+  assert(!existsSync(out));
+});
 test("only opt-in workers execute selectors and host checks still gate writes", async () => {
   const p = sample("signals"),
     decision = { rules: ["main_audio"], data: { put: { hidden: "private" } } };

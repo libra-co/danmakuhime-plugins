@@ -14,6 +14,8 @@
 
 准备项目目录 `feedback`，包括未签名的 `manifest.json`、`replay.json`、注明用途、权限和预期结果的 `README.md`，以及允许公开分发的 `LICENSE`。可选模块命名为 `selector.wasm`。先依照[调试指南](DEBUGGING.md)检查最终包和执行预算。示例里的 `demo-user`、编号和路径请换成自己的。
 
+使用选择器时，先运行 `node sdk/pack.mjs doctor feedback/manifest.json` 确认 `guest` 为 `true`。请将编译好的模块本体放入项目目录，空文件或符号链接会阻止投稿。准备好材料后，用 `audit` 核对版本目录中的实际签名包和演练，详见[模块项目检查](DEBUGGING.md#清单旁边有-selectorwasm-时)。
+
 ```sh
 node sdk/author.mjs prepare demo-user feedback "$HOME/.dh-author.pem" submissions
 node sdk/author.mjs plan demo-user submissions/dev.example.feedback/1.0.0

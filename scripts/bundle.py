@@ -17,7 +17,7 @@ TARGET = ROOT / "DanmakuHime-Plugins.zip"
 SITE = """README.md CONTRIBUTING.md LICENSE index.html app.mjs mark.svg style.css
     authors.html authors.mjs authors.css guide.mjs discover.mjs play.mjs ui.mjs debug.html debug.css debug.mjs desktop.mjs scripts/bundle.py""".split()
 SDK = """README.md LICENSE COMPATIBILITY.md WORKFLOWS.md DEBUGGING.md PUBLISHING.md v2.md v3.md
-    index.d.ts manifest.schema.json pack.mjs replay.mjs versions.mjs contract.mjs
+    index.d.ts manifest.schema.json pack.mjs selector-file.mjs replay.mjs versions.mjs contract.mjs
     author.test.mjs lab.test.mjs author.mjs author-github.mjs submission.mjs publication.mjs
     lab.mjs market.mjs catalog.mjs scenario.mjs scenario.d.mts test.mjs wasm.mjs worker.mjs debug.mjs gateway-example.mjs
     budget.mjs meter/Cargo.toml meter/Cargo.lock meter/src/main.rs

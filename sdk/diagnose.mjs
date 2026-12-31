@@ -1,12 +1,17 @@
 // Portable checks for editors and CI. Never instantiate a submitted guest.
 // Results deliberately omit demo text, field values and service contents.
 import { normalize, priorPackage } from "./contract.mjs";
-import { upgrade, supportsPackage, versionParts } from "./versions.mjs";
+import {
+  publicCompatibility,
+  upgrade,
+  supportsPackage,
+  versionParts,
+} from "./versions.mjs";
 import { verifyPackage, fingerprint } from "./catalog.mjs";
 import { simulate } from "./replay.mjs";
 import { countCheckedEvents } from "./scenario.mjs";
 
-export async function diagnose(input, { host, previous } = {}) {
+export async function diagnose(input, { host, previous, publicClient } = {}) {
   let code = "MANIFEST";
   const result = { ok: false, host };
   async function validate(source, legacy = false) {
@@ -31,6 +36,8 @@ export async function diagnose(input, { host, previous } = {}) {
     result.requires = pkg.requires;
     result.permissions = pkg.permissions;
     result.guest = !!pkg.wasm;
+    const published = publicCompatibility(pkg, publicClient);
+    if (published) result.publicClient = published;
     code = "HOST";
     versionParts(host);
     if (!supportsPackage(pkg, host))
