@@ -2,7 +2,7 @@
 
 **给一边直播一边录素材的主播。** OBS 已经开始推流，却忘了点录制，或中途暂停后没恢复，这个插件会给你一条私人提醒。只要同一次异常还没结束，换场景也不会重复提醒。
 
-支持弹幕姬桌面版 `>=0.5.4, <0.6.0`，SDK v3。提交时 0.5.4 仍是本机验收版。公开正式版 0.4.1 无法安装。可以先在[在线调试页](https://libra-co.github.io/danmakuhime-plugins/debug.html)用模拟事件试用。
+支持弹幕姬桌面版 `>=0.5.4, <0.6.0`，SDK v1.0.0。提交时 0.5.4 仍是本机验收版。公开正式版 0.4.1 无法安装。可以先在[在线调试页](https://libra-co.github.io/danmakuhime-plugins/debug.html)用模拟事件试用。
 
 ## 直播前
 
@@ -42,31 +42,46 @@
 
 ## 复验和开发
 
-在[独立工具箱](https://libra-co.github.io/danmakuhime-plugins/DanmakuHime-Plugins.zip)根目录执行。需要 Node.js 20 或以上。将目录改为本机路径。请先审核源码并确认信任，再显式运行本插件的模块和测试。
+把本次投稿的版本目录放入可写的工作目录，在[独立工具箱](https://libra-co.github.io/danmakuhime-plugins/DanmakuHime-Plugins.zip)根目录执行。需要 Node.js 20 或以上。将 `D` 改为版本目录的实际路径。请先审核源码并确认信任，再显式运行本插件的模块和测试。
 
 ```sh
 D="submissions/io.github.libra-co.recwatch/1.0.0"
 node sdk/pack.mjs doctor "$D/plugin.dhplugin" --host 0.5.4
 node sdk/pack.mjs replay "$D/plugin.dhplugin" --demo --trace --allow-wasm
 node sdk/pack.mjs audit "$D/plugin.dhplugin" "$D/replay.json" --allow-wasm
-node --test "$D/selector.test.mjs"
 ```
 
 14 条虚构事件包含 14 个预期检查。应有 3 段异常、4 条私人提醒（含 1 条失联提醒）、1 次手动标记请求。第一次约 28 秒后观察到恢复，第二次经过失联后恢复，第三次直到停流也未确认恢复。最终面板为「未推流 · 不检查漏录」，标记回执为已完成，OBS 无公开内容。标记和回执均为模拟。审核报告应为 `verified` 且 `missed` 为空。未允许执行模块时行为状态为 `manual`。
 
-测试默认优先读取同目录的签名包。15 项测试包括 625 种连续四次设备快照、相邻场次隔离、权限撤销和标记回执乱序。改动源码时用下方命令测试刚重建的模块。
+## 从 TypeScript 构建
 
-模块没有外部导入。源码为独立 C11 文件。重建需要可输出 wasm32 的 Clang 和 wasm-ld，初始与最大内存均为 192 KiB。可以通过 `CC` 与 `WASM_LD` 指定工具。请在可写副本重建，保留原签名包用于比对。
+`plugin.ts` 定义状态、面板、提醒、标记和回执规则，`replay.json` 同时用于内嵌演练与独立检查。客户端只读取生成的清单和选择器，不会执行 TypeScript。设备异常的判断和去重由 `selector.c` 完成。
+
+开发测试使用 Node.js 24+，从工具箱内的独立 SDK 安装，不访问 npm 注册表。以下操作请在可写副本完成。用上节的 `D` 指向该副本，从工具箱根目录运行。
 
 ```sh
+npm install --prefix "$D" --offline --ignore-scripts --no-audit --no-fund --no-save --package-lock=false "$PWD/danmakuhime-sdk-v1.tgz"
+node --test "$D/selector.test.ts"
+```
+
+16 项测试覆盖 625 种连续四次的设备快照，以及相邻场次、权限撤销和标记回执乱序。默认读取并验签同目录的成品包。第一项检查会把生成的清单、选择器和模拟数据与交付内容逐项比对。
+
+选择器为独立 C11 模块，无外部导入。重建需要可输出 wasm32 的 Clang 和 wasm-ld，初始与最大内存均为 192 KiB。可用 `CC` 与 `WASM_LD` 指定工具。修改代码后，用下面的命令重建并测试本地版。
+
+```sh
+node "$D/plugin.ts" > "$D/next.json" && mv "$D/next.json" "$D/manifest.json"
 sh "$D/build.sh"
-DH_TEST_SOURCE=1 node --test "$D/selector.test.mjs"
+DH_TEST_SOURCE=1 node --test "$D/selector.test.ts"
 node sdk/pack.mjs pack "$D/manifest.json" "$D/selector.wasm" local-recwatch.dhplugin
 node sdk/pack.mjs watch "$D" --once --allow-wasm
 node sdk/pack.mjs budget local-recwatch.dhplugin "$D/replay.json" --allow-wasm
 ```
 
-预算检查另需 Rust 和 Cargo。自行发布衍生插件时，请改用自己的插件编号、署名与密钥。测试可用 `DH_SDK` 指定工具箱中的 sdk 目录。
+预算检查另需 Rust 和 Cargo。自行发布衍生插件时，请改用自己的插件编号、署名与密钥。若已安装 TypeScript 和 Node 类型，也可运行以下静态检查。
+
+```sh
+tsc --noEmit --strict --target ES2022 --module ESNext --moduleResolution Bundler --types node --allowImportingTsExtensions "$D/plugin.ts" "$D/selector.test.ts"
+```
 
 ## 支持
 

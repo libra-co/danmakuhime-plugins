@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: MIT
-// RecWatch, SDK v3. All state is in the host's room-scoped private document.
+// RecWatch, SDK v1. All state is in the host's room-scoped private document.
 // No clock, OBS, file or network imports. Never use a scene name as a signal.
 typedef unsigned int u32;
 typedef unsigned long long u64;

@@ -1,69 +1,134 @@
 // SPDX-License-Identifier: MIT
-// Run from the public toolkit root. Only run a selector you've reviewed.
+// Node 24+ and the public SDK. No desktop process or OBS session is used.
 import test from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync, existsSync } from "node:fs";
-import { join, dirname, resolve } from "node:path";
-import { fileURLToPath, pathToFileURL } from "node:url";
-const dir = dirname(fileURLToPath(import.meta.url));
-const sdk = resolve(process.env.DH_SDK || "sdk");
-const { replayPackage } = await import(pathToFileURL(join(sdk, "debug.mjs")));
-const json = (name) => JSON.parse(readFileSync(join(dir, name)));
-const plugin =
-  process.env.DH_TEST_SOURCE !== "1" && existsSync(join(dir, "plugin.dhplugin"))
-    ? json("plugin.dhplugin")
-    : {
-        ...json("manifest.json"),
-        wasm: readFileSync(join(dir, "selector.wasm")).toString("base64"),
-      };
-const replay = (events, options = {}) =>
-  replayPackage(
+import {
+  compilePlugin,
+  replayPackage,
+  type Effect,
+  type ReplayEvent,
+  type ReceiptStatus,
+  type Scenario,
+  type ReplayResult,
+} from "@danmakuhime/sdk";
+import { plugin as manifest, scenario } from "./plugin.ts";
+
+const path = (file: string) => new URL(file, import.meta.url);
+const json = (file: string): unknown =>
+  JSON.parse(readFileSync(path(file), "utf8"));
+const selector = readFileSync(path("selector.wasm"));
+const compiled = compilePlugin(manifest, { selector });
+const packaged =
+  process.env.DH_TEST_SOURCE !== "1" && existsSync(path("plugin.dhplugin"));
+const plugin = packaged ? json("plugin.dhplugin") : compiled;
+
+function record(value: unknown): asserts value is Record<string, unknown> {
+  assert(value !== null && typeof value === "object" && !Array.isArray(value));
+}
+
+test("the SDK reproduces the delivered artifact from typed source and selector", () => {
+  assert.deepEqual(manifest, json("manifest.json"));
+  assert.deepEqual(scenario, json("replay.json"));
+  if (packaged) {
+    record(plugin);
+    const { publisher, ...body } = plugin;
+    record(publisher);
+    assert.deepEqual(compiled, body);
+  }
+});
+
+const replay = (
+  events: ReplayEvent[],
+  options: Omit<Scenario, "events"> = {},
+) => replayRaw(events, options);
+
+// A damaged snapshot can reach the plugin before it has all device fields.
+// Keep this test input outside the typed happy path.
+async function replayRaw(
+  events: unknown,
+  options: Omit<Scenario, "events"> = {},
+) {
+  const run = await replayPackage(
     plugin,
     { ...options, events },
     { trace: true, allowWasm: true },
   );
-const sample = (after, state, scene = "直播间") => ({
-  kind: "devices",
-  after,
-  content: "状态更新",
-  details: {
-    scene,
-    connected: state !== "unknown",
-    streaming: state !== "idle",
-    recording: ["ok", "pause"].includes(state),
-    paused: state === "pause",
-    buffer: false,
-    camera: false,
-    browser: false,
-  },
-});
+  const data = run.data ?? {};
+  const rows: unknown = data.recent ?? [];
+  assert(Array.isArray(rows));
+  const recent = rows.map((entry: unknown) => {
+    record(entry);
+    const { text, detail = "" } = entry;
+    assert(typeof text === "string" && typeof detail === "string");
+    return { text, detail };
+  });
+  return {
+    ...run,
+    data: {
+      ...data,
+      count: data.count,
+      status: data.status,
+      last_ref: data.last_ref,
+      request: data.request,
+      recent,
+    },
+  };
+}
+
+type State = "ok" | "pause" | "missing" | "unknown" | "idle";
+const sample = (after: number, state: State, scene = "直播间") =>
+  ({
+    kind: "devices",
+    after,
+    content: "状态更新",
+    details: {
+      scene,
+      connected: state !== "unknown",
+      streaming: state !== "idle",
+      recording: ["ok", "pause"].includes(state),
+      paused: state === "pause",
+      buffer: false,
+      camera: false,
+      browser: false,
+    },
+  }) satisfies ReplayEvent;
 const receipt = (
-  after,
-  status,
-  reference,
+  after: number,
+  status: ReceiptStatus,
+  reference: string,
   rule = "mark",
-  effect = "marker",
-) => ({
+  effect: Effect = "marker",
+): ReplayEvent => ({
   kind: "receipt",
   after,
   content: status,
   details: { rule, effect, reference, status },
 });
-const mark = (after) => ({ kind: "button", after, content: "mark" });
-const scope = (after, session, account = "actor", room = "studio") => ({
+const mark = (after: number): ReplayEvent => ({
+  kind: "button",
+  after,
+  content: "mark",
+});
+const scope = (
+  after: number,
+  session: string,
+  account = "actor",
+  room = "studio",
+): ReplayEvent => ({
   kind: "scope",
   after,
   account,
   room,
   session,
 });
-const effects = (r) => r.effects.map((e) => e.effect);
+const effects = (r: ReplayResult) => r.effects.map((e) => e.effect);
 test("embedded scenario, every rule, three incidents and no audience output", async () => {
-  assert.deepEqual(plugin.program.demo, json("replay.json"));
-  const r = await replay(json("replay.json").events);
+  assert.deepEqual(manifest.program.demo, json("replay.json"));
+  const r = await replay(scenario.events);
   assert.deepEqual(
     [...new Set(r.trace.flatMap((e) => e.applied))].sort(),
-    plugin.program.rules.map((r) => r.id).sort(),
+    manifest.program.rules.map((r) => r.id).sort(),
   );
   assert.deepEqual(effects(r), ["note", "marker", "note", "note", "note"]);
   assert.equal(r.data.count, 3);
@@ -72,7 +137,7 @@ test("embedded scenario, every rule, three incidents and no audience output", as
   assert.ok(r.cards.every((card) => !card.overlay?.blocks?.length));
   assert.deepEqual(
     WebAssembly.Module.imports(
-      new WebAssembly.Module(Buffer.from(plugin.wasm, "base64")),
+      new WebAssembly.Module(Buffer.from(compiled.wasm, "base64")),
     ),
     [],
   );
@@ -95,7 +160,7 @@ test("one alert until actual recovery even across scene changes, restart and pau
   assert.match(r.effects[1].text, /暂停/);
 });
 test("incomplete, disconnected and replayed observations cannot assert a gap", async () => {
-  const r = await replay([
+  const r = await replayRaw([
     { kind: "devices", content: "推流中 · 未录制" },
     { kind: "devices", details: { connected: true, streaming: true } },
     sample(2, "unknown"),
@@ -160,7 +225,7 @@ test("alert mute leaves detection enabled and a lost grant blocks the selector",
     sample(1, "ok"),
     { kind: "access", after: 2, grants: [] },
     sample(3, "missing"),
-    { kind: "access", after: 8, grants: plugin.permissions },
+    { kind: "access", after: 8, grants: manifest.permissions },
     sample(9, "missing"),
   ]);
   assert.ok(!scope.trace[2].selected);
@@ -234,7 +299,13 @@ test("a second request clears an old success and can report an immediate refusal
     mark(8),
   ];
   assert.equal((await replay(prior)).data.status, undefined);
-  for (const reason of ["conflict", "quiet", "empty", "overflow", "cooldown"]) {
+  for (const reason of [
+    "conflict",
+    "quiet",
+    "empty",
+    "overflow",
+    "cooldown",
+  ] as const) {
     const r = await replay([...prior, receipt(9, reason, "b")]);
     assert.equal(r.data.status, reason);
     assert.equal(r.data.last_ref, "b");
@@ -285,7 +356,7 @@ test("the first confirmation arriving between a second click and its queued rece
 // All 5^4 sequences, including an outage between two observations of one
 // incident. Ten independent synthetic sessions fit the 50-event replay cap.
 test("all 625 four-snapshot transitions agree with the incident policy", async () => {
-  const modes = ["idle", "ok", "missing", "pause", "unknown"];
+  const modes: State[] = ["idle", "ok", "missing", "pause", "unknown"];
   const rule = {
     idle: "idle",
     ok: "safe",
@@ -294,7 +365,7 @@ test("all 625 four-snapshot transitions agree with the incident policy", async (
     unknown: "unknown",
   };
   for (let first = 0; first < 625; first += 10) {
-    const events = [];
+    const events: ReplayEvent[] = [];
     for (let i = first; i < Math.min(625, first + 10); i++) {
       events.push(scope(events.length * 6, "case-" + i));
       let open = false,
