@@ -40,6 +40,21 @@
 
 没有公开面板内容。插件不发弹幕、不访问外部服务、不读直播账号凭据、观众资料、音视频或录制文件，不保存场景名。主动分享屏幕时仍请注意保护自己的窗口。新场次收到首个设备快照后重置本场统计。移除插件前可先检查需要保留的标记。
 
+## 核对文件
+
+签名版包文件和规范化内容的摘要用途不同。可在 Mac 终端进入插件文件所在的目录，运行以下命令核对下载文件。
+
+```sh
+shasum -a 256 plugin.dhplugin
+```
+
+| 核对位置 | 预期 SHA-256 |
+| --- | --- |
+| 原始文件 | `dd9e01342a0d2217494b2521f5aa598cbb11325d38154850f413541dd59e3284` |
+| 调试器「权限与文件指纹」或 SDK 的 `digest` | `0578e0bbc714a2672abe65943166451b2d2c5bc153789c6407a2fe7e3bc4db33` |
+
+签名对应的发布者公钥为 `fc1f8c4f74d78c26f886f2f3c19bb3a062042b88059bffe14a427e538a892b23`。可在[作者中心](https://libra-co.github.io/danmakuhime-plugins/authors.html)核对登记账号。审核进度见[投稿 #12](https://github.com/libra-co/danmakuhime-plugins/pull/12)，以签名目录的收录状态为准。
+
 ## 复验和开发
 
 把本次投稿的版本目录放入可写的工作目录，在[独立工具箱](https://libra-co.github.io/danmakuhime-plugins/DanmakuHime-Plugins.zip)根目录执行。需要 Node.js 20 或以上。将 `D` 改为版本目录的实际路径。请先审核源码并确认信任，再显式运行本插件的模块和测试。
