@@ -1,0 +1,19 @@
+{
+  "name": "@danmakuhime/sdk",
+  "version": "1.0.0",
+  "description": "Typed authoring, local simulation and packaging for DanmakuHime",
+  "private": true,
+  "type": "module",
+  "license": "MIT",
+  "engines": {
+    "node": ">=20"
+  },
+  "exports": {
+    ".": {
+      "types": "./index.d.ts",
+      "default": "./index.js"
+    },
+    "./manifest.schema.json": "./manifest.schema.json",
+    "./capabilities.json": "./capabilities.json"
+  }
+}

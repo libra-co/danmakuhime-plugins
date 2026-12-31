@@ -1,31 +1,36 @@
 # 参与弹幕姬插件平台
 
-## 反馈使用体验
+## 反馈问题
 
-请在 [Issues](https://github.com/libra-co/danmakuhime-plugins/issues) 说明应用版本、插件编号、预期行为、实际行为和不含真实数据的重现步骤。评价可以在市场选择星级，再亲自在 GitHub 确认发布。请勿提交密钥、直播账号、个人信息或观众聊天记录。
+在 [Issues](https://github.com/libra-co/danmakuhime-plugins/issues) 说明应用版本、SDK 版本、插件编号、预期行为与实际结果。优先使用合成事件重现。评价可以在市场选择星级后到 GitHub 确认公开发布。
 
-## 改进工具箱
+涉及身份冒用、账号或密钥泄露时，优先使用 GitHub 私密报告入口（如可用）或直接联系维护者。不要公开账号凭据、密钥、个人资料、观众信息或真实录制内容。
 
-SDK 与文档可以独立提交 PR。附上复现输入、期望结果和测试，运行 `node --test sdk/test.mjs`、`node --test scripts/review-submission.test.mjs` 和 `python3 scripts/bundle.py`。维护者审核后将相同的公开文件和测试同步至客户端的兼容性检查，再重新导出比对共享文件。此流程不需要提交桌面应用或其历史。仅在核实正式客户端下载渠道后更新 `sdk/capabilities.json` 中的公开版本。
+## 开发或投稿插件
 
-## 上架插件
+1. 从[离线工具箱](https://libra-co.github.io/danmakuhime-plugins/DanmakuHime-Plugins.zip)开始，按[入门指南](sdk/starter/README.md)或 [TypeScript 示例](sdk/TYPESCRIPT.md)创建自己的项目。
+2. 在[调试器](https://libra-co.github.io/danmakuhime-plugins/debug.html)用合成数据演练最终安装包。给成功、拒绝、撤权和异常场景写出预期。
+3. 按[署名与投稿](sdk/PUBLISHING.md)准备独立版本目录。用 `node sdk/author.mjs prepare` 生成公开材料，`plan` 逐项核对，`submit` 确认摘要后再提交。密钥存放在项目以外。
+4. 用登记账号提交单独的 PR，只新增 `submissions/<插件编号>/<版本>/`。附上使用场景、版本、权限、数据流向、演练预期和分发授权。源码按作者选择的许可分发。
+5. 用 `status` 或[作者中心](https://libra-co.github.io/danmakuhime-plugins/authors.html)核对审核结果和收录情况。投稿预检不会运行上传的脚本。审核、合并和签发目录是独立状态。
 
-先阅读[署名、提交与撤回](sdk/PUBLISHING.md)。只提交自己有权分发的材料。插件投稿遵循自己的许可。使用登记账号发起拉取请求，内容放到 `submissions/<插件编号>/<版本>/`。请附上可公开分发的授权说明、使用场景、权限、兼容范围和演练预期，不直接改写已签名的目录。
+修改未合并的投稿可以在核对差异后使用 `--revise`。已合并的版本目录不可改写。不要在投稿中修改工作流、SDK 或签名目录。
 
-建议先在[作者中心](https://libra-co.github.io/danmakuhime-plugins/authors.html)对照目录核验签名、版本和权限。用 `node sdk/author.mjs prepare` 在新目录准备材料，`plan` 核对文件，`submit` 在明确确认摘要后发起投稿。审核后可用 `status` 查看处理进度。提交时请提供可复现的模拟事件，建议在关键步骤写入 `expect` 检查项。
+## 开发平台
 
-可用 `node sdk/market.mjs check-folder <GitHub账号> <版本目录> market/catalog.json` 预检目录与签名。请先在 [调试页](https://libra-co.github.io/danmakuhime-plugins/debug.html) 或 Node 工具上演练提交的同一个包。
+克隆公开仓库，使用 Node.js 24+、npm 和 Python 3.9+。本仓库独立构建 TypeScript，兼容性按公开接口、测试向量和实际客户端表现核对。桌面团队可使用同一个公开构建做兼容检查。
 
-## 改进工具和示例
+```sh
+npm ci --ignore-scripts
+npm run typecheck
+npm run verify
+npm run dev
+```
 
-使用 Node.js 20 或更高版本，在仓库根目录运行 `node --test sdk/test.mjs`。请同步更新示例、类型和说明，给行为变化增加回归用例。SDK、站点和随附模板的贡献按 [MIT](LICENSE) 提供。
+在浏览器访问 http://127.0.0.1:48738/ 。预览只提供构建后的站点。下载的工具箱用 Node.js 20+ 即可运行。修复时请添加最小复现输入、预期结果、回归测试和对应说明。SDK、工具和随附示例的贡献按 [MIT](LICENSE) 提供。
 
-修改可选预算检查器时，额外运行 `DH_CHECK_METER=1 node --test sdk/test.mjs`。这个测试需要 Rust 与 Cargo。它使用已知示例和测试生成的模块，不自动执行市场投稿。请勿上传编译产物。
-
-更新 SDK、已签名的市场或调试页面后，运行 `python3 scripts/bundle.py` 重建公开下载包。用 `python3 scripts/bundle.py --check` 核对文件清单和内容一致。解压后的目录会自动查找上一层同名 ZIP，也可用 `python3 scripts/bundle.py --check ../download.zip` 指定下载文件。
-
-仓库根目录本身就是静态站点。有 Python 3 时，在本地运行 `python3 -m http.server 8080 --bind 127.0.0.1` 并访问 `http://localhost:8080/`。浏览器需要支持 Web Crypto 的 Ed25519 验证。不要通过文件协议直接打开页面。纯源码工具箱只包含独立 SDK、文档和市场材料。
-
-## 负责地报告问题
-
-涉及作者身份冒用、账号或密钥泄露时，先使用 GitHub 提供的私密报告入口（如可用）或直接联系项目维护者。公开讨论中只提供受影响的编号和版本。不要上传可用密钥。
+- `npm run format` 格式化源码。`npm run verify` 检查格式、严格编译、生成声明、离线安装 SDK、验证模板和投稿预检，并核对打包内容。
+- 修改计量器时另跑 `DH_CHECK_METER=1 npm test`。需要 Rust 和 Cargo，首次构建可能需要下载依赖。它只运行已知的测试模块。
+- 模板、类型、Schema 与指南应保持一致。核实公开客户端后再更新 `sdk/capabilities.json` 中的正式版记录。
+- 校验下载件时保留原始 ZIP，从解压后的目录运行 `python3 scripts/bundle.py --check ../DanmakuHime-Plugins.zip`。
+- 不提交本机构建产物、生成的类型声明和下载归档。历史投稿与已签名的兼容样例保持原字节。平台 PR 合入主分支后，CI 按文件清单生成站点和 SDK。详见[工程边界](https://github.com/libra-co/danmakuhime-plugins/blob/main/docs/architecture.md)。

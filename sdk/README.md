@@ -1,10 +1,10 @@
-# 弹幕姬扩展 SDK
+# 弹幕姬 SDK v1 与命令行工具
 
-[在线试用](https://libra-co.github.io/danmakuhime-plugins/) · [SDK v3](v3.md) · [兼容与迁移](COMPATIBILITY.md) · [署名和上架](PUBLISHING.md) · [MIT 许可](LICENSE)
+[在线试用](https://libra-co.github.io/danmakuhime-plugins/) · [SDK v1](API.md) · [兼容与迁移](COMPATIBILITY.md) · [署名和上架](PUBLISHING.md) · [MIT 许可](LICENSE)
 
 [用两个插件跑通剪辑交接](STUDIO.md) · 0.5.4 本机验收，含 6 个可独立修改的新模板和双插件联动演练。
 
-使用公开仓库或纯源码工具箱时，在根目录运行以下命令。只需要 Node.js 20 或更高版本。声明式插件的创建、演练、打包和签名不依赖桌面源码或原生工具。
+请下载[离线工具箱](https://libra-co.github.io/danmakuhime-plugins/DanmakuHime-Plugins.zip)，在解压后的根目录运行以下命令。若从仓库构建，请先按[贡献指南](https://github.com/libra-co/danmakuhime-plugins/blob/main/CONTRIBUTING.md)生成 `dist/`，进入该目录后再操作。只需要 Node.js 20 或更高版本。声明式插件的创建、演练、打包和签名不依赖桌面源码或原生工具。
 
 ```sh
 node sdk/pack.mjs init signals dev.example.feedback "作者" feedback
@@ -18,7 +18,7 @@ node --test sdk/test.mjs
 
 请优先[调试最终安装包](DEBUGGING.md)。Node 可以验签并回放签名包。执行可信的 WebAssembly 包需要显式添加 `--allow-wasm`，可加 `--trace` 检查每条事件。需要评估执行预算时，使用[可选的 wasmi 检查](DEBUGGING.md#可选的-webassembly-预算检查)。下文的 `./dhplugin` 仅随 Mac 工具箱提供，公开仓库不含主程序与该二进制工具。
 
-**先用[第三方插件入门](starter/README.md)完成一次从制作到安装的演练**。详见 [SDK v2](v2.md)。支持声明式规则、匿名身份、持久累计、待办、动作、界面与 OBS 组件，以及可选 WebAssembly 选择器。外部开发者可直接复制[每日签到](examples/checkin.json)、[目标条](examples/goal.json)或[房管口令](examples/director.json)清单。v1 和 v2 包可以同时安装。
+**先用[第三方插件入门](starter/README.md)完成一次从制作到安装的演练**。详见 [规则与组件](RULES.md)。支持声明式规则、匿名身份、持久累计、待办、动作、界面与 OBS 组件，以及可选 WebAssembly 选择器。外部开发者可直接复制[每日签到](examples/checkin.json)、[目标条](examples/goal.json)或[房管口令](examples/director.json)清单。不同格式的桌面包可以同时安装。
 
 Mac 工具箱内置 `dhplugin`，打包、校验和演练不需要应用源码。以下命令以解压得到的 `DanmakuHime-SDK` 目录为工作目录。
 
@@ -34,7 +34,7 @@ node sdk/pack.mjs replay sdk/starter/ideas.json --demo
 
 ## TypeScript 项目
 
-`index.d.ts` 提供 v2 和 v3 的声明类型。NodeNext 项目可在工具箱根目录新建 `trial.mts`，通过只导入类型的方式引用 `./sdk/index.js`。实际解析来自同目录下的类型声明。`scenario.mjs` 是可在 Node 和浏览器中使用的运行时模块，已附配套声明。
+[TypeScript 开发指南](TYPESCRIPT.md)介绍如何使用独立的 `@danmakuhime/sdk`。完整工具箱的 `sdk/index.js` 是 ESM 入口，`sdk/index.d.ts` 提供类型。只需要编辑器提示时可单独使用 `sdk/types.d.ts`。若直接在工具箱里工作，可在根目录新建 `trial.mts`，相对路径引用以下模块。
 
 ```ts
 import type { ReplayEvent, Scenario } from "./sdk/index.js";
@@ -60,11 +60,11 @@ const trial: Scenario = desktopProject(asScenario(events));
 ./dhplugin --simulate sdk/examples/questions.dhplugin sdk/examples/replay.json
 ```
 
-同一个 [模拟事件文件](examples/replay.json) 可用于 SDK v1 和 v2。v1 读取可选的单数 `setting` 短文本和声明过的实时弹幕、醒目留言、付费礼物或上舰事件，跳过补回和重复编号，输出 `note` 与 `highlight` 建议。v2 使用复数 `settings` 对象，还能核对组件数值和时间间隔。演练不会向外发送任何动作。
+同一个 [模拟事件文件](examples/replay.json) 可用于旧包格式 1 和 2。格式 1 读取可选的单数 `setting` 短文本和声明过的实时弹幕、醒目留言、付费礼物或上舰事件，跳过补回和重复编号，输出 `note` 与 `highlight` 建议。格式 2 使用复数 `settings` 对象，还能核对组件数值和时间间隔。演练不会向外发送任何动作。
 
-## SDK v1 兼容指南
+## 桌面包格式 1 兼容指南
 
-主播从「偏好设置 → 扩展与诊断」安装单个 `.dhplugin` 文件。开发者可以单独分发插件，无需修改弹幕姬、注册 Rust 服务或注入网页。SDK v1 适合私有提醒、弹幕整理和需要主播点头才能上屏的文案。内置设备驱动和开播控制保留在应用内。
+主播从「偏好设置 → 扩展与诊断」安装单个 `.dhplugin` 文件。开发者可以单独分发插件，无需修改弹幕姬、注册 Rust 服务或注入网页。旧格式 1 适合私有提醒、弹幕整理和需要主播点头才能上屏的文案。内置设备驱动和开播控制保留在应用内。
 
 [安装、授权与分发](starter/README.md) · [清单 Schema](manifest.schema.json) · [模块接口](#模块接口) · [运行边界](#运行边界)
 
@@ -81,7 +81,7 @@ const trial: Scenario = desktopProject(asScenario(events));
 
 1. 复制一个清单，换用自己的反向域名 ID、作者和说明。ID 至少两段，每段仅小写英文字母、数字或连字符。保持 ID 稳定，每次更新递增 SemVer 版本。应用版本范围使用 Rust `semver::VersionReq` 语法。
 2. 用任意能生成无导入 WebAssembly 的工具实现下述三个导出。只声明必要的权限。说明里写清参数含义、单位和默认值。
-3. 生成单文件包。已有 `.wasm` 时，需要 Node.js 20 或更高版本，保留本目录的 [pack.mjs](pack.mjs) 和配套模块。打包、静态检查和签名不执行插件代码，输出路径需为新文件。
+3. 生成单文件包。已有 `.wasm` 时，需要 Node.js 20 或更高版本，保留本目录的 [打包工具](https://github.com/libra-co/danmakuhime-plugins/blob/main/src/sdk/pack.mts) 和配套模块。打包、静态检查和签名不执行插件代码，输出路径需为新文件。
 
 ```sh
 node sdk/pack.mjs pack my-plugin.json my-plugin.wasm my-plugin.dhplugin
@@ -109,7 +109,7 @@ node sdk/pack.mjs check my-plugin-signed.dhplugin
 
 也可以将私钥路径作为 `pack` 的最后一个参数，一次完成打包和签名。签名覆盖规范化后的清单、权限与模块。宿主在首次安装时显示发布者公钥，主播应通过可信渠道核对。公开目录会核验登记的作者和撤回记录，未收录的包需另行核实来源。没有密钥找回服务。已签名版本只接受同一公钥签名的更新。未签名包允许手动安装，界面会提示风险。
 
-v1 包是 UTF-8 JSON，`wasm` 为标准 Base64，`publisher` 可省略。工具按照 `id, name, author, description, api, version, requires, permissions, wasm` 的顺序序列化无空格 JSON，权限按下表顺序排列并去重。签名消息为 ASCII 前缀 `DanmakuHime Extension v1\n`（末尾为换行字节）后接该 JSON 的 UTF-8 字节。公钥及签名编码为小写十六进制。安装页 SHA-256 指纹对包含可选 `publisher` 的规范化完整包计算，调整 JSON 缩进不会改变指纹。
+格式 1 的包是 UTF-8 JSON，`wasm` 为标准 Base64，`publisher` 可省略。工具按照 `id, name, author, description, api, version, requires, permissions, wasm` 的顺序序列化无空格 JSON，权限按下表顺序排列并去重。签名消息为 ASCII 前缀 `DanmakuHime Extension v1\n`（末尾为换行字节）后接该 JSON 的 UTF-8 字节。公钥及签名编码为小写十六进制。安装页 SHA-256 指纹对包含可选 `publisher` 的规范化完整包计算，调整 JSON 缩进不会改变指纹。
 
 安装前重新读取文件并核对预览指纹。0.5.3 更新和回退后均停用并撤销授权，可迁移同来源的兼容参数，保存上一个包与参数。插件包导出不含本机授权、参数或历史。个人备份单独加密。卸载影响该插件在本机所有账号和房间的记录，另存的文件继续保留。
 

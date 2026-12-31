@@ -2,7 +2,7 @@
   "id": "org.danmakuhime.watchdesk",
   "name": "设备巡检板",
   "description": "本场允许后，显示 OBS 当前场景、推流、录制和回放状态。未连接时私下提示，不会修改设备。",
-  "api": 3,
+  "sdk": 1,
   "version": "1.0.0",
   "author": "DanmakuHime",
   "requires": ">=0.5.4, <0.6.0",

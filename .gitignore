@@ -12,3 +12,12 @@ feedback/
 *.app/
 *.dmg
 *.mobileprovision
+
+/.build/
+/dist/
+/.preview/
+*.tsbuildinfo
+/DanmakuHime-Plugins.zip
+
+__pycache__/
+*.pyc

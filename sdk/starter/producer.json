@@ -2,7 +2,7 @@
   "id": "org.danmakuhime.producer",
   "name": "房管协作台",
   "description": "房管发「留片」或主播按键后，核对并转交剪辑建议。可和剪辑标记台配合，查看接收方处理结果。",
-  "api": 3,
+  "sdk": 1,
   "version": "1.0.0",
   "author": "DanmakuHime",
   "requires": ">=0.5.4, <0.6.0",

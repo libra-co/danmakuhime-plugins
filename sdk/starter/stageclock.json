@@ -2,7 +2,7 @@
   "id": "org.danmakuhime.stageclock",
   "name": "环节倒计时",
   "description": "在操作台或副屏启动 3 分钟或 10 分钟倒计时，按钮直接显示剩余时间。支持本场快捷键。",
-  "api": 3,
+  "sdk": 1,
   "version": "1.0.0",
   "author": "DanmakuHime",
   "requires": ">=0.5.4, <0.6.0",

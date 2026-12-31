@@ -2,7 +2,7 @@
   "id": "org.danmakuhime.earpiece",
   "name": "耳返提醒",
   "description": "将房管的「看私信」提醒、醒目留言提示或手动试听送到指定音频设备。需本场选择输出并逐次确认，不改变全局播报。",
-  "api": 3,
+  "sdk": 1,
   "version": "1.0.0",
   "author": "DanmakuHime",
   "requires": ">=0.5.4, <0.6.0",

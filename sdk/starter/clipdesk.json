@@ -2,7 +2,7 @@
   "id": "org.danmakuhime.clipdesk",
   "name": "剪辑标记台",
   "description": "右键弹幕按原时间申请标记，或保存当前 OBS 回放。房管口令「这里剪」可提议标记。你确认后才写入场次复盘。",
-  "api": 3,
+  "sdk": 1,
   "version": "1.0.0",
   "author": "DanmakuHime",
   "requires": ">=0.5.4, <0.6.0",

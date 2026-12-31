@@ -148,7 +148,7 @@
     }
   },
   "author": "DanmakuHime",
-  "api": 3,
+  "sdk": 1,
   "version": "1.0.0",
   "requires": ">=0.5.3, <0.6.0"
 }

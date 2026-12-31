@@ -21,7 +21,7 @@ node sdk/pack.mjs doctor next.dhplugin --host 0.5.3 --previous previous.dhplugin
 
 ### 清单旁边有 selector.wasm 时
 
-项目中的 v2 / v3 源清单请命名为 `manifest.json`。`doctor` 和 `check` 会一起静态检查同目录的 `selector.wasm`，不会执行模块。即使暂时没有独立的 `replay.json`，也可以检查源码。报告应显示 `guest: true`。随包演练状态应为 `manual`，没有随包演练时为 `external`。源码摘要可与同内容的未签名包对照。签名后摘要还包含署名，送审时请核对最终包。
+项目中的 SDK v1 源清单请命名为 `manifest.json`。`doctor` 和 `check` 会一起静态检查同目录的 `selector.wasm`，不会执行模块。即使暂时没有独立的 `replay.json`，也可以检查源码。报告应显示 `guest: true`。随包演练状态应为 `manual`，没有随包演练时为 `external`。源码摘要可与同内容的未签名包对照。签名后摘要还包含署名，送审时请核对最终包。
 
 以 `my-plugin` 为项目目录，先检查再生成新包。下面最后两条命令会运行模块，只用于已审阅并信任的代码。
 
@@ -83,7 +83,7 @@ node sdk/pack.mjs replay sdk/starter/rundown.json sdk/starter/rundown-migration-
 | `restart` | 重建执行实例，清除未完成计时、临时授权和撤销记录，保留房间私有数据与统计 |
 | `list` | 使用 `panel`、从 0 开始的 `block`、`op` 和从 0 开始的 `row`。`undo` 不需要行号。宿主只接受对应区块已声明的操作 |
 
-v2 和 v3 的每条模拟事件都可附带 `expect`。检查紧跟这条事件执行，失败时立即停止并指出字段，检查项不会发给插件。`data` 检查指定键的完整值，`absent` 检查键确实不存在，`metrics` 检查当前指标值。还可检查 `enabled`、`connected`、`reason` 和顺序完全相同的 `applied`。例如以下内容可直接用于流程单。
+规则插件的每条模拟事件都可附带 `expect`。检查紧跟这条事件执行，失败时立即停止并指出字段，检查项不会发给插件。`data` 检查指定键的完整值，`absent` 检查键确实不存在，`metrics` 检查当前指标值。还可检查 `enabled`、`connected`、`reason` 和顺序完全相同的 `applied`。例如以下内容可直接用于流程单。
 
 ```json
 {"events":[
@@ -129,12 +129,12 @@ Node 的 `check`、`pack`、`build` 和投稿检查不会实例化模块。`repl
 | --- | --- |
 | `cards` | 核对累计值、排行、面板和公开投影。检查 `overlay` 时不要把同一张卡的私有 `panel` 发给观众 |
 | `effects` | 模拟动作意图。真实设备、服务、发言和上屏仍由主播及宿主决定 |
-| `data` | v3 私有存储本轮结果。调试时可直接断言某个键的值 |
+| `data` | 私有存储本轮结果。调试时可直接断言某个键的值 |
 | `trace[].selected` | 选择器提出的规则。没有这个字段表示这一步没有调用选择器 |
 | `trace[].applied` | 通过本轮条件并执行到动作或写入阶段的规则编号 |
 | `trace[].skipped` | 跳过的规则和原因。常见原因是重复事件 `duplicate`、缺授权 `permission`、未订阅 `subscription`、选择器未选中 `selector`、条件不符 `condition`、逐人冷却 `member_cooldown` 和补回 `recovered` |
 
-提交场景最多 50 条事件。按时间顺序填写 `after` 秒数。同一来源的 `event_id` 代表同一条记录。主房间和额外频道使用独立身份范围。可以提供 `grants` 列出希望模拟的权限子集，缺少规则必需项时 v2 或 v3 插件在演练中暂停，恢复授权后才能继续执行。v1 可使用 `setting` 传入单个设置字符串。v2 和 v3 使用 `settings` 对象，字段定义见[类型声明](index.d.ts)。
+提交场景最多 50 条事件。按时间顺序填写 `after` 秒数。同一来源的 `event_id` 代表同一条记录。主房间和额外频道使用独立身份范围。可以提供 `grants` 列出希望模拟的权限子集，缺少规则必需项时 规则插件在演练中暂停，恢复授权后才能继续执行。旧格式 1 可使用 `setting` 传入单个设置字符串。规则插件使用 `settings` 对象，字段定义见[类型声明](https://github.com/libra-co/danmakuhime-plugins/blob/main/src/sdk/types.ts)。
 
 ## 可选的 WebAssembly 预算检查
 

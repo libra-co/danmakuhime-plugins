@@ -1,11 +1,11 @@
 {
-  "api": 2,
+  "sdk": 1,
   "id": "org.example.avcheck",
   "name": "声音与画面反馈",
   "author": "SDK 示例作者",
   "description": "按本场累计观众反馈，并生成私有排查待办。同一人对同一口令一分钟只计一次。",
   "version": "1.0.0",
-  "requires": ">=0.5.0, <0.6.0",
+  "requires": ">=0.5.1, <0.6.0",
   "permissions": [
     "chat",
     "identity",

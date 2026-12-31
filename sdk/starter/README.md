@@ -1,4 +1,8 @@
-# 从空目录做一个直播反馈插件
+# 从零做一个直播反馈插件
+
+[下载 SDK v1 工具箱](https://libra-co.github.io/danmakuhime-plugins/DanmakuHime-Plugins.zip)，解压后进入 `DanmakuHime-Plugins` 目录。命令行只需 Node.js 20+。喜欢用编辑器写代码的作者可从 [TypeScript 模板](../TYPESCRIPT.md) 开始。
+
+新项目的清单统一写 `sdk: 1`。命令行会生成适配桌面应用的安装包。下文两个项目可任选其一。
 
 [剪辑交接、常客统计、设备巡检、耳返和计时示例](../STUDIO.md)适用于 0.5.4 及以上的兼容桌面版。
 
@@ -15,11 +19,11 @@ node sdk/pack.mjs replay flow/manifest.json sdk/starter/rundown-state.json
 node sdk/pack.mjs build flow/manifest.json flow/local.dhplugin
 ```
 
-首次准备投稿时，还需编写 README.md 和 LICENSE。详见[作者工具](../PUBLISHING.md)。下面用一个更简单的 v2 插件演示完整过程。
+首次准备投稿时，还需编写 README.md 和 LICENSE。详见[作者工具](../PUBLISHING.md)。下面用一个更简单的反馈插件演示完整过程。
 
 ## 先试一遍
 
-在公开仓库根目录可直接用 Node.js 20 及以上版本。创建目录后，按需要修改你自己的 `manifest.json`。
+在解压后的工具箱根目录可直接用 Node.js 20 及以上版本。创建目录后，按需要修改你自己的 `manifest.json`。
 
 ```sh
 node sdk/pack.mjs init avcheck dev.example.avcheck "我的署名" feedback
@@ -28,7 +32,7 @@ node sdk/pack.mjs build feedback/manifest.json feedback/avcheck.dhplugin
 node sdk/pack.mjs check feedback/avcheck.dhplugin
 ```
 
-如需在多个频道收集反馈和填写排查记录，可改用 [v3 模板](../v3.md)。
+如需在多个频道收集反馈和填写排查记录，可改用 [跨台模板](../API.md)。
 
 ### 使用可选的 Mac 工具箱
 
@@ -67,7 +71,7 @@ node sdk/pack.mjs check feedback/avcheck.dhplugin
 | 口令、签到、报名、计时、榜单、私有提醒和待办 | 使用清单和宿主计数。可用可选的无导入 WebAssembly 模块选择已声明规则 |
 | 定制面板、OBS 展示、动效 | 使用宿主的字段、按钮、计数、排行、进度和内置动效。不给插件注入网页或新开原生窗口的入口 |
 | 连接 OBS、VTube Studio 或外部文字服务 | 只能请求已定义的动作。设备目标由主播配置。外部文字服务须逐次确认，结果供主播查看 |
-| 在已连接的额外频道收集互动 | [SDK v3](../v3.md) 支持已授权来源的弹幕与部分支持事件，连接变化需要重新授权 |
+| 在已连接的额外频道收集互动 | [SDK v1](../API.md) 支持已授权来源的弹幕与部分支持事件，连接变化需要重新授权 |
 | 新增直播平台、编写采集或音频滤镜 | 当前 SDK 没有这些接口。内置平台、采集和推流模块由应用维护 |
 
-完整事件、字段、权限与限制见 [SDK v2](../v2.md)。`index.d.ts` 是清单与数据格式的类型声明。应用内部的 IPC、数据库和事件总线不属于对外 API。
+完整事件、字段、权限与限制见 [规则与组件](../RULES.md)。工具箱内的 `sdk/types.d.ts` 是可单独使用的清单与数据格式类型声明。应用内部的 IPC、数据库和事件总线不属于对外 API。
