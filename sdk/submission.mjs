@@ -123,7 +123,21 @@ export function checked(snapshot, catalog) {
     const result = tool("market", "check-folder", snapshot.account, dir, prior);
     const digest = result.split(" ")[2];
     assert(/^[a-f0-9]{64}$/.test(digest), "本机预检未返回安装包摘要");
-    return { ...snapshot, digest };
+    const file = snapshot.files.find((f) => f.name.endsWith(".dhplugin"));
+    const replay = JSON.parse(
+      snapshot.files.find((f) => f.name === "replay.json").bytes,
+    );
+    const checks = (Array.isArray(replay) ? replay : replay.events).filter(
+      (e) => e.expect,
+    ).length;
+    const requiresRun = !!JSON.parse(file.bytes).wasm;
+    return {
+      ...snapshot,
+      digest,
+      materials: "passed",
+      behavior: requiresRun ? "manual" : checks ? "verified" : "no_assertions",
+      checks,
+    };
   });
 }
 export function plan(user, folder, catalog = bundled()) {

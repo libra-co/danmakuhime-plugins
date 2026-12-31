@@ -1,0 +1,334 @@
+{
+  "id": "org.danmakuhime.clipdesk",
+  "name": "剪辑标记台",
+  "description": "右键弹幕按原时间申请标记，或保存当前 OBS 回放。房管口令「这里剪」可提议标记。你确认后才写入场次复盘。",
+  "api": 3,
+  "version": "1.0.0",
+  "author": "DanmakuHime",
+  "requires": ">=0.5.4, <0.6.0",
+  "permissions": [
+    "panels",
+    "private_data",
+    "controls",
+    "chat",
+    "roles",
+    "timeline",
+    "replay",
+    "receipts",
+    "handoff",
+    "tasks"
+  ],
+  "program": {
+    "data": {
+      "version": 1,
+      "quota": 16384
+    },
+    "panels": [
+      {
+        "id": "board",
+        "title": "剪辑标记台",
+        "columns": 2,
+        "accent": "#187f75",
+        "blocks": [
+          {
+            "kind": "button",
+            "label": "标记此刻",
+            "rule": "now",
+            "indicator": "now_status",
+            "display": "status"
+          },
+          {
+            "kind": "button",
+            "label": "保存回放",
+            "rule": "replay",
+            "indicator": "replay_status",
+            "display": "status"
+          },
+          {
+            "kind": "input",
+            "rule": "selected",
+            "label": "补充标记标题",
+            "span": 2
+          },
+          {
+            "kind": "input",
+            "rule": "idea",
+            "label": "收为剪辑待办",
+            "span": 2
+          },
+          {
+            "kind": "data",
+            "label": "最近提议标记",
+            "key": "suggestion"
+          },
+          {
+            "kind": "data",
+            "label": "最近剪辑待办",
+            "key": "task_status"
+          }
+        ]
+      }
+    ],
+    "rules": [
+      {
+        "id": "now",
+        "on": "button",
+        "label": "标记此刻",
+        "effect": "marker",
+        "clip": {
+          "before": 25,
+          "after": 15
+        },
+        "text": "主播标记"
+      },
+      {
+        "id": "replay",
+        "on": "button",
+        "label": "保存 OBS 回放",
+        "effect": "save_replay",
+        "clip": {
+          "before": 30,
+          "after": 5
+        },
+        "text": "精彩回放"
+      },
+      {
+        "id": "selected",
+        "on": "button",
+        "label": "按原时间提议标记",
+        "topic": "clip",
+        "form": true,
+        "effect": "marker",
+        "clip": {
+          "before": 25,
+          "after": 15
+        },
+        "text": "{input}"
+      },
+      {
+        "id": "idea",
+        "on": "button",
+        "label": "收为剪辑待办",
+        "form": true,
+        "topic": "clip",
+        "effect": "task",
+        "text": "{input}"
+      },
+      {
+        "id": "via_mod",
+        "on": "chat",
+        "role": "moderators",
+        "equals": "这里剪",
+        "effect": "marker",
+        "clip": {
+          "before": 25,
+          "after": 15
+        },
+        "text": "房管推荐片段",
+        "cooldown": 4
+      },
+      {
+        "id": "on_via_mod",
+        "on": "receipt",
+        "receipt_for": "via_mod",
+        "write": {
+          "key": "suggestion",
+          "op": "capture"
+        }
+      },
+      {
+        "id": "on_now",
+        "on": "receipt",
+        "receipt_for": "now",
+        "write": {
+          "key": "now_status",
+          "op": "capture"
+        }
+      },
+      {
+        "id": "on_replay",
+        "on": "receipt",
+        "receipt_for": "replay",
+        "write": {
+          "key": "replay_status",
+          "op": "capture"
+        }
+      },
+      {
+        "id": "on_selected",
+        "on": "receipt",
+        "receipt_for": "selected",
+        "write": {
+          "key": "suggestion",
+          "op": "capture"
+        }
+      },
+      {
+        "id": "on_idea",
+        "on": "receipt",
+        "receipt_for": "idea",
+        "write": {
+          "key": "task_status",
+          "op": "capture"
+        }
+      }
+    ],
+    "places": {
+      "tasks": ["board"],
+      "sidebar": ["board"],
+      "shortcuts": ["now", "replay"],
+      "messages": ["selected"],
+      "actions": ["selected", "idea"]
+    },
+    "demo": {
+      "events": [
+        {
+          "after": 1,
+          "kind": "chat",
+          "content": "这里剪",
+          "role": "viewer",
+          "expect": {
+            "applied": []
+          }
+        },
+        {
+          "after": 2,
+          "kind": "chat",
+          "content": "这里剪",
+          "role": "moderator",
+          "expect": {
+            "applied": ["via_mod"]
+          }
+        },
+        {
+          "after": 3,
+          "kind": "button",
+          "content": "now",
+          "expect": {
+            "applied": ["now"]
+          }
+        },
+        {
+          "after": 4,
+          "kind": "button",
+          "content": "replay",
+          "expect": {
+            "applied": ["replay"]
+          }
+        },
+        {
+          "after": 5,
+          "kind": "button",
+          "content": "selected",
+          "input": "麦克风对比",
+          "expect": {
+            "applied": ["selected"]
+          }
+        },
+        {
+          "after": 6,
+          "kind": "button",
+          "content": "idea",
+          "input": "第二幕切换",
+          "details": {
+            "topic": "clip",
+            "reference": "example",
+            "count": 1,
+            "at": 1727971200
+          },
+          "expect": {
+            "applied": ["idea"]
+          }
+        },
+        {
+          "after": 7,
+          "kind": "receipt",
+          "content": "completed",
+          "details": {
+            "rule": "via_mod",
+            "effect": "marker",
+            "status": "completed",
+            "reference": "demo-via_mod"
+          },
+          "expect": {
+            "applied": ["on_via_mod"],
+            "data": {
+              "suggestion": "completed"
+            }
+          }
+        },
+        {
+          "after": 8,
+          "kind": "receipt",
+          "content": "queued",
+          "details": {
+            "rule": "now",
+            "effect": "marker",
+            "status": "queued",
+            "reference": "demo-now"
+          },
+          "expect": {
+            "applied": ["on_now"],
+            "data": {
+              "now_status": "queued"
+            }
+          }
+        },
+        {
+          "after": 9,
+          "kind": "receipt",
+          "content": "failed",
+          "details": {
+            "rule": "replay",
+            "effect": "save_replay",
+            "status": "failed",
+            "reference": "demo-replay"
+          },
+          "expect": {
+            "applied": ["on_replay"],
+            "data": {
+              "replay_status": "failed"
+            }
+          }
+        },
+        {
+          "after": 10,
+          "kind": "receipt",
+          "content": "queued",
+          "details": {
+            "rule": "selected",
+            "effect": "marker",
+            "status": "queued",
+            "reference": "demo-selected"
+          },
+          "expect": {
+            "applied": ["on_selected"],
+            "data": {
+              "suggestion": "queued"
+            }
+          }
+        },
+        {
+          "after": 11,
+          "kind": "receipt",
+          "content": "completed",
+          "details": {
+            "rule": "idea",
+            "effect": "task",
+            "status": "completed",
+            "reference": "demo-idea"
+          },
+          "expect": {
+            "applied": ["on_idea"],
+            "data": {
+              "task_status": "completed",
+              "now_status": "queued",
+              "replay_status": "failed",
+              "suggestion": "queued"
+            }
+          }
+        }
+      ]
+    }
+  }
+}

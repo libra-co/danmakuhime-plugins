@@ -7,7 +7,7 @@ import { verifyPackage } from "./catalog.mjs";
 export async function replayPackage(
   input,
   scenario,
-  { allowWasm = false, trace = false, measure = false } = {},
+  { allowWasm = false, trace = false, measure = false, delivery = false } = {},
 ) {
   const pkg = normalize(input);
   if (Object.hasOwn(input, "publisher"))
@@ -22,7 +22,7 @@ export async function replayPackage(
     )
   )
     throw Error("检查项和状态控制需要 SDK v2 或 v3");
-  if (!pkg.wasm) return simulate(pkg, scenario, { trace });
+  if (!pkg.wasm) return simulate(pkg, scenario, { trace, delivery });
   if (allowWasm !== true)
     throw Error(
       "包内含 WebAssembly，未执行。确认来源可信后才可使用 --allow-wasm。",
@@ -32,6 +32,7 @@ export async function replayPackage(
     pkg,
     scenario,
     trace: !!trace,
+    delivery: !!delivery,
     measure: !browser && measure === true,
   };
   const url = new URL("./worker.mjs", import.meta.url);

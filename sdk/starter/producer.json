@@ -1,0 +1,130 @@
+{
+  "id": "org.danmakuhime.producer",
+  "name": "房管协作台",
+  "description": "房管发「留片」或主播按键后，核对并转交剪辑建议。可和剪辑标记台配合，查看接收方处理结果。",
+  "api": 3,
+  "version": "1.0.0",
+  "author": "DanmakuHime",
+  "requires": ">=0.5.4, <0.6.0",
+  "permissions": [
+    "panels",
+    "private_data",
+    "controls",
+    "chat",
+    "roles",
+    "handoff",
+    "receipts"
+  ],
+  "program": {
+    "data": {
+      "version": 1,
+      "quota": 16384
+    },
+    "panels": [
+      {
+        "id": "board",
+        "title": "房管协作台",
+        "columns": 2,
+        "accent": "#187f75",
+        "blocks": [
+          {
+            "kind": "button",
+            "label": "交给剪辑",
+            "rule": "send",
+            "indicator": "state",
+            "display": "status"
+          },
+          {
+            "kind": "data",
+            "key": "state",
+            "label": "本次转交",
+            "span": 2
+          }
+        ]
+      }
+    ],
+    "rules": [
+      {
+        "id": "request",
+        "on": "chat",
+        "role": "moderators",
+        "equals": "留片",
+        "topic": "clip",
+        "effect": "handoff",
+        "text": "房管建议保留这段内容",
+        "cooldown": 2
+      },
+      {
+        "id": "send",
+        "on": "button",
+        "label": "交给剪辑",
+        "topic": "clip",
+        "effect": "handoff",
+        "text": "主播选中的高光片段"
+      },
+      {
+        "id": "seen",
+        "on": "receipt",
+        "write": {
+          "key": "state",
+          "op": "capture"
+        }
+      }
+    ],
+    "places": {
+      "tasks": ["board"],
+      "sidebar": ["board"],
+      "shortcuts": ["send"]
+    },
+    "demo": {
+      "events": [
+        {
+          "after": 1,
+          "kind": "chat",
+          "content": "留片",
+          "role": "viewer",
+          "expect": {
+            "applied": []
+          }
+        },
+        {
+          "after": 2,
+          "kind": "chat",
+          "content": "留片",
+          "role": "moderator",
+          "expect": {
+            "applied": ["request"]
+          }
+        },
+        {
+          "after": 3,
+          "kind": "button",
+          "content": "send",
+          "expect": {
+            "applied": ["send"]
+          }
+        },
+        {
+          "after": 4,
+          "kind": "receipt",
+          "content": "accepted",
+          "expect": {
+            "data": {
+              "state": "accepted"
+            }
+          }
+        },
+        {
+          "after": 5,
+          "kind": "receipt",
+          "content": "completed",
+          "expect": {
+            "data": {
+              "state": "completed"
+            }
+          }
+        }
+      ]
+    }
+  }
+}

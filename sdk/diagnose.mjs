@@ -1,6 +1,6 @@
 // Portable checks for editors and CI. Never instantiate a submitted guest.
 // Results deliberately omit demo text, field values and service contents.
-import { normalize } from "./contract.mjs";
+import { normalize, priorPackage } from "./contract.mjs";
 import { upgrade, supportsPackage, versionParts } from "./versions.mjs";
 import { verifyPackage, fingerprint } from "./catalog.mjs";
 import { simulate } from "./replay.mjs";
@@ -8,9 +8,9 @@ import { simulate } from "./replay.mjs";
 export async function diagnose(input, { host, previous } = {}) {
   let code = "MANIFEST";
   const result = { ok: false, host };
-  async function validate(source) {
+  async function validate(source, legacy = false) {
     code = "MANIFEST";
-    const pkg = normalize(source);
+    const pkg = legacy ? priorPackage(source) : normalize(source);
     if (Object.hasOwn(source, "publisher")) {
       code = "SIGNATURE";
       await verifyPackage(pkg, source.publisher);
@@ -35,7 +35,13 @@ export async function diagnose(input, { host, previous } = {}) {
     if (!supportsPackage(pkg, host))
       throw Error("不支持指定的弹幕姬版本，请核对 requires 和 API。");
     if (previous !== undefined) {
-      const old = await validate(previous);
+      const old = await validate(previous, true);
+      let invalidDefaults = false;
+      try {
+        normalize(previous);
+      } catch {
+        invalidDefaults = true;
+      }
       code = "UPGRADE";
       if (old.publisher) upgrade(old, pkg);
       else upgrade(old, { ...pkg, publisher: undefined });
@@ -43,9 +49,10 @@ export async function diagnose(input, { host, previous } = {}) {
       const fields = pkg.program?.fields ?? [],
         prior = old.program?.fields ?? [];
       const canReuse =
-        !!old.publisher ||
-        (JSON.stringify(old.program) === JSON.stringify(pkg.program) &&
-          old.wasm === pkg.wasm);
+        !invalidDefaults &&
+        (!!old.publisher ||
+          (JSON.stringify(old.program) === JSON.stringify(pkg.program) &&
+            old.wasm === pkg.wasm));
       const retained = prior
         .filter(
           (f) =>
@@ -54,6 +61,7 @@ export async function diagnose(input, { host, previous } = {}) {
         .map((f) => f.id);
       result.upgrade = {
         from: old.version,
+        ...(invalidDefaults ? { invalidDefaults: true } : {}),
         added: diff(pkg.permissions, old.permissions),
         removed: diff(old.permissions, pkg.permissions),
         retained,
@@ -76,6 +84,7 @@ export async function diagnose(input, { host, previous } = {}) {
     const sample = pkg.program?.demo;
     result.demo = {
       events: sample?.events.length ?? 0,
+      checks: sample?.events.filter((e) => e.expect).length ?? 0,
       status: !sample ? "external" : pkg.wasm ? "manual" : "failed",
     };
     if (sample && !pkg.wasm) {

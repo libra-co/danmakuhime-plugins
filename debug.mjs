@@ -1,3 +1,4 @@
+import { buttonCaption, privateText } from "./sdk/display.mjs";
 // Local developer preview. File contents are only read into memory.
 import {
   $,
@@ -13,6 +14,7 @@ import {
   node,
   save,
 } from "./ui.mjs";
+import { mountFlow } from "./sdk/flow-view.mjs";
 import { asScenario } from "./sdk/scenario.mjs";
 import { openDesktopExport } from "./desktop.mjs";
 import { normalize } from "./sdk/contract.mjs";
@@ -60,8 +62,14 @@ const labels = {
   service_result: "服务回执",
   like: "点赞",
   share: "分享",
+  devices: "设备状态",
+  history: "历史汇总",
+  receipt: "执行结果",
   pk: "PK 动态",
   timer: "计时器",
+  devices: "设备状态",
+  receipt: "操作回执",
+  history: "历史汇总",
 };
 const empty = {
   events: [{ kind: "chat", viewer: "A", content: "你好", after: 0 }],
@@ -284,7 +292,7 @@ function block(b, canInteract, panel, index) {
     addList(box, b, panel, index, append, locked);
   } else if (b.kind === "button" && canInteract) {
     box.classList.add("lab-control");
-    const btn = button(b.label, "btn", () => manual());
+    const btn = button(buttonCaption(b), "btn", () => manual());
     btn.disabled = locked;
     box.append(btn);
   } else if (b.kind === "input" && canInteract) {
@@ -298,7 +306,7 @@ function block(b, canInteract, panel, index) {
     box.append(node("label", "", b.label, f), submit);
   } else {
     box.append(node("small", "", b.label));
-    if (b.kind === "data") box.append(node("span", "", b.text || "—"));
+    if (b.kind === "data") box.append(node("span", "", privateText(b) || "—"));
     if (b.kind === "ring" && b.goal > 0) box.append(ring(b, "var(--color)"));
     if (b.kind === "value" || b.kind === "bar" || b.kind === "ring")
       box.append(
@@ -523,7 +531,7 @@ $("#restore").onclick = () => {
 };
 $("#desktop-events").onclick = () => {
   try {
-    openDesktopExport(scenario());
+    openDesktopExport(scenario(), pkg);
   } catch (e) {
     fail(e);
   }
@@ -533,6 +541,23 @@ $("#save").onclick = () => {
     save("replay.json", scenario());
   } catch (e) {
     fail(e);
+  }
+};
+let loadedFlow = false;
+$("#flows").ontoggle = async () => {
+  if (loadedFlow || !$("#flows").open) return;
+  loadedFlow = true;
+  const container = $("#flow-surface");
+  try {
+    const [sender, receiver, plan] = await Promise.all(
+      ["starter/producer.json", "starter/clipdesk.json", "flow.json"].map((k) =>
+        json("sdk/" + k),
+      ),
+    );
+    mountFlow(container, { sender, receiver, plan });
+  } catch {
+    loadedFlow = false;
+    container.textContent = "无法加载联动示例，请核对工具箱文件后重新打开。";
   }
 };
 $("#last").onclick = () => void preview();

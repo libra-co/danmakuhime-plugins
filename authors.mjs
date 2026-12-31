@@ -162,9 +162,12 @@ async function inspect() {
             check.host +
             " · " +
             (check.demo.status === "verified"
-              ? "随包演练通过"
+              ? "随包演练通过 · " +
+                (check.demo.checks
+                  ? check.demo.checks + " 条含断言"
+                  : "尚未提供断言")
               : check.demo.status === "manual"
-                ? "含模块，需手动核对随包演练"
+                ? "材料通过，模块行为待验。来源可信后在本机运行 audit --allow-wasm"
                 : "需另附演练文件"),
         ),
         check.upgrade

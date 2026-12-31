@@ -5,3 +5,8 @@ export function desktopEvents(input: unknown): {
   events: ReplayEvent[];
   hasOptions: boolean;
 };
+export function minimumDesktop(
+  pkg: { api: number; requires: string } | null,
+  input: unknown,
+  project?: boolean,
+): string | null;

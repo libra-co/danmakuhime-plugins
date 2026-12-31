@@ -1,0 +1,95 @@
+{
+  "steps": [
+    {
+      "at": 0,
+      "to": "sender",
+      "event": {
+        "kind": "chat",
+        "role": "viewer",
+        "content": "留片"
+      },
+      "expect": {
+        "outcomes": ["ignored"],
+        "pending": 0
+      }
+    },
+    {
+      "at": 1,
+      "to": "sender",
+      "event": {
+        "kind": "chat",
+        "role": "moderator",
+        "content": "留片"
+      },
+      "expect": {
+        "outcomes": ["queued"],
+        "queue": [
+          {
+            "reference": "request-1",
+            "effect": "handoff"
+          }
+        ]
+      }
+    },
+    {
+      "at": 2,
+      "forward": {
+        "reference": "request-1",
+        "rule": "idea"
+      },
+      "expect": {
+        "queue": [
+          {
+            "actor": "receiver",
+            "original": 1,
+            "effect": "task",
+            "reference": "request-2"
+          }
+        ],
+        "data": {
+          "sender": {
+            "state": "accepted"
+          }
+        }
+      }
+    },
+    {
+      "at": 140,
+      "resolve": {
+        "reference": "request-2",
+        "result": "completed"
+      },
+      "expect": {
+        "pending": 0,
+        "data": {
+          "sender": {
+            "state": "completed"
+          }
+        }
+      }
+    },
+    {
+      "at": 150,
+      "event": {
+        "kind": "button",
+        "content": "send"
+      },
+      "expect": {
+        "pending": 1
+      }
+    },
+    {
+      "at": 270,
+      "wait": true,
+      "expect": {
+        "expired": ["request-3"],
+        "pending": 0,
+        "data": {
+          "sender": {
+            "state": "expired"
+          }
+        }
+      }
+    }
+  ]
+}

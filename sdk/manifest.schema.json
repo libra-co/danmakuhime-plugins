@@ -42,17 +42,13 @@
       "minLength": 1
     },
     "api": {
-      "enum": [
-        1,
-        2,
-        3
-      ]
+      "enum": [1, 2, 3]
     },
     "requires": {
       "type": "string",
       "minLength": 1,
       "maxLength": 120,
-      "description": "Rust VersionReq, separate intervals with commas. For new capabilities use >=0.5.3, <0.6.0."
+      "description": "Rust VersionReq. For the new studio events, effects and dynamic controls use >=0.5.4, <0.6.0."
     },
     "permissions": {
       "type": "array",
@@ -86,7 +82,13 @@
           "panels",
           "service_result",
           "social",
-          "handoff"
+          "handoff",
+          "timeline",
+          "replay",
+          "devices",
+          "audio_route",
+          "history",
+          "receipts"
         ]
       }
     },
@@ -98,10 +100,7 @@
     "publisher": {
       "type": "object",
       "additionalProperties": false,
-      "required": [
-        "key",
-        "signature"
-      ],
+      "required": ["key", "signature"],
       "properties": {
         "key": {
           "type": "string",
@@ -116,9 +115,7 @@
     "program": {
       "type": "object",
       "additionalProperties": false,
-      "required": [
-        "rules"
-      ],
+      "required": ["rules"],
       "properties": {
         "rules": {
           "type": "array",
@@ -126,10 +123,7 @@
           "maxItems": 24,
           "items": {
             "type": "object",
-            "required": [
-              "id",
-              "on"
-            ],
+            "required": ["id", "on"],
             "additionalProperties": false,
             "properties": {
               "id": {
@@ -173,7 +167,10 @@
                   "button",
                   "source_chat",
                   "source_support",
-                  "service_result"
+                  "service_result",
+                  "devices",
+                  "history",
+                  "receipt"
                 ]
               },
               "effect": {
@@ -187,6 +184,9 @@
                   "vts_hotkey",
                   "reply",
                   "speech",
+                  "marker",
+                  "save_replay",
+                  "routed_speech",
                   "service",
                   "hearts",
                   "confetti",
@@ -196,16 +196,10 @@
                 ]
               },
               "role": {
-                "enum": [
-                  "owner",
-                  "moderators"
-                ]
+                "enum": ["owner", "moderators"]
               },
               "once": {
-                "enum": [
-                  "day",
-                  "session"
-                ]
+                "enum": ["day", "session"]
               },
               "cooldown": {
                 "type": "integer",
@@ -232,11 +226,7 @@
                 "type": "string"
               },
               "platform": {
-                "enum": [
-                  "bilibili",
-                  "twitch",
-                  "youtube"
-                ]
+                "enum": ["bilibili", "twitch", "youtube"]
               },
               "service": {
                 "type": "string",
@@ -255,10 +245,7 @@
                   },
                   "equals": {}
                 },
-                "required": [
-                  "key",
-                  "equals"
-                ]
+                "required": ["key", "equals"]
               },
               "write": {
                 "type": "object",
@@ -274,30 +261,25 @@
                       "remove",
                       "capture",
                       "increment",
-                      "append"
+                      "append",
+                      "countdown",
+                      "leaders"
                     ]
                   },
                   "value": {}
                 },
-                "required": [
-                  "key",
-                  "op"
-                ],
+                "required": ["key", "op"],
                 "allOf": [
                   {
                     "if": {
                       "properties": {
                         "op": {
-                          "enum": [
-                            "increment"
-                          ]
+                          "enum": ["increment"]
                         }
                       }
                     },
                     "then": {
-                      "required": [
-                        "value"
-                      ],
+                      "required": ["value"],
                       "properties": {
                         "value": {
                           "type": "integer",
@@ -311,16 +293,12 @@
                     "if": {
                       "properties": {
                         "op": {
-                          "enum": [
-                            "set"
-                          ]
+                          "enum": ["set"]
                         }
                       }
                     },
                     "then": {
-                      "required": [
-                        "value"
-                      ],
+                      "required": ["value"],
                       "properties": {
                         "value": {
                           "not": {
@@ -334,7 +312,7 @@
                     "if": {
                       "properties": {
                         "op": {
-                          "const": "append"
+                          "enum": ["append", "leaders", "capture", "remove"]
                         }
                       }
                     },
@@ -342,6 +320,25 @@
                       "properties": {
                         "value": {
                           "type": "null"
+                        }
+                      }
+                    }
+                  },
+                  {
+                    "if": {
+                      "properties": {
+                        "op": {
+                          "const": "countdown"
+                        }
+                      }
+                    },
+                    "then": {
+                      "required": ["value"],
+                      "properties": {
+                        "value": {
+                          "type": "integer",
+                          "minimum": 1,
+                          "maximum": 86400
                         }
                       }
                     }
@@ -358,18 +355,47 @@
                   },
                   "equals": {}
                 },
-                "required": [
-                  "key",
-                  "equals"
-                ]
+                "required": ["key", "equals"]
+              },
+              "clip": {
+                "type": "object",
+                "additionalProperties": false,
+                "properties": {
+                  "before": { "type": "integer", "minimum": 0, "maximum": 600 },
+                  "after": { "type": "integer", "minimum": 0, "maximum": 600 }
+                },
+                "required": ["before", "after"],
+                "not": {
+                  "properties": {
+                    "before": { "const": 0 },
+                    "after": { "const": 0 }
+                  }
+                }
+              },
+              "daily_keyword": { "type": "boolean" },
+              "receipt_for": {
+                "type": "string",
+                "pattern": "^[a-z0-9_]{1,40}$"
+              },
+              "topic": {
+                "enum": ["clip", "request", "question", "thanks"]
               }
             },
             "allOf": [
               {
                 "if": {
-                  "required": [
-                    "disabled_when"
-                  ]
+                  "required": ["daily_keyword"],
+                  "properties": { "daily_keyword": { "const": true } }
+                },
+                "then": { "properties": { "on": { "const": "history" } } }
+              },
+              {
+                "if": { "required": ["receipt_for"] },
+                "then": { "properties": { "on": { "const": "receipt" } } }
+              },
+              {
+                "if": {
+                  "required": ["disabled_when"]
                 },
                 "then": {
                   "properties": {
@@ -381,9 +407,7 @@
               },
               {
                 "if": {
-                  "required": [
-                    "write"
-                  ],
+                  "required": ["write"],
                   "properties": {
                     "on": {
                       "const": "button"
@@ -398,9 +422,7 @@
                   }
                 },
                 "then": {
-                  "required": [
-                    "form"
-                  ],
+                  "required": ["form"],
                   "properties": {
                     "form": {
                       "const": true
@@ -417,12 +439,7 @@
           "items": {
             "type": "object",
             "additionalProperties": false,
-            "required": [
-              "id",
-              "label",
-              "kind",
-              "default"
-            ],
+            "required": ["id", "label", "kind", "default"],
             "properties": {
               "id": {
                 "type": "string",
@@ -432,19 +449,10 @@
                 "type": "string"
               },
               "kind": {
-                "enum": [
-                  "number",
-                  "text",
-                  "toggle",
-                  "money"
-                ]
+                "enum": ["number", "text", "toggle", "money"]
               },
               "default": {
-                "type": [
-                  "string",
-                  "boolean",
-                  "integer"
-                ]
+                "type": ["string", "boolean", "integer"]
               }
             }
           }
@@ -455,12 +463,7 @@
           "items": {
             "type": "object",
             "additionalProperties": false,
-            "required": [
-              "id",
-              "title",
-              "kind",
-              "unit"
-            ],
+            "required": ["id", "title", "kind", "unit"],
             "properties": {
               "id": {
                 "type": "string",
@@ -470,28 +473,16 @@
                 "type": "string"
               },
               "kind": {
-                "enum": [
-                  "progress",
-                  "ranking",
-                  "counter"
-                ]
+                "enum": ["progress", "ranking", "counter"]
               },
               "unit": {
-                "enum": [
-                  "count",
-                  "points",
-                  "cents",
-                  "seconds"
-                ]
+                "enum": ["count", "points", "cents", "seconds"]
               },
               "goal": {
                 "type": "string"
               },
               "period": {
-                "enum": [
-                  "day",
-                  "session"
-                ]
+                "enum": ["day", "session"]
               },
               "draw": {
                 "type": "boolean"
@@ -600,16 +591,11 @@
                     "uniqueItems": true
                   }
                 },
-                "required": [
-                  "from"
-                ]
+                "required": ["from"]
               }
             }
           },
-          "required": [
-            "version",
-            "quota"
-          ]
+          "required": ["version", "quota"]
         },
         "panels": {
           "type": "array",
@@ -685,61 +671,46 @@
                     "actions": {
                       "type": "array",
                       "items": {
-                        "enum": [
-                          "first",
-                          "up",
-                          "down",
-                          "remove",
-                          "undo"
-                        ]
+                        "enum": ["first", "up", "down", "remove", "undo"]
                       },
                       "maxItems": 5,
                       "uniqueItems": true,
                       "not": {
-                        "const": [
-                          "undo"
-                        ]
+                        "const": ["undo"]
                       }
+                    },
+                    "indicator": {
+                      "type": "string",
+                      "pattern": "^[a-z0-9_]{1,40}$"
+                    },
+                    "display": {
+                      "enum": ["status", "countdown"]
                     }
                   },
-                  "required": [
-                    "kind",
-                    "label"
-                  ],
+                  "required": ["kind", "label"],
                   "allOf": [
                     {
                       "if": {
                         "properties": {
                           "kind": {
-                            "enum": [
-                              "value",
-                              "bar",
-                              "ranking",
-                              "ring"
-                            ]
+                            "enum": ["value", "bar", "ranking", "ring"]
                           }
                         }
                       },
                       "then": {
-                        "required": [
-                          "metric"
-                        ]
+                        "required": ["metric"]
                       }
                     },
                     {
                       "if": {
                         "properties": {
                           "kind": {
-                            "enum": [
-                              "data"
-                            ]
+                            "enum": ["data"]
                           }
                         }
                       },
                       "then": {
-                        "required": [
-                          "key"
-                        ],
+                        "required": ["key"],
                         "properties": {
                           "public": {
                             "const": false
@@ -751,17 +722,12 @@
                       "if": {
                         "properties": {
                           "kind": {
-                            "enum": [
-                              "button",
-                              "input"
-                            ]
+                            "enum": ["button", "input"]
                           }
                         }
                       },
                       "then": {
-                        "required": [
-                          "rule"
-                        ],
+                        "required": ["rule"],
                         "properties": {
                           "public": {
                             "const": false
@@ -778,9 +744,7 @@
                         }
                       },
                       "then": {
-                        "required": [
-                          "key"
-                        ],
+                        "required": ["key"],
                         "properties": {
                           "public": {
                             "const": false
@@ -800,26 +764,13 @@
               "appearance": {
                 "type": "object",
                 "additionalProperties": false,
-                "required": [
-                  "anchor",
-                  "width",
-                  "motion"
-                ],
+                "required": ["anchor", "width", "motion"],
                 "properties": {
                   "anchor": {
-                    "enum": [
-                      "left",
-                      "center",
-                      "right"
-                    ]
+                    "enum": ["left", "center", "right"]
                   },
                   "motion": {
-                    "enum": [
-                      "none",
-                      "fade",
-                      "rise",
-                      "pulse"
-                    ]
+                    "enum": ["none", "fade", "rise", "pulse"]
                   },
                   "width": {
                     "type": "integer",
@@ -829,13 +780,7 @@
                 }
               }
             },
-            "required": [
-              "id",
-              "title",
-              "columns",
-              "accent",
-              "blocks"
-            ]
+            "required": ["id", "title", "columns", "accent", "blocks"]
           }
         },
         "services": {
@@ -855,44 +800,30 @@
                 "maxLength": 48
               },
               "kind": {
-                "enum": [
-                  "assistant",
-                  "custom",
-                  "translate"
-                ]
+                "enum": ["assistant", "custom", "translate"]
               },
               "language": {
                 "type": "string",
                 "pattern": "^\\$[a-z0-9_]{1,40}$"
               }
             },
-            "required": [
-              "id",
-              "label",
-              "kind"
-            ],
+            "required": ["id", "label", "kind"],
             "if": {
               "properties": {
                 "kind": {
-                  "enum": [
-                    "translate"
-                  ]
+                  "enum": ["translate"]
                 }
               }
             },
             "then": {
-              "required": [
-                "language"
-              ]
+              "required": ["language"]
             }
           }
         },
         "demo": {
           "type": "object",
           "additionalProperties": false,
-          "required": [
-            "events"
-          ],
+          "required": ["events"],
           "properties": {
             "events": {
               "type": "array",
@@ -900,9 +831,7 @@
               "maxItems": 50,
               "items": {
                 "type": "object",
-                "required": [
-                  "kind"
-                ],
+                "required": ["kind"],
                 "properties": {
                   "kind": {
                     "enum": [
@@ -927,7 +856,10 @@
                       "restart",
                       "scope",
                       "access",
-                      "list"
+                      "list",
+                      "history",
+                      "devices",
+                      "receipt"
                     ]
                   }
                 }
@@ -939,9 +871,7 @@
     }
   },
   "dependentRequired": {
-    "publisher": [
-      "wasm"
-    ]
+    "publisher": ["wasm"]
   },
   "if": {
     "properties": {
@@ -952,36 +882,22 @@
   },
   "then": {
     "not": {
-      "required": [
-        "program"
-      ]
+      "required": ["program"]
     },
     "properties": {
       "permissions": {
         "items": {
-          "enum": [
-            "chat",
-            "support",
-            "names",
-            "notes",
-            "highlight"
-          ]
+          "enum": ["chat", "support", "names", "notes", "highlight"]
         },
         "allOf": [
           {
             "contains": {
-              "enum": [
-                "chat",
-                "support"
-              ]
+              "enum": ["chat", "support"]
             }
           },
           {
             "contains": {
-              "enum": [
-                "notes",
-                "highlight"
-              ]
+              "enum": ["notes", "highlight"]
             }
           }
         ]
@@ -989,9 +905,7 @@
     }
   },
   "else": {
-    "required": [
-      "program"
-    ]
+    "required": ["program"]
   },
   "allOf": [
     {

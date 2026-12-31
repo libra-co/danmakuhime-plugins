@@ -1,15 +1,17 @@
 // Only a deliberate click writes to the clipboard.
-import { desktopProject, desktopEvents } from "./sdk/scenario.mjs";
+import {
+  desktopProject,
+  desktopEvents,
+  minimumDesktop,
+} from "./sdk/scenario.mjs";
 import { button, message, node, save } from "./ui.mjs";
 
-export function openDesktopExport(input) {
+export function openDesktopExport(input, pkg) {
   const project = desktopProject(input);
   const { events, hasOptions } = desktopEvents(project);
-  const needsLab = events.some(
-    (e) =>
-      e.expect !== undefined ||
-      ["scope", "restart", "list", "access"].includes(e.kind),
-  );
+  const projectTarget = minimumDesktop(pkg, project, true),
+    eventTarget = minimumDesktop(pkg, project, false);
+  const label = (v) => (v ? v + " 起" : "请核对插件版本范围");
   const dialog = node("dialog", "desktop-export");
   const title = node("h2", "", "在弹幕姬里重放");
   title.id = "export-heading";
@@ -24,15 +26,13 @@ export function openDesktopExport(input) {
     hint = node("p", "sub");
   status.hidden = true;
   status.setAttribute("role", "status");
+  const instruction = node("p", "");
   let complete = true;
   const format = node("select");
   format.setAttribute("aria-label", "导出格式");
   format.append(
-    new Option("完整项目 · 0.5.2 起", "project"),
-    new Option(
-      needsLab ? "事件数组 · 含 0.5.2 专用操作" : "仅事件数组 · 兼容 0.5.1",
-      "events",
-    ),
+    new Option("完整项目 · " + label(projectTarget), "project"),
+    new Option("仅事件数组 · " + label(eventTarget), "events"),
   );
   const copy = button(
     "复制全部 " + events.length + " 条事件",
@@ -61,12 +61,18 @@ export function openDesktopExport(input) {
   );
   function choose() {
     complete = format.value === "project";
+    const required = complete ? projectTarget : eventTarget;
+    instruction.textContent = required
+      ? required === "0.5.1"
+        ? "请在已安装插件的「开发者 · 重放事件」中粘贴数组。"
+        : "请在兼容的弹幕姬 " +
+          required +
+          " 或更新版中，打开插件实验室，选择同一插件后导入演练。"
+      : "当前验收版本与这个插件及事件组合不兼容，请核对版本要求。";
     hint.textContent = complete
       ? "包含全部事件和本次模拟参数。请勿填入真实账号、密钥或观众信息。"
       : [
-          needsLab
-            ? "模拟换场、授权、重启和列表操作需要 0.5.2。"
-            : "0.5.1 请粘贴到已安装插件的「开发者 · 重放事件」。",
+          "仅导出事件。",
           hasOptions ? "此格式会省略顶层参数与模拟权限。" : "",
         ].join("");
     area.value = JSON.stringify(complete ? project : events, null, 2);
@@ -88,11 +94,7 @@ export function openDesktopExport(input) {
       "export-content",
       close,
       title,
-      node(
-        "p",
-        "",
-        "在弹幕姬 0.5.2 打开「插件实验室」，选择同一个插件，读取 JSON 或粘贴下面的内容，再点「运行模拟」。",
-      ),
+      instruction,
       node("div", "row", format),
       hint,
       area,

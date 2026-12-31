@@ -52,6 +52,9 @@ function mutate(schema, data, change, event) {
   const k = change.key;
   if (change.op === "remove") delete data[k];
   else if (change.op === "capture") data[k] = event.input ?? event.content;
+  else if (change.op === "countdown") data[k] = event.time + change.value;
+  else if (change.op === "leaders")
+    data[k] = structuredClone(event.details?.leaders ?? []);
   else if (change.op === "append") {
     const rows = (data[k] ??= []);
     if (!Array.isArray(rows)) throw Error("请检查列表所绑定的私有数据");
@@ -81,12 +84,25 @@ function format(rule, event, total, options, data) {
     yuan: (total / 100).toFixed(2),
   });
   if (event.input != null) tokens.input = event.input;
+  if (["devices", "receipt", "history"].includes(event.kind))
+    tokens.status = event.content;
   if (event.platform) tokens.platform = event.platform;
-  return clean(
-    rule.text.replace(/\{([^}]*)\}/g, (_, k) =>
+  const rendered = rule.text
+    .replace(/\{([^}]*)\}/g, (_, k) =>
       k.startsWith("data.") ? text(data[k.slice(5)]) : text(tokens[k]),
-    ),
-    160,
+    )
+    .replace(/\p{Cc}/gu, "");
+  if (rule.form && rule.effect === "marker" && [...rendered].length > 160)
+    throw new RangeError(
+      "剪辑标记含模板文字最多 160 字，请精简后重试或改用私人待办",
+    );
+  return short(
+    rendered,
+    ["note", "task"].includes(rule.effect)
+      ? 512
+      : rule.effect === "handoff"
+        ? 256
+        : 160,
   );
 }
 function disabled(r, data, ref) {
@@ -100,13 +116,33 @@ function disabled(r, data, ref) {
       (!Array.isArray(data[r.write.key]) || data[r.write.key].length >= 32))
   );
 }
-function panelBlocks(panel, cards, data, broadcast, lab, ref) {
+function panelBlocks(panel, cards, data, broadcast, lab, ref, clock = 0) {
   const blocks = panel.blocks
     .filter((b) => !broadcast || b.public)
     .map((b) => {
       const out = { kind: b.kind, span: b.span ?? 1, label: b.label };
       if (!broadcast) {
         out.public = !!b.public;
+        if (b.indicator) {
+          if (b.display === "countdown")
+            out.until =
+              Number.isSafeInteger(data[b.indicator]) && data[b.indicator] > 0
+                ? data[b.indicator]
+                : 0;
+          else out.indicator = text(data[b.indicator]);
+          if (out.until !== undefined)
+            out.remaining = Math.max(0, out.until - (1727971200 + clock));
+        }
+        if (
+          b.kind === "data" &&
+          lab.program.rules.some(
+            (r) =>
+              r.on === "receipt" &&
+              r.write?.key === b.key &&
+              r.write.op === "capture",
+          )
+        )
+          out.receipt = true;
         if (b.rule) {
           out.rule = b.rule;
           if (
@@ -207,7 +243,7 @@ function resultForSelector(response, api, rules) {
 export function simulate(
   manifest,
   scenario,
-  { select, reset, trace = false } = {},
+  { select, reset, trace = false, delivery = false } = {},
 ) {
   check(
     manifest.api !== 1 && (!manifest.wasm || typeof select === "function"),
@@ -270,6 +306,8 @@ export function simulate(
         connected: lab.connected,
         enabled: lab.enabled,
       });
+      if (delivery)
+        Object.assign(step, { saved: false, effectStart: effects.length });
       if (trace) steps.push(step);
     }
     const skip = (reason, rule) => {
@@ -291,6 +329,15 @@ export function simulate(
         skip("permission");
         continue;
       }
+      if (
+        v.kind === "button" &&
+        v.input &&
+        [...v.input].length > 160 &&
+        p.rules.some(
+          (r) => r.id === v.content && r.form && r.effect === "marker",
+        )
+      )
+        throw new RangeError("剪辑标记最多 160 字，请精简后重试或改用私人待办");
       const viewer = JSON.stringify([
         lab.storage.number,
         source,
@@ -310,6 +357,8 @@ export function simulate(
       ].includes(v.kind);
       const e = {
         kind: v.kind,
+        time: 1727971200 + time,
+        ...(v.details != null ? { details: v.details } : {}),
         platform,
         content: short(String(v.content ?? ""), 512),
         input: v.kind === "button" ? v.input : undefined,
@@ -397,6 +446,9 @@ export function simulate(
           (r.form &&
             (e.input == null || !e.input.trim() || /\p{Cc}/u.test(e.input))) ||
           (r.on === "button" && r.id !== e.content) ||
+          (r.receipt_for && r.receipt_for !== e.details?.rule) ||
+          (r.on === "history" &&
+            !!r.daily_keyword !== (e.details?.mode === "daily_keyword")) ||
           (r.enabled && !ref(r.enabled)) ||
           (r.minimum && e.cents < ref(r.minimum)) ||
           (r.equals && e.content.trim() !== String(ref(r.equals)).trim()) ||
@@ -491,6 +543,16 @@ export function simulate(
           skip("recovered", r.id);
           continue;
         }
+        if (
+          delivery &&
+          step &&
+          (r.write ||
+            (r.metric && r.add !== "read") ||
+            (proposal &&
+              (Object.keys(proposal.put ?? {}).length ||
+                proposal.remove?.length)))
+        )
+          step.saved = true;
         if (proposal !== undefined) {
           applyProposal(p.data, data, proposal);
           proposal = undefined;
@@ -506,7 +568,9 @@ export function simulate(
       }
     } catch (error) {
       failed = true;
-      throw Error("第 " + (index + 1) + " 条事件 · " + error.message);
+      throw Error("第 " + (index + 1) + " 条事件 · " + error.message, {
+        cause: error,
+      });
     } finally {
       lab.after(snapshot, v.kind);
       if (step)
@@ -578,7 +642,7 @@ export function simulate(
       unit: "count",
       top: [],
       goal: 0,
-      panel: panelBlocks(panel, cards, data, false, lab, ref),
+      panel: panelBlocks(panel, cards, data, false, lab, ref, clock),
       overlay: panelBlocks(panel, cards, data, true),
     });
   return {

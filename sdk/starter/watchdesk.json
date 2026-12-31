@@ -1,0 +1,76 @@
+{
+  "id": "org.danmakuhime.watchdesk",
+  "name": "设备巡检板",
+  "description": "本场允许后，显示 OBS 当前场景、推流、录制和回放状态。未连接时私下提示，不会修改设备。",
+  "api": 3,
+  "version": "1.0.0",
+  "author": "DanmakuHime",
+  "requires": ">=0.5.4, <0.6.0",
+  "permissions": ["panels", "private_data", "devices", "notes"],
+  "program": {
+    "data": {
+      "version": 1,
+      "quota": 16384
+    },
+    "panels": [
+      {
+        "id": "board",
+        "title": "设备巡检板",
+        "columns": 2,
+        "accent": "#187f75",
+        "blocks": [
+          {
+            "kind": "data",
+            "key": "health",
+            "label": "节目状态",
+            "span": 2
+          }
+        ]
+      }
+    ],
+    "rules": [
+      {
+        "id": "monitor",
+        "on": "devices",
+        "write": {
+          "key": "health",
+          "op": "capture"
+        }
+      },
+      {
+        "id": "offline",
+        "on": "devices",
+        "equals": "OBS 未连接或状态不可用",
+        "effect": "note",
+        "text": "请检查 OBS WebSocket 和录制状态",
+        "cooldown": 120
+      }
+    ],
+    "places": {
+      "tasks": ["board"],
+      "sidebar": ["board"]
+    },
+    "demo": {
+      "events": [
+        {
+          "after": 1,
+          "kind": "devices",
+          "content": "OBS 未连接或状态不可用",
+          "expect": {
+            "applied": ["monitor", "offline"]
+          }
+        },
+        {
+          "after": 2,
+          "kind": "devices",
+          "content": "访谈 · 推流中 · 录制中 · 回放可用",
+          "expect": {
+            "data": {
+              "health": "访谈 · 推流中 · 录制中 · 回放可用"
+            }
+          }
+        }
+      ]
+    }
+  }
+}

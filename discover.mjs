@@ -1,3 +1,4 @@
+import { matchesSearch } from "./sdk/discovery.mjs";
 import {
   $,
   all,
@@ -56,7 +57,7 @@ function updateClient() {
         : "当前版本无法安装，请先在线演练。");
   } catch {
     summary.textContent = version
-      ? "请输入完整版本号，如 0.5.3。"
+      ? "请输入完整版本号，如 0.5.4。"
       : "请在弹幕姬「关于与更新」中查看版本。";
   }
   draw();
@@ -109,10 +110,19 @@ function draw() {
   const list = rows.filter(
     ({ package: p, github, category: c, tags }) =>
       (!category || c === category) &&
-      [p.name, p.description, p.id, p.author, github, c, ...tags]
-        .join(" ")
-        .toLowerCase()
-        .includes(q),
+      matchesSearch(
+        [
+          p.name,
+          p.description,
+          p.id,
+          p.author,
+          github,
+          "@" + github,
+          c,
+          ...tags,
+        ].join(" "),
+        q,
+      ),
   );
   $("#count").textContent = list.length;
   const host = $("#cards");

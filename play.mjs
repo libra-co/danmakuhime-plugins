@@ -1,3 +1,4 @@
+import { buttonCaption, privateText } from "./sdk/display.mjs";
 import {
   $,
   addList,
@@ -16,6 +17,7 @@ import {
   grant,
 } from "./ui.mjs";
 import { asScenario } from "./sdk/scenario.mjs";
+import { exampleProject, localStarters } from "./sdk/starter.mjs";
 import { openDesktopExport } from "./desktop.mjs";
 import { normalize } from "./sdk/contract.mjs";
 import { simulate } from "./sdk/replay.mjs";
@@ -157,7 +159,7 @@ function block(b, panel, index) {
     addList(el, b, panel, index, appendEvent);
   } else if (b.kind === "button") {
     el.append(
-      button(b.label, "soft", () =>
+      button(buttonCaption(b), "soft", () =>
         appendEvent({ kind: "button", content: b.rule }),
       ),
     );
@@ -181,7 +183,8 @@ function block(b, panel, index) {
     el.append(node("b", b.kind, b.label));
   else {
     el.append(node("small", "", b.label));
-    if (b.kind === "data") el.append(node("span", "", b.text || "暂无记录"));
+    if (b.kind === "data")
+      el.append(node("span", "", privateText(b) || "暂无记录"));
     else if (b.kind === "ranking") {
       if (!b.top.length) el.append("暂无记录");
       for (const r of b.top)
@@ -327,15 +330,16 @@ async function choose(name) {
     return;
   }
   const n = ++seq;
-  const base = ["rundown", "avcheck", "ideas", "relay"].includes(name)
-    ? "sdk/starter/"
-    : "sdk/v3/";
+  const base = localStarters.includes(name) ? "sdk/starter/" : "sdk/v3/";
   const p = await json(base + name + ".json");
   const s =
     p.program?.demo ??
-    (await json(
-      base + (name === "rundown" ? "rundown-replay.json" : "replay.json"),
-    ));
+    exampleProject(
+      name,
+      await json(
+        base + (name === "rundown" ? "rundown-replay.json" : "replay.json"),
+      ),
+    );
   if (n !== seq) return;
   template = name;
   $("#demo-state").hidden = name !== "rundown";
@@ -412,7 +416,7 @@ function setup() {
   };
   $("#desktop-events").onclick = () => {
     try {
-      openDesktopExport(scenario());
+      openDesktopExport(scenario(), manifest());
     } catch (e) {
       fail(e);
     }
