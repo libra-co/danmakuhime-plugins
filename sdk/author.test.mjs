@@ -58,6 +58,14 @@ function example(t) {
   return { tmp, project, key, p };
 }
 
+test("a broken selector link cannot turn a source project into a declarative submission", (t) => {
+  const { project, key, tmp } = example(t);
+  symlinkSync(join(tmp, "missing.wasm"), join(project, "selector.wasm"));
+  assert.throws(
+    () => prepare(account, project, key, join(tmp, "second")),
+    /模块|普通文件/,
+  );
+});
 test("only explicitly named files are prepared and submit without confirmation stays offline", async (t) => {
   const { p, project, key, tmp } = example(t);
   assert.deepEqual(

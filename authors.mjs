@@ -1,4 +1,4 @@
-import { $, node, grant, link, button } from "./ui.mjs";
+import { $, node, grant, link, button, clientNote } from "./ui.mjs";
 import { verifyCatalog } from "./sdk/catalog.mjs";
 import {
   stages,
@@ -117,6 +117,7 @@ async function inspect() {
     const capabilities = await read("sdk/capabilities.json");
     const check = await diagnose(raw, {
       host: capabilities.host,
+      publicClient: capabilities.publicClient,
       previous:
         current && !published
           ? catalog.items.find((i) => i.package.id === pkg.id)?.package
@@ -139,6 +140,7 @@ async function inspect() {
         ),
         node("b", "", pkg.name + " " + pkg.version),
         node("small", "", pkg.id + " · 需要弹幕姬 " + pkg.requires),
+        clientNote(check.publicClient),
         node(
           "p",
           "",
@@ -158,15 +160,15 @@ async function inspect() {
         node(
           "small",
           "",
-          "桌面兼容性预检通过 · " +
+          "验收目标 " +
             check.host +
-            " · " +
+            " 预检通过 · " +
             (check.demo.status === "verified"
               ? "随包演练通过 · " +
                 (check.demo.checks
                   ? check.demo.checks + " 条含断言"
                   : "尚未提供断言")
-              : check.demo.status === "manual"
+              : check.guest
                 ? "材料通过，模块行为待验。来源可信后在本机运行 audit --allow-wasm"
                 : "需另附演练文件"),
         ),

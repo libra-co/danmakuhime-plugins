@@ -48,6 +48,18 @@ export async function read(path) {
   return response;
 }
 export const json = async (path) => (await read(path)).json();
+export function clientNote(info) {
+  if (!info)
+    return node("small", "sub", "未取得正式版记录，安装前请核对客户端版本。");
+  return node(
+    "div",
+    "client-note" + (info.compatible ? "" : " incompatible"),
+    "公开正式版 " +
+      info.version +
+      (info.compatible ? " 符合版本要求" : " 无法安装此插件，可先在线演练"),
+    node("small", "sub", "核对日期 " + info.checked),
+  );
+}
 export const repo = "https://github.com/libra-co/danmakuhime-plugins";
 export const grant = {
   chat: "主房间弹幕",

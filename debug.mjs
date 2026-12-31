@@ -6,6 +6,7 @@ import {
   ring,
   layout,
   button,
+  clientNote,
   effects,
   grant,
   json,
@@ -18,9 +19,13 @@ import { mountFlow } from "./sdk/flow-view.mjs";
 import { asScenario } from "./sdk/scenario.mjs";
 import { openDesktopExport } from "./desktop.mjs";
 import { normalize } from "./sdk/contract.mjs";
+import { publicCompatibility } from "./sdk/versions.mjs";
 import { replayPackage } from "./sdk/debug.mjs";
 import { verifyCatalog, verifyPackage, fingerprint } from "./sdk/catalog.mjs";
 
+const published = json("sdk/capabilities.json")
+  .then((c) => c.publicClient)
+  .catch(() => null);
 const field = $("#events"),
   screen = $("#screen"),
   run = $("#run"),
@@ -159,8 +164,15 @@ async function usePackage(readPackage, readExample, fromMarket = false) {
     const info = $("#package-info");
     const summary = await exampleSummary(full.id, digest);
     if (id !== generation) return;
+    const release = node("div", "sub", "正在核对正式版…");
+    // A slow or unavailable release record never blocks local rehearsal.
+    void published.then((v) =>
+      release.replaceWith(clientNote(publicCompatibility(full, v))),
+    );
     info.replaceChildren(
       node("strong", "", full.name + " · " + full.version),
+      node("span", "sub", "需要弹幕姬 " + full.requires),
+      release,
       ...(summary ? [node("p", "sub", "示例预期 · " + summary)] : []),
       node(
         "span",

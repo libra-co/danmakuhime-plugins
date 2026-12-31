@@ -1,5 +1,5 @@
 // Node.js 20+. Inspection and packaging never instantiate a module.
-// Only replay or budget with an explicit --allow-wasm may run a guest.
+// Executing a guest requires an explicit --allow-wasm.
 import {
   existsSync,
   mkdirSync,
@@ -20,6 +20,7 @@ import { fileURLToPath } from "node:url";
 import assert from "node:assert/strict";
 
 import { exampleProject, localStarters, studioStarters } from "./starter.mjs";
+import { readSelector, sourceInput } from "./selector-file.mjs";
 const [command, ...args] = process.argv.slice(2);
 const help = [
   "node sdk/pack.mjs <命令> ...",
@@ -35,11 +36,12 @@ const help = [
   "  desktop-events <演练.json> [新数组.json]",
   "  keygen <新私钥.pem>",
   "  sign <未签名包> <作者私钥> <新包.dhplugin>",
-  "  check <包.dhplugin> [--host 0.5.4]",
+  "  check <清单或安装包> [--host 0.5.4]",
   "  capabilities",
   "  doctor <文件> [--host 0.5.4] [--previous 旧版.dhplugin]",
   "  attach-demo <清单.json> <演练.json> <新清单.json>",
   "  replay <文件> --demo [--allow-wasm] [--trace]",
+  "doctor 和 check 会静态检查项目 manifest.json 旁的 selector.wasm。含模块时请用 pack 打包。",
   "演练实际发布文件时请传入 .dhplugin。仅在信任来源时允许模块执行。",
 ].join("\n");
 import { desktopEvents } from "./scenario.mjs";
@@ -56,7 +58,11 @@ function read(file) {
     throw e;
   }
 }
+function inspectInput(file) {
+  return sourceInput(file, read(file), { inspect: true });
+}
 function checkCompanion(file, p) {
+  sourceInput(file, p);
   if (
     !p.wasm &&
     extname(file) === ".json" &&
@@ -88,19 +94,19 @@ async function main() {
   if (command === "doctor" && args.length) {
     const [current, ...flags] = args;
     const { diagnose } = await import("./diagnose.mjs");
-    const options = {
-      host: read(fileURLToPath(new URL("./capabilities.json", import.meta.url)))
-        .host,
-    };
+    const { host, publicClient } = read(
+      fileURLToPath(new URL("./capabilities.json", import.meta.url)),
+    );
+    const options = { host, publicClient };
     let report;
     try {
       while (flags.length) {
         const [name, value] = flags.splice(0, 2);
         assert(value && ["--host", "--previous"].includes(name), help);
         if (name === "--host") options.host = value;
-        else options.previous = read(value);
+        else options.previous = inspectInput(value);
       }
-      report = await diagnose(read(current), options);
+      report = await diagnose(inspectInput(current), options);
     } catch (e) {
       report = { ok: false, code: "FILE", message: e.message };
     }
@@ -117,9 +123,8 @@ async function main() {
     );
     const demo = read(fixture);
     p.program.demo = Array.isArray(demo) ? { events: demo } : demo;
-    const pkg = normalize(p);
-    if (!existsSync(join(dirname(manifest), "selector.wasm")))
-      simulate(pkg, pkg.program.demo);
+    const pkg = normalize(sourceInput(manifest, p, { inspect: true }));
+    if (!pkg.wasm) simulate(pkg, pkg.program.demo);
     writeFileSync(out, JSON.stringify(p, null, 2) + "\n", { flag: "wx" });
     console.log("已绑定演练。打包后请用 replay 包文件 --demo 核对结果。");
     return;
@@ -332,11 +337,12 @@ async function main() {
     const [manifest, wasm, out, pem] = args;
     input = read(manifest);
     assert(!input.wasm && !input.publisher, "请使用未打包清单");
-    input.wasm = readFileSync(wasm).toString("base64");
+    input.wasm = readSelector(wasm);
     dest = out;
     key = pem;
   } else if (command === "sign" && args.length === 3) {
     input = read(args[0]);
+    checkCompanion(args[0], input);
     dest = args[1];
     key = args[2];
     assert(!input.publisher, "请从未签名的包开始");
@@ -344,7 +350,7 @@ async function main() {
     command === "check" &&
     (args.length === 1 || (args.length === 3 && args[1] === "--host"))
   ) {
-    input = read(args[0]);
+    input = inspectInput(args[0]);
   } else {
     throw new Error(help);
   }

@@ -7,7 +7,6 @@ import {
   lstatSync,
   readFileSync,
   writeFileSync,
-  existsSync,
   watch,
 } from "node:fs";
 import { join, resolve } from "node:path";
@@ -17,6 +16,7 @@ import { asScenario, countCheckedEvents } from "./scenario.mjs";
 import { migrate } from "./lab.mjs";
 import { rehearseFlow } from "./flow.mjs";
 import { normalize } from "./contract.mjs";
+import { sourceInput } from "./selector-file.mjs";
 
 const host = JSON.parse(
   readFileSync(new URL("./capabilities.json", import.meta.url)),
@@ -57,6 +57,7 @@ function runtimeFingerprint() {
       "debug.mjs",
       "replay.mjs",
       "diagnose.mjs",
+      "selector-file.mjs",
       "studio.mjs",
     ]
       .map((name) => hash(readFileSync(new URL("./" + name, import.meta.url))))
@@ -112,15 +113,14 @@ export async function auditArtifact(path, fixture, { allowWasm = false } = {}) {
   return report;
 }
 export async function inspectProject(root, { allowWasm = false } = {}) {
-  const file = load(join(root, "manifest.json"));
+  const path = join(root, "manifest.json");
+  const file = load(path);
   assert(
     [2, 3].includes(file.api) && !file.publisher && !file.wasm,
     "请使用未打包的 v2 或 v3 清单",
   );
-  const binary = join(root, "selector.wasm");
-  if (existsSync(binary)) file.wasm = bytes(binary, 524288).toString("base64");
   const fixture = asScenario(load(join(root, "replay.json")));
-  const built = normalize(file);
+  const built = normalize(sourceInput(path, file, { inspect: true }));
   const info = await staticCheck(built);
   const result = await replayPackage(built, fixture, {
     trace: true,
@@ -276,15 +276,23 @@ export async function studioCommand(command, args) {
     } else throw Error("无法识别选项 " + flag);
   }
   if (command === "watch") return watchProject(paths[0], options);
+  const standalone = (path) => sourceInput(path, load(path));
   if (command === "flow")
     return show(
-      await rehearseFlow(paths.slice(0, 2).map(load), load(paths[2]), {
+      await rehearseFlow(paths.slice(0, 2).map(standalone), load(paths[2]), {
         ...options,
         replay: replayPackage,
       }),
     );
   if (command === "migration")
-    return show(await simulateMigration(...paths.map(load), options.allowWasm));
+    return show(
+      await simulateMigration(
+        standalone(paths[0]),
+        standalone(paths[1]),
+        load(paths[2]),
+        options.allowWasm,
+      ),
+    );
   const report = await auditArtifact(...paths, options);
   if (options.verify) {
     assert(
