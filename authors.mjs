@@ -11,6 +11,7 @@ import {
   withdrawalLink,
 } from "./sdk/publication.mjs";
 
+import { diagnose } from "./sdk/diagnose.mjs";
 const status = $("#catalog-status"),
   picker = $("#package"),
   inspection = $("#inspection"),
@@ -113,7 +114,16 @@ async function inspect() {
     );
     const { pkg, account, published, current, added, removed, digest } =
       await compareRelease(raw, catalog);
+    const capabilities = await read("sdk/capabilities.json");
+    const check = await diagnose(raw, {
+      host: capabilities.host,
+      previous:
+        current && !published
+          ? catalog.items.find((i) => i.package.id === pkg.id)?.package
+          : undefined,
+    });
     if (id !== reading) return;
+    if (!check.ok) throw Error(check.code + " · " + check.message);
     inspection.replaceChildren(
       node(
         "div",
@@ -145,6 +155,29 @@ async function inspect() {
             : (current ? "新增权限 · " : "申请权限 · ") + grants(added),
         ),
         removed.length ? node("p", "", "移除权限 · " + grants(removed)) : null,
+        node(
+          "small",
+          "",
+          "桌面兼容性预检通过 · " +
+            check.host +
+            " · " +
+            (check.demo.status === "verified"
+              ? "随包演练通过"
+              : check.demo.status === "manual"
+                ? "含模块，需手动核对随包演练"
+                : "需另附演练文件"),
+        ),
+        check.upgrade
+          ? node(
+              "small",
+              "",
+              "兼容参数 " +
+                check.upgrade.retained.length +
+                " 项 · 旧值重置 " +
+                check.upgrade.reset.length +
+                " 项。实际房间数据由桌面端逐项预检。",
+            )
+          : null,
         node("small", "", "内容摘要 " + digest),
       ),
     );

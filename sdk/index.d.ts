@@ -25,7 +25,9 @@ export type Capability =
   | "source_support"
   | "private_data"
   | "panels"
-  | "service_result";
+  | "service_result"
+  | "social"
+  | "handoff";
 export type EventKind =
   | "chat"
   | "gift"
@@ -33,6 +35,9 @@ export type EventKind =
   | "guard"
   | "enter"
   | "follow"
+  | "like"
+  | "share"
+  | "pk"
   | "start"
   | "stop"
   | "connect"
@@ -45,6 +50,7 @@ export type EventKind =
 export type Effect =
   | "note"
   | "task"
+  | "handoff"
   | "highlight"
   | "scene"
   | "vts"
@@ -93,7 +99,11 @@ export type Service = { id: string; label: string } & (
 );
 export type PanelBlock = { label: string; span?: number } & (
   | { kind: "text" | "badge"; public?: boolean }
-  | { kind: "value" | "bar" | "ranking"; metric: string; public?: boolean }
+  | {
+      kind: "value" | "bar" | "ring" | "ranking";
+      metric: string;
+      public?: boolean;
+    }
   | { kind: "button" | "input"; rule: string; public?: false }
   | { kind: "data"; key: string; public?: false }
   | { kind: "list"; key: string; actions?: ListAction[]; public?: false }
@@ -104,6 +114,11 @@ export interface Panel {
   accent: string;
   columns: 1 | 2 | 3 | 4;
   blocks: PanelBlock[];
+  appearance?: {
+    anchor: "left" | "center" | "right";
+    width: number;
+    motion: "none" | "rise" | "fade" | "pulse";
+  };
 }
 export interface Rule {
   id: string;
@@ -155,7 +170,14 @@ export interface Manifest {
       sidebar?: string[];
       /** Widget IDs for post-show deltas. */
       summary?: string[];
+      /** Button rules requiring a host-confirmed, selected message. */
+      messages?: string[];
+      /** Local-only input rules accepting one manually approved handoff. */
+      actions?: string[];
+      /** Buttons eligible for a user-assigned local keyboard shortcut. */
+      shortcuts?: string[];
     };
+    demo?: { events: ReplayEvent[] };
     rules: Rule[];
   };
 }

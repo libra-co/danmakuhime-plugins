@@ -4,6 +4,10 @@
 
 请在 [Issues](https://github.com/libra-co/danmakuhime-plugins/issues) 说明应用版本、插件编号、预期行为、实际行为和不含真实数据的重现步骤。评价可以在市场选择星级，再亲自在 GitHub 确认发布。请勿提交密钥、直播账号、个人信息或观众聊天记录。
 
+## 改进工具箱
+
+SDK 与文档可以独立提交 PR。附上复现输入、期望结果和测试，运行 `node --test sdk/test.mjs`、`node --test scripts/review-submission.test.mjs` 和 `python3 scripts/bundle.py`。维护者审核后将相同的公开文件和测试同步至客户端的兼容性检查，再重新导出比对共享文件。此流程不需要提交桌面应用或其历史。仅在核实正式客户端下载渠道后更新 `sdk/capabilities.json` 中的公开版本。
+
 ## 上架插件
 
 先阅读[署名、提交与撤回](sdk/PUBLISHING.md)。只提交自己有权分发的材料。插件投稿遵循自己的许可。使用登记账号发起拉取请求，内容放到 `submissions/<插件编号>/<版本>/`。请附上可公开分发的授权说明、使用场景、权限、兼容范围和演练预期，不直接改写已签名的目录。

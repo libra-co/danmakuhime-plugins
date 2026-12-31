@@ -52,7 +52,7 @@
       "type": "string",
       "minLength": 1,
       "maxLength": 120,
-      "description": "Rust semver::VersionReq"
+      "description": "Rust VersionReq, separate intervals with commas. For new capabilities use >=0.5.3, <0.6.0."
     },
     "permissions": {
       "type": "array",
@@ -84,7 +84,9 @@
           "source_support",
           "private_data",
           "panels",
-          "service_result"
+          "service_result",
+          "social",
+          "handoff"
         ]
       }
     },
@@ -155,11 +157,14 @@
               "on": {
                 "enum": [
                   "chat",
-                  "superchat",
                   "gift",
                   "guard",
+                  "superchat",
                   "enter",
                   "follow",
+                  "like",
+                  "share",
+                  "pk",
                   "start",
                   "stop",
                   "connect",
@@ -175,15 +180,16 @@
                 "enum": [
                   "note",
                   "task",
+                  "handoff",
                   "highlight",
                   "scene",
                   "vts",
                   "vts_hotkey",
-                  "speech",
                   "reply",
+                  "speech",
                   "service",
-                  "confetti",
                   "hearts",
+                  "confetti",
                   "sparkle",
                   "comet",
                   "aurora"
@@ -520,6 +526,30 @@
               "items": {
                 "type": "string"
               }
+            },
+            "messages": {
+              "type": "array",
+              "maxItems": 3,
+              "uniqueItems": true,
+              "items": {
+                "type": "string"
+              }
+            },
+            "actions": {
+              "type": "array",
+              "maxItems": 3,
+              "uniqueItems": true,
+              "items": {
+                "type": "string"
+              }
+            },
+            "shortcuts": {
+              "type": "array",
+              "maxItems": 3,
+              "uniqueItems": true,
+              "items": {
+                "type": "string"
+              }
             }
           }
         },
@@ -623,7 +653,8 @@
                         "data",
                         "button",
                         "input",
-                        "list"
+                        "list",
+                        "ring"
                       ]
                     },
                     "label": {
@@ -683,7 +714,8 @@
                             "enum": [
                               "value",
                               "bar",
-                              "ranking"
+                              "ranking",
+                              "ring"
                             ]
                           }
                         }
@@ -764,6 +796,37 @@
                   ]
                 },
                 "minItems": 1
+              },
+              "appearance": {
+                "type": "object",
+                "additionalProperties": false,
+                "required": [
+                  "anchor",
+                  "width",
+                  "motion"
+                ],
+                "properties": {
+                  "anchor": {
+                    "enum": [
+                      "left",
+                      "center",
+                      "right"
+                    ]
+                  },
+                  "motion": {
+                    "enum": [
+                      "none",
+                      "fade",
+                      "rise",
+                      "pulse"
+                    ]
+                  },
+                  "width": {
+                    "type": "integer",
+                    "minimum": 25,
+                    "maximum": 100
+                  }
+                }
               }
             },
             "required": [
@@ -821,6 +884,54 @@
               "required": [
                 "language"
               ]
+            }
+          }
+        },
+        "demo": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "events"
+          ],
+          "properties": {
+            "events": {
+              "type": "array",
+              "minItems": 1,
+              "maxItems": 50,
+              "items": {
+                "type": "object",
+                "required": [
+                  "kind"
+                ],
+                "properties": {
+                  "kind": {
+                    "enum": [
+                      "chat",
+                      "gift",
+                      "guard",
+                      "superchat",
+                      "enter",
+                      "follow",
+                      "like",
+                      "share",
+                      "pk",
+                      "start",
+                      "stop",
+                      "connect",
+                      "disconnect",
+                      "timer",
+                      "button",
+                      "source_chat",
+                      "source_support",
+                      "service_result",
+                      "restart",
+                      "scope",
+                      "access",
+                      "list"
+                    ]
+                  }
+                }
+              }
             }
           }
         }
@@ -949,8 +1060,21 @@
                     "form": false,
                     "when": false,
                     "write": false,
-                    "disabled_when": false
+                    "disabled_when": false,
+                    "effect": {
+                      "not": {
+                        "const": "handoff"
+                      }
+                    }
                   }
+                }
+              },
+              "demo": false,
+              "places": {
+                "properties": {
+                  "messages": false,
+                  "actions": false,
+                  "shortcuts": false
                 }
               }
             }

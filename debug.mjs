@@ -2,6 +2,8 @@
 import {
   $,
   addList,
+  ring,
+  layout,
   button,
   effects,
   grant,
@@ -56,6 +58,9 @@ const labels = {
   start: "开播",
   stop: "下播",
   service_result: "服务回执",
+  like: "点赞",
+  share: "分享",
+  pk: "PK 动态",
   timer: "计时器",
 };
 const empty = {
@@ -130,8 +135,12 @@ async function usePackage(readPackage, readExample, fromMarket = false) {
         }
       : unsigned;
     const digest = await fingerprint(full);
-    let sample = empty;
-    if (readExample) sample = await readExample(full);
+    const embedded = full.program?.demo;
+    const sample = embedded
+      ? asScenario(embedded)
+      : readExample
+        ? await readExample(full)
+        : empty;
     if (id !== generation) return;
     const revoked = catalog?.revocations.find(
       (w) =>
@@ -144,7 +153,16 @@ async function usePackage(readPackage, readExample, fromMarket = false) {
     if (id !== generation) return;
     info.replaceChildren(
       node("strong", "", full.name + " · " + full.version),
-      summary ? node("p", "sub", "示例预期 · " + summary) : null,
+      ...(summary ? [node("p", "sub", "示例预期 · " + summary)] : []),
+      node(
+        "span",
+        "sub",
+        embedded
+          ? "随包演练 · " + embedded.events.length + " 条事件"
+          : sample === empty
+            ? "未匹配专用演练，可导入作者提供的事件文件。"
+            : "已匹配专用演练",
+      ),
       node(
         "span",
         "sub",
@@ -179,8 +197,10 @@ async function usePackage(readPackage, readExample, fromMarket = false) {
     const keep =
       !fromMarket &&
       previous.text.trim() &&
-      (!previous.id || previous.id === full.id);
-    original = keep ? previous.original : sample;
+      (!previous.id || previous.id === full.id) &&
+      (previous.text !== JSON.stringify(previous.original, null, 2) ||
+        (!embedded && previous.original !== empty));
+    original = keep && !embedded ? previous.original : sample;
     field.value = keep ? previous.text : JSON.stringify(original, null, 2);
     pkg = full;
     update();
@@ -190,6 +210,8 @@ async function usePackage(readPackage, readExample, fromMarket = false) {
           "已核对文件，尚未运行模块。请先确认来源。",
       );
     else if (fromMarket) await preview();
+    else if (keep && embedded)
+      tell("已保留编辑中的事件。点「恢复示例」载入本版本的随包演练。");
   } catch (e) {
     if (id === generation) {
       field.value = previous.text;
@@ -277,7 +299,8 @@ function block(b, canInteract, panel, index) {
   } else {
     box.append(node("small", "", b.label));
     if (b.kind === "data") box.append(node("span", "", b.text || "—"));
-    if (b.kind === "value" || b.kind === "bar")
+    if (b.kind === "ring" && b.goal > 0) box.append(ring(b, "var(--color)"));
+    if (b.kind === "value" || b.kind === "bar" || b.kind === "ring")
       box.append(
         node("b", "", String(b.value) + (b.goal ? " / " + b.goal : "")),
       );
@@ -307,6 +330,7 @@ function paint() {
     const grid = node("div", "lab-grid", node("h3", "", c.title));
     grid.style.setProperty("--color", p.accent);
     grid.style.setProperty("--cols", p.columns);
+    if (isPublic) layout(grid, p.appearance);
     for (const [idx, item] of p.blocks.entries())
       grid.append(block(item, !isPublic, c.id, idx));
     screen.append(grid);
