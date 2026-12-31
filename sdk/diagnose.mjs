@@ -4,6 +4,7 @@ import { normalize, priorPackage } from "./contract.mjs";
 import { upgrade, supportsPackage, versionParts } from "./versions.mjs";
 import { verifyPackage, fingerprint } from "./catalog.mjs";
 import { simulate } from "./replay.mjs";
+import { countCheckedEvents } from "./scenario.mjs";
 
 export async function diagnose(input, { host, previous } = {}) {
   let code = "MANIFEST";
@@ -84,7 +85,7 @@ export async function diagnose(input, { host, previous } = {}) {
     const sample = pkg.program?.demo;
     result.demo = {
       events: sample?.events.length ?? 0,
-      checks: sample?.events.filter((e) => e.expect).length ?? 0,
+      checks: sample ? countCheckedEvents(sample.events) : 0,
       status: !sample ? "external" : pkg.wasm ? "manual" : "failed",
     };
     if (sample && !pkg.wasm) {

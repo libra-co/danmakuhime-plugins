@@ -1,4 +1,5 @@
 import type { Scenario, ReplayEvent } from "./index.js";
+export function countCheckedEvents(events: readonly ReplayEvent[]): number;
 export function asScenario(input: unknown): Scenario;
 export function desktopProject(input: unknown): Scenario;
 export function desktopEvents(input: unknown): {

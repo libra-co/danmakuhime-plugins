@@ -3,6 +3,21 @@
 import { inputs } from "./contract.mjs";
 import { supportsPackage, compare } from "./versions.mjs";
 
+// Count events the replay verifier actually tests. A list of expected hits
+// is compared as a whole, whereas data, metrics and absent select individual keys.
+export function countCheckedEvents(events) {
+  return events.filter(
+    ({ expect }) =>
+      expect &&
+      (["applied", "reason", "enabled", "connected"].some((key) =>
+        Object.hasOwn(expect, key),
+      ) ||
+        !!expect.absent?.length ||
+        Object.keys(expect.data ?? {}).length > 0 ||
+        Object.keys(expect.metrics ?? {}).length > 0),
+  ).length;
+}
+
 export function asScenario(value) {
   const s = Array.isArray(value) ? { events: value } : value;
   if (!Array.isArray(s?.events))

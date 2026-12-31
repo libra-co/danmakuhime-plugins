@@ -19,6 +19,7 @@ import assert from "node:assert/strict";
 import { githubName } from "./publication.mjs";
 import { verifyCatalog } from "./catalog.mjs";
 import { normalize } from "./contract.mjs";
+import { countCheckedEvents } from "./scenario.mjs";
 const sdk = dirname(fileURLToPath(import.meta.url));
 export const bundled = () =>
   JSON.parse(readFileSync(join(sdk, "../market/catalog.json"), "utf8"));
@@ -127,9 +128,9 @@ export function checked(snapshot, catalog) {
     const replay = JSON.parse(
       snapshot.files.find((f) => f.name === "replay.json").bytes,
     );
-    const checks = (Array.isArray(replay) ? replay : replay.events).filter(
-      (e) => e.expect,
-    ).length;
+    const checks = countCheckedEvents(
+      Array.isArray(replay) ? replay : replay.events,
+    );
     const requiresRun = !!JSON.parse(file.bytes).wasm;
     return {
       ...snapshot,

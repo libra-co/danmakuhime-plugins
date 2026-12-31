@@ -13,6 +13,7 @@ import {
 import { dirname, join } from "node:path";
 import { tmpdir } from "node:os";
 import { fileURLToPath } from "node:url";
+import { countCheckedEvents } from "../sdk/scenario.mjs";
 const root = fileURLToPath(new URL("../", import.meta.url));
 const [folder, base, head, actor] = process.argv.slice(2);
 const oid = /^(?:[a-f0-9]{40}|[a-f0-9]{64})$/;
@@ -113,9 +114,9 @@ function review(tmp) {
   const file = readdirSync(packageDir).find((n) => n.endsWith(".dhplugin"));
   const document = JSON.parse(readFileSync(join(packageDir, file)));
   const replay = JSON.parse(readFileSync(join(packageDir, "replay.json")));
-  const checks = (Array.isArray(replay) ? replay : replay.events).filter(
-    (e) => e.expect,
-  ).length;
+  const checks = countCheckedEvents(
+    Array.isArray(replay) ? replay : replay.events,
+  );
   console.log(
     "材料通过 ·",
     document.wasm

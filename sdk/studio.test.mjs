@@ -325,6 +325,70 @@ test("a time-bound transfer can only create another request, never start a repla
   r.effect = "save_replay";
   assert(!(await diagnose(p, { host: "0.5.4" })).ok);
 });
+test("empty selectors do not certify a demo, while an empty applied list is an assertion", async (t) => {
+  const root = tmp(t),
+    path = join(root, "sample.dhplugin"),
+    fixture = join(root, "replay.json"),
+    proof = join(root, "audit.json");
+  const manifest = starter("producer");
+  const scenario = {
+    events: [
+      { kind: "chat", content: "hello", expect: { metrics: {} } },
+      { kind: "chat", content: "hello", expect: { data: {}, absent: [] } },
+    ],
+  };
+  const write = () => {
+    manifest.program.demo = scenario;
+    writeFileSync(path, JSON.stringify(manifest));
+    writeFileSync(join(root, "manifest.json"), JSON.stringify(manifest));
+    writeFileSync(fixture, JSON.stringify(scenario));
+  };
+  write();
+  const report = await auditArtifact(path, fixture);
+  assert.equal(report.checks, 0);
+  assert.equal(report.behavior, "no_assertions");
+  assert.equal((await inspectProject(root)).checks, 0);
+  assert.equal((await diagnose(manifest, { host: "0.5.4" })).demo.checks, 0);
+  cli("audit", path, fixture, "--report", proof);
+  const verify = spawnSync(
+    process.execPath,
+    [bundle("./pack.mjs"), "audit", path, fixture, "--verify", proof],
+    { encoding: "utf8" },
+  );
+  assert.notEqual(verify.status, 0);
+  assert.match(verify.stderr, /断言/);
+  scenario.events[0].expect.applied = [];
+  scenario.events[1].expect.connected = true;
+  write();
+  assert.equal((await auditArtifact(path, fixture)).checks, 2);
+  assert.equal((await inspectProject(root)).checks, 2);
+  assert.equal((await diagnose(manifest, { host: "0.5.4" })).demo.checks, 2);
+});
+test("flow distinguishes empty objects from non-objects and never ignores a second operation", async () => {
+  const files = [starter("producer"), starter("clipdesk")];
+  const run = (step) => rehearseFlow(files, { steps: [{ at: 0, ...step }] });
+  await assert.rejects(
+    run({ wait: true, expect: { pending: {} } }),
+    /expect.pending/,
+  );
+  await assert.rejects(
+    run({ wait: true, expect: { data: {} } }),
+    /expect.data/,
+  );
+  await assert.rejects(
+    run({ wait: true, expect: { queue: {} } }),
+    /expect.queue/,
+  );
+  await assert.rejects(
+    run({ wait: true, event: { kind: "button", content: "send" } }),
+    /一种操作/,
+  );
+  assert.equal(
+    (await run({ wait: true, expect: { queue: [], pending: 0, matched: {} } }))
+      .checks,
+    1,
+  );
+});
 test("the signed question board needs meaningful assertions in a review report", async (t) => {
   const path = bundle("../market/packages/qboard.dhplugin"),
     fixture = bundle("../market/replays/io.github.libra-co.qboard.json");

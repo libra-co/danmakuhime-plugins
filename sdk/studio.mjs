@@ -13,7 +13,7 @@ import {
 import { join, resolve } from "node:path";
 import { replayPackage } from "./debug.mjs";
 import { diagnose } from "./diagnose.mjs";
-import { asScenario } from "./scenario.mjs";
+import { asScenario, countCheckedEvents } from "./scenario.mjs";
 import { migrate } from "./lab.mjs";
 import { rehearseFlow } from "./flow.mjs";
 import { normalize } from "./contract.mjs";
@@ -76,7 +76,7 @@ export async function auditArtifact(path, fixture, { allowWasm = false } = {}) {
       scenario,
       "随包演练与送审脚本不一致，请重建或使用对应脚本",
     );
-  const checks = scenario.events.filter((e) => e.expect).length;
+  const checks = countCheckedEvents(scenario.events);
   const report = {
     format: 1,
     host,
@@ -138,7 +138,7 @@ export async function inspectProject(root, { allowWasm = false } = {}) {
     demoChanged:
       !!built.program.demo && !isDeepStrictEqual(built.program.demo, fixture),
     events: result.trace.length,
-    checks: fixture.events.filter((e) => e.expect).length,
+    checks: countCheckedEvents(fixture.events),
     missed,
     rules: result.trace.map((e) => ({
       step: e.index,
@@ -248,7 +248,7 @@ export async function simulateMigration(
     removed: before.filter((k) => !after.includes(k)),
     added: after.filter((k) => !before.includes(k)),
     steps: result.trace.length,
-    checks: project.events.filter((v) => v.expect).length,
+    checks: countCheckedEvents(project.events),
   };
 }
 export async function studioCommand(command, args) {

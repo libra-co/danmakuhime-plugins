@@ -86,6 +86,8 @@ node sdk/pack.mjs migration old.dhplugin next.dhplugin old-state.json
 
 `occupied` 可预留 0 至 100 个占用位置，`owner` 指定这些位置属于哪一边，默认为 `sender`。每边可设置 `settings`、`grants`、`seed` 和 `policy`。优先级 `priority` 为 0 至 9，同一消息中声明 `exclusive` 的插件优先，若有多个则按优先级和插件编号决定。`quiet` 只拦新动作。数据和计数仍按规则更新。使用 `expect` 核对 `matched`、`saved`、`outcomes`、`pending`、`queue`、`receipts`、`expired`、`retryAfter` 或 `data` 的指定字段。
 
+每一步只选 `event`、`forward`、`resolve`、`wait` 中的一种操作。用 `{"pending":0,"queue":[]}` 检查队列是否已清空。对象只核对列出的字段，空对象要求对应的结果确实是空对象。例如 `{"matched":{}}` 可以检查没有命中记录的等待步骤，`{"pending":{}}` 不能用来检查数字。
+
 单包 `replay` 观察规则意图。双插件演练额外覆盖待办、互斥、转交和失效。设备完成由测试脚本显式给出。真实设备、网络响应和系统调度仍需在对应宿主核验。
 
 用 `resolve` 模拟播报入队时填 `submitted`，其他动作确认完成时填 `completed`。还可用 `ignored`、`failed` 或 `cancelled` 模拟忽略、失败或取消等待。尚未转交的请求只能忽略、取消或通过 `forward` 交给另一插件。同一连接中，停用接收插件或切换目标会把取消结果传给仍在运行的发起方。取消等待时，已发出的操作可能已经生效，请先核对执行记录再重试。
@@ -98,5 +100,7 @@ node sdk/pack.mjs audit receiver.dhplugin receiver/replay.json --verify check.js
 ```
 
 `materials` 通过表示该包和脚本可读取，包声明符合当前工具版本，并已核对包内存在的签名。它不能代替投稿目录、账号或许可核验。`behavior` 为 `manual` 表示模块尚未执行，`no_assertions` 表示运行过但没有验收断言，`verified` 表示给定断言通过。继续检查 `missed` 中的未覆盖规则。报告绑定原文件、规范包、演练、工具代码和结果的摘要。修改其中任意一项后需要重新核对。复验会独立运行，并核对整份报告。报告本身不授予上架资格。
+
+单包演练的 `checks` 统计实际核对了结果的事件数。同一事件里检查多个字段只计一次。比如 `"expect":{"applied":[]}` 会验证没有规则命中，而 `data: {}`、`metrics: {}`、`absent: []` 没有指定要核对的键。整份脚本如果只有这些空选择项，`audit` 会报告 `no_assertions`，`--verify` 会要求补充断言。
 
 陌生模块不能只凭作者的报告运行。核实来源后在隔离环境添加 `--allow-wasm`，由审核人重新演练。保留报告时请放在投稿目录外。[审核与交接](PUBLISHING.md) 说明了身份、撤回和维护人变更的处理。

@@ -19,8 +19,14 @@ function assertSubset(actual, expected, path) {
       assertSubset(actual[i], entry, path + "[" + i + "]"),
     );
   } else if (expected && typeof expected === "object") {
+    need(
+      actual !== null && typeof actual === "object" && !Array.isArray(actual),
+      path + " 不是对象",
+    );
+    if (!Object.keys(expected).length)
+      need(!Object.keys(actual).length, path + " 不是空对象");
     for (const [k, v] of Object.entries(expected)) {
-      need(actual != null && Object.hasOwn(actual, k), path + " 缺少 " + k);
+      need(Object.hasOwn(actual, k), path + " 缺少 " + k);
       assertSubset(actual[k], v, path + "." + k);
     }
   } else need(Object.is(actual, expected), path + " 与预期不符");
@@ -208,19 +214,23 @@ export async function rehearseFlow(
     await notify(i, verdict);
   }
   async function process(s) {
+    need(
+      ["event", "forward", "resolve", "wait"].filter((key) =>
+        Object.hasOwn(s, key),
+      ).length === 1,
+      "每步需要且只能选择一种操作（event、forward、resolve 或 wait）",
+    );
     const v = s.event;
     if (v !== undefined) {
       need(
-        !s.forward &&
-          !s.resolve &&
-          ![
-            "scope",
-            "restart",
-            "access",
-            "receipt",
-            "disconnect",
-            "connect",
-          ].includes(v?.kind),
+        ![
+          "scope",
+          "restart",
+          "access",
+          "receipt",
+          "disconnect",
+          "connect",
+        ].includes(v?.kind),
         "用 flow 操作控制当前场次，不可伪造回执",
       );
       const all = s.to === "both";
@@ -262,7 +272,6 @@ export async function rehearseFlow(
         step.outcomes.push(step.saved ? "saved" : "ignored");
       return;
     }
-    need(!(s.forward && s.resolve), "一步只能选择一种操作");
     if (!s.forward && !s.resolve) {
       need(s.wait === true, "请指定 event、forward、resolve 或 wait");
       return;
