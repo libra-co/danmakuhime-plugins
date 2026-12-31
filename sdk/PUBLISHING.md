@@ -8,9 +8,11 @@
 
 [作者中心](https://libra-co.github.io/danmakuhime-plugins/authors.html)可在浏览器里对照签名目录检查安装包、版本、登记公钥和权限变化。文件留在本机。输入公开投稿的编号或链接即可查看审核意见、当前版本与上架情况。按 GitHub 账号查询可找到对应作者的作品、近期 PR 和撤回入口。网站不要求登录，不收取凭据。公开账号名只用于查询，不能授权发布。
 
-作者工具使用 Node.js 20 或更高版本。`prepare`、`plan` 和不带 `--confirm` 的 `submit` 可以离线运行。从未登记过的账号开始时，先在项目目录外用 `node sdk/pack.mjs keygen "$HOME/.dh-author.pem"` 生成一次发布密钥并妥善备份。已登记作者请使用原密钥。
+下载[离线工具箱](https://libra-co.github.io/danmakuhime-plugins/DanmakuHime-Plugins.zip)，从解压后的根目录运行命令。作者工具使用 Node.js 20 或更高版本。`prepare`、`plan` 和不带 `--confirm` 的 `submit` 可以离线运行。从未登记过的账号开始时，先在项目目录外用 `node sdk/pack.mjs keygen "$HOME/.dh-author.pem"` 生成一次发布密钥并妥善备份。已登记作者请使用原密钥。
 
 ### 准备并核对文件
+
+TypeScript 项目请先在项目目录执行 `npm run build`，再回到工具箱目录。投稿检查以生成的 `manifest.json` 和对应签名包为准。传入 `--with-source` 可附上 `plugin.ts` 和 `sdk-types.d.ts` 等指定源码。预检不会运行投稿中的构建脚本、TypeScript 或模块。
 
 准备项目目录 `feedback`，包括未签名的 `manifest.json`、`replay.json`、注明用途、权限和预期结果的 `README.md`，以及允许公开分发的 `LICENSE`。可选模块命名为 `selector.wasm`。先依照[调试指南](DEBUGGING.md)检查最终包和执行预算。示例里的 `demo-user`、编号和路径请换成自己的。
 
@@ -22,7 +24,7 @@ node sdk/author.mjs plan demo-user submissions/dev.example.feedback/1.0.0
 node sdk/author.mjs submit demo-user submissions/dev.example.feedback/1.0.0
 ```
 
-`prepare` 在新的版本目录生成账号证明和签名安装包，校验清单、演练文件和分发材料。纯声明式项目会重放一次，含模块的投稿预检不会运行模块。默认只包含上述材料和生成文件。显式加 `--with-source` 才会额外复制同目录下的 `selector.c`、`selector.wat`、`selector.rs`、`build.sh`、`selector.test.mjs` 和 `check-replay.mjs`。复杂源码树可以手工投稿。请逐个查看文件，清理真实数据、凭据和未经许可的内容。
+`prepare` 在新的版本目录生成账号证明和签名安装包，校验清单、演练文件和分发材料。纯声明式项目会重放一次，含模块的投稿预检不会运行模块。默认只包含上述材料和生成文件。显式加 `--with-source` 才会额外复制同目录下的 `selector.c`、`selector.wat`、`selector.rs`、`build.sh`、`plugin.ts`、`sdk-types.d.ts`、`selector.test.ts`、`selector.test.mjs` 和 `check-replay.mjs`。复杂源码树可以手工投稿。请逐个查看文件，清理真实数据、凭据和未经许可的内容。
 
 ### 确认并送审
 
@@ -43,7 +45,7 @@ node sdk/author.mjs mine
 
 ## 手工准备自己的提交
 
-从公开仓库根目录运行。用自己的账号小写名替换 `demo-user`，插件的 `author` 与证明中的作者名称必须一致。示例对新文件生效。更新时继续使用首次创建的同一把私钥，请勿重复生成。
+从解压后的工具箱根目录运行。用自己的账号小写名替换 `demo-user`，插件的 `author` 与证明中的作者名称必须一致。示例对新文件生效。更新时继续使用首次创建的同一把私钥，请勿重复生成。
 
 ```sh
 node sdk/pack.mjs init signals dev.example.feedback "Demo" feedback
@@ -99,7 +101,7 @@ node sdk/market.mjs check-folder demo-user submissions/dev.example.feedback/1.0.
 - `market/registry.json` 是维护用清单。`publishers` 放通过核验的作者声明，`items` 记录文件、分类与标签。签名包在 `market/packages/`。每次变更递增 `revision`，更新 `updated`。目录内联安装包，保证断网时仍可核对。一个目录最多 256 个插件、128 个发布方、1024 条撤回，完整文件上限 6 MiB。
 - 只有维护者可在隔离环境使用 `node sdk/market.mjs sign market/registry.json "$CATALOG_KEY" market/next.json market/catalog.json`。先验证新目录与变化内容，再将它替换为 `market/catalog.json`。检查命令为 `node sdk/market.mjs verify market/catalog.json` 和 `node --test sdk/test.mjs`。
 - 客户端内置目录公钥与初始快照。全量校验通过才接受新目录。低修订号、同修订内容变化、移除旧撤回记录等都会被拒绝。本机点击「检查更新」才会联网读取目录，安装或替换插件仍由用户确认。未联网检查的客户端无法即时得知撤回。
-- 证书消息按 `DanmakuHime Publisher v1`、换行、`libra-co/danmakuhime-plugins`、换行、紧凑 JSON 的 `github,name,key` 顺序构成。目录消息使用 `DanmakuHime Marketplace v1`、换行和递归排序后的紧凑 JSON。公钥和签名为小写十六进制 Ed25519。请复用 [官方 CLI](market.mjs) 和[浏览器验证器](catalog.mjs)。
+- 证书消息按 `DanmakuHime Publisher v1`、换行、`libra-co/danmakuhime-plugins`、换行、紧凑 JSON 的 `github,name,key` 顺序构成。目录消息使用 `DanmakuHime Marketplace v1`、换行和递归排序后的紧凑 JSON。公钥和签名为小写十六进制 Ed25519。请复用 [官方 CLI](https://github.com/libra-co/danmakuhime-plugins/blob/main/src/sdk/market.mts) 和[浏览器验证器](https://github.com/libra-co/danmakuhime-plugins/blob/main/src/sdk/catalog.mts)。
 
 ## 下架、密钥遗失和评价
 

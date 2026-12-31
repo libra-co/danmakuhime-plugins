@@ -1,0 +1,165 @@
+<!doctype html>
+<html lang="zh-Hans">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="referrer" content="no-referrer" />
+    <meta
+      http-equiv="Content-Security-Policy"
+      content="default-src 'none'; script-src 'self' 'wasm-unsafe-eval'; worker-src 'self'; style-src 'self' 'unsafe-inline'; connect-src 'self'; img-src 'self'; base-uri 'none'; object-src 'none'; form-action 'none'"
+    />
+    <link rel="icon" href="mark.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="style.css" />
+    <link rel="stylesheet" href="debug.css" />
+    <link rel="stylesheet" href="sdk/flow-view.css" />
+    <title>调试安装包 · 弹幕姬插件平台</title>
+    <script type="module" src="web/debug.js"></script>
+  </head>
+  <body>
+    <a href="#content" class="jump">跳到内容</a>
+    <header class="top">
+      <div class="shell mast">
+        <a class="brand" href="./#market" aria-label="弹幕姬插件平台首页">
+          <img src="mark.svg" width="34" height="34" alt="" />弹幕姬<span
+            >插件</span
+          >
+        </a>
+        <nav aria-label="主导航">
+          <a href="./#market">插件市场</a>
+          <a href="./#play">在线演练</a>
+          <a href="./#sdk">开发者</a>
+          <a href="./#guide">文档</a>
+          <a href="authors.html">作者中心</a>
+        </nav>
+        <div class="extras">
+          <a
+            class="repo"
+            href="https://github.com/libra-co/danmakuhime-plugins"
+            target="_blank"
+            rel="noopener"
+            >GitHub <span aria-hidden="true">↗</span></a
+          >
+          <a class="btn primary" href="DanmakuHime-Plugins.zip" download
+            >下载工具箱 <span aria-hidden="true">↓</span></a
+          >
+        </div>
+      </div>
+    </header>
+    <main class="shell lab" id="content" tabindex="-1">
+      <div class="lab-title">
+        <div class="kicker"><span class="signal"></span> 本机模拟 · SDK v1</div>
+        <h1>调试安装包</h1>
+        <a href="./#guide/debug" class="textlink">调试指南 ↗</a>
+        <p>
+          用准备交付的文件演练。所选文件只在当前浏览器处理，不连接直播间、不发送消息、不调用外部服务。
+        </p>
+      </div>
+      <details id="flows" class="dh-flow">
+        <summary>双插件联动演练 · 队列、冷却和回执</summary>
+        <div id="flow-surface"></div>
+      </details>
+      <div class="lab-layout">
+        <section class="lab-card lab-input" aria-label="插件与事件">
+          <h2>插件与事件</h2>
+          <div class="lab-choose">
+            <label for="catalog">市场示例</label
+            ><select id="catalog">
+              <option value="">选择已签名的插件</option>
+            </select>
+          </div>
+          <span class="sub" id="catalog-state" role="status"
+            >正在核对市场目录…</span
+          >
+          <label class="lab-file" for="package"
+            >或者选择本机安装包<input
+              type="file"
+              accept=".dhplugin,.json"
+              id="package"
+          /></label>
+          <div id="package-info" hidden></div>
+          <label class="lab-trust" id="wasm-trust" hidden
+            ><input type="checkbox" id="trust" /><span
+              >我信任这个包，允许在独立 Worker 中运行其中的
+              WebAssembly。超时将终止。浏览器不测量桌面端的执行预算。</span
+            ></label
+          >
+          <div class="row lab-row">
+            <h3>模拟事件</h3>
+            <button id="load" class="soft">读取 JSON</button
+            ><input hidden id="fixture" type="file" accept=".json" /><button
+              class="soft"
+              id="save"
+            >
+              保存 JSON
+            </button>
+          </div>
+          <textarea
+            aria-label="模拟事件 JSON"
+            id="events"
+            spellcheck="false"
+            rows="10"
+          ></textarea>
+          <div class="row lab-row">
+            <button class="btn primary" id="run" disabled>运行演练</button
+            ><button class="soft" id="restore">恢复示例</button>
+            <button class="soft" id="desktop-events">导出到弹幕姬</button>
+          </div>
+          <p role="status" id="notice" class="note" hidden></p>
+          <small
+            >最多 50
+            条模拟事件。请用虚构内容，避免输入真实聊天、账号信息或密钥。</small
+          >
+        </section>
+        <div class="lab-output">
+          <section class="lab-card" aria-label="演练结果">
+            <div class="lab-row row">
+              <h2>演练结果</h2>
+              <span class="sub" id="position" aria-live="polite"></span>
+            </div>
+            <div class="lab-tabs" id="views" hidden>
+              <button id="private" aria-pressed="true">主播面板</button
+              ><button aria-pressed="false" id="public">OBS 公开面板</button>
+            </div>
+            <div id="screen" class="lab-screen">
+              <p>选择安装包，查看面板和动作预期。</p>
+              <button class="btn" id="try">用跨台反馈台试一遍</button>
+            </div>
+            <div class="row" id="boundaries" hidden></div>
+            <div id="interact" hidden>
+              <div class="lab-compose">
+                <label
+                  >模拟观众<input id="sender" value="观众A" maxlength="40"
+                /></label>
+                <label
+                  >追加一条普通弹幕<input
+                    id="chat"
+                    maxlength="512"
+                    placeholder="输入模拟弹幕"
+                /></label>
+                <button class="btn" id="add">加入演练</button>
+              </div>
+              <p class="sub">
+                追加操作会从头回放，不影响直播间。切换视图可核对私有内容和可公开的面板区块。
+              </p>
+            </div>
+            <div id="actions"></div>
+          </section>
+          <section class="lab-card">
+            <div class="row lab-row">
+              <h2>事件记录</h2>
+              <button id="last" class="soft" hidden>回到最后一条</button>
+            </div>
+            <p id="trace-help" class="sub">
+              点击事件可查看处理到该步时的结果。
+            </p>
+            <ol id="timeline" aria-describedby="trace-help"></ol>
+            <details id="inspect" hidden>
+              <summary>核对原始结果与私有数据</summary>
+              <pre id="raw"></pre>
+            </details>
+          </section>
+        </div>
+      </div>
+    </main>
+  </body>
+</html>

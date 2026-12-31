@@ -2,7 +2,7 @@
   "id": "org.danmakuhime.loyalty",
   "name": "常客与贡献",
   "description": "查看常客、互动和支持排行，也可以按指定签到口令补算积分。仅本机展示，不改原积分榜。",
-  "api": 3,
+  "sdk": 1,
   "version": "1.0.0",
   "author": "DanmakuHime",
   "requires": ">=0.5.4, <0.6.0",

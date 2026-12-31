@@ -1,7 +1,7 @@
 {
   "org.danmakuhime.signals": {
     "digest": "8b6cf64c18768ef9c20b297e936c9bd91b49102d466edbb21f565ac244b843b6",
-    "fixture": "sdk/v3/replay.json",
+    "fixture": "sdk/recipes/replay.json",
     "summary": "声音反馈 2 条，画面反馈 1 条，生成 3 条待办。",
     "metrics": {
       "audio": 2,
@@ -15,7 +15,7 @@
   },
   "org.danmakuhime.votegrid": {
     "digest": "19658c499a6af04871d3a13262766ec979775a8729e9cef928489bfd7361ce92",
-    "fixture": "sdk/v3/replay.json",
+    "fixture": "sdk/recipes/replay.json",
     "summary": "两个选项各 1 票。",
     "metrics": {
       "first": 1,
@@ -25,7 +25,7 @@
   },
   "org.danmakuhime.interpreter": {
     "digest": "e7cb7cb961334b941b4795b48c78e2253d8bc932212069d71aa0d05260d8133b",
-    "fixture": "sdk/v3/replay.json",
+    "fixture": "sdk/recipes/replay.json",
     "summary": "显示一条模拟译文，可检查服务请求与回执。",
     "metrics": {
       "done": 1
@@ -41,7 +41,7 @@
   },
   "org.danmakuhime.copilot": {
     "digest": "a57864f19083369f91abbfde7ce57b39c4ac090f7decd98173d24213581e5157",
-    "fixture": "sdk/v3/replay.json",
+    "fixture": "sdk/recipes/replay.json",
     "summary": "出现一次草稿请求和一条待办，不发送回复。",
     "metrics": {},
     "effects": [
@@ -51,7 +51,7 @@
   },
   "org.danmakuhime.backers": {
     "digest": "d36ff32a957a792d046fbb0c12d4b34fb6678d45fc408a977e24a42539668771",
-    "fixture": "sdk/v3/replay.json",
+    "fixture": "sdk/recipes/replay.json",
     "summary": "主房间和其他频道各一条支持，生成两条待办。",
     "metrics": {
       "paid": 1,

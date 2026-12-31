@@ -1,9 +1,12 @@
 {
   "format": 1,
+  "sdkVersion": "1.0.0",
+  "sdk": 1,
+  "desktopFormat": 3,
   "host": "0.5.4",
   "publicClient": {
     "version": "0.4.1",
-    "checked": "2026-12-30",
+    "checked": "2026-12-31",
     "release": "https://github.com/libra-co/danmakuhime-releases/releases/latest"
   },
   "api": [1, 2, 3],

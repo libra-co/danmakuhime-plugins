@@ -1,7 +1,7 @@
 {
   "id": "dev.example.rundown",
   "name": "直播流程单",
-  "api": 3,
+  "sdk": 1,
   "version": "1.0.0",
   "author": "SDK 示例作者",
   "description": "把开场检查和临场灵感放进一个私人清单。可补充、置顶、调整顺序、移除和撤销。",

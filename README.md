@@ -1,60 +1,86 @@
-# 弹幕姬插件平台
+<p align="center"><img alt="" width="68" height="68" src="web/mark.svg"></p>
 
-面向主播和开发者的独立插件市场。这里提供 MIT 许可的 SDK、文档、可运行示例和已签名的市场目录。本项目不包含桌面应用、桌面端原生工具或应用源码。
+<h1 align="center">弹幕姬插件平台 · SDK v1</h1>
 
-[浏览插件](https://libra-co.github.io/danmakuhime-plugins/#market) · [在线演练](https://libra-co.github.io/danmakuhime-plugins/#play) · [开发文档](https://libra-co.github.io/danmakuhime-plugins/#guide) · [作者中心](https://libra-co.github.io/danmakuhime-plugins/authors.html) · [下载纯源码工具箱](https://libra-co.github.io/danmakuhime-plugins/DanmakuHime-Plugins.zip)
+<p align="center">主播在浏览器里试用直播工具。作者用 TypeScript 开发、演练、打包和投稿。</p>
 
-## 我是主播
+<p align="center">
+  <a href="https://libra-co.github.io/danmakuhime-plugins/">插件市场</a>　·　
+  <a href="https://libra-co.github.io/danmakuhime-plugins/#sdk">运行示例</a>　·　
+  <a href="https://libra-co.github.io/danmakuhime-plugins/#guide/typescript">开发文档</a>　·　
+  <a href="https://libra-co.github.io/danmakuhime-plugins/authors.html">作者中心</a>
+</p>
 
-当前开发工具的验收版本为 0.5.4，尚未正式发布。核对时的公开正式版 0.4.1 不支持目录中的插件。可以先在线演练，也可以在市场填写已安装的弹幕姬版本查询兼容性。
+## 先试用，再安装
 
-在网站按用途选择插件，展开查看权限、适用版本和作者，下载单个 `.dhplugin`。在兼容版本的弹幕姬中进入「偏好设置 → 管理与更新 → 扩展与诊断」，先试用，再安装和授权。支持直接在应用内浏览签名市场的版本可从「发现插件」安装。v3 示例需要 0.5.1 或兼容更新版，桌面应用的实际可用版本以作者提供的渠道为准。
+在[市场](https://libra-co.github.io/danmakuhime-plugins/#market)输入想做的事，例如“观众排队提问”。点击试用，在模拟直播中查看主播面板和 OBS 公开画面。下载前请填入自己的弹幕姬版本，核对[兼容范围](sdk/COMPATIBILITY.md)与权限。
 
-[试试灵感收集板与转交台](sdk/WORKFLOWS.md)，可离线验证右键、面板、进度环和随包演练的声明方式。
+## 给直播时间线加个按钮
 
-## 试试答疑候场板
+在[开发者页](https://libra-co.github.io/danmakuhime-plugins/#sdk)运行这个例子，模拟一次点击，观察返回的标记请求。真实写入由主播在兼容的桌面端确认。
 
-主持答疑时，观众发送「提问 麦克风怎么选？」即可排队。重新发问保留原位置。主播可以暂停收题、手动补题、顺延和跳过。问题留在本机，主动公开的面板只显示本场已答数量。
+```ts
+import { definePlugin, replayPackage } from "@danmakuhime/sdk";
 
-[下载 1.0.0](https://libra-co.github.io/danmakuhime-plugins/market/packages/qboard.dhplugin) · [回放 15 条模拟消息与操作](https://libra-co.github.io/danmakuhime-plugins/debug.html#io.github.libra-co.qboard) · [阅读源码和使用说明](https://github.com/libra-co/danmakuhime-plugins/tree/main/submissions/io.github.libra-co.qboard/1.0.0)
+const plugin = definePlugin({
+  sdk: 1,
+  id: "dev.example.marker",
+  name: "精彩时刻",
+  author: "Studio",
+  version: "1.0.0",
+  description: "点击按钮给直播时间线加上标记。",
+  requires: ">=0.5.4, <0.6.0",
+  permissions: ["controls", "timeline"],
+  program: {
+    rules: [
+      { id: "mark", on: "button", label: "标记此刻", effect: "marker", text: "精彩时刻" },
+    ],
+  },
+});
 
-从弹幕姬 0.5.2 的「插件实验室」选答疑候场板，核对签名和模块后运行 15 条示例。预期待答 2、已答 1。点「答完，下一题」后应只剩调音台问题。网页「导出到弹幕姬」支持完整项目，0.5.1 的已安装插件请选事件数组。[完整验收步骤](sdk/DEBUGGING.md#把同一场演练带到-mac)
-
-## 我想做插件
-
-[工作台开发指南](sdk/STUDIO.md)有六个新模板，覆盖从房管提交到剪辑处理的完整示例。用本地 Node 工具或调试页试一遍，不需要登录。桌面新增能力的本机验收目标为 0.5.4。
-
-[直播流程单](sdk/starter/rundown.json)演示私有动态列表、置顶和撤销。[演练项目](sdk/starter/rundown-state.json)演示多房间切换、断线与升级验证。使用这些增补能力需要 0.5.2 或兼容的更新版本。通过 `node sdk/author.mjs --help` 查看投稿、修订和上架查询命令。
-
-只想检查成品时，打开[安装包调试页](https://libra-co.github.io/danmakuhime-plugins/debug.html)。用自己的模拟事件逐步回放，切换主播和 OBS 面板，不用登录直播账号。要从最少字段开始，可把下面的 `signals` 换成 `blank`。
-
-可先在浏览器演练，也可以从本目录运行 Node.js 20 及以上版本，无需安装依赖。
-
-```sh
-node sdk/pack.mjs init signals dev.example.feedback "我的署名" feedback
-node sdk/pack.mjs replay feedback/manifest.json feedback/replay.json
-node sdk/pack.mjs build feedback/manifest.json feedback/local.dhplugin
-node sdk/pack.mjs check feedback/local.dhplugin
-node sdk/pack.mjs replay feedback/local.dhplugin feedback/replay.json --trace
+const result = await replayPackage(plugin, { events: [{ kind: "button", content: "mark" }] });
+console.log(result.effects);
 ```
 
-- [第一个插件](sdk/starter/README.md) 和 [v3 开发指南](sdk/v3.md) 讲解从规则到直播面板、私有数据和服务请求的完整流程。
-- [调试成品包](sdk/DEBUGGING.md) 包含 v1 / v2 / v3 签名包、WebAssembly 运行条件、权限和逐事件诊断。
-- 使用 WebAssembly 时，可选用 [预算检查](sdk/DEBUGGING.md#可选的-webassembly-预算检查) 定位耗时的事件。该命令另外使用 Rust 与 Cargo。
-- [兼容性](sdk/COMPATIBILITY.md)、[v2 规则](sdk/v2.md)、[v1 模块](sdk/README.md)、[类型定义](sdk/index.d.ts) 与 [JSON Schema](sdk/manifest.schema.json) 提供接口参考。
-- [署名与上架](sdk/PUBLISHING.md) 和 [贡献指南](CONTRIBUTING.md) 说明账号核验、签名、审查、评价与撤回机制。无需进入市场也可以自行发布。
+| 想做什么 | 从这里开始 |
+| --- | --- |
+| 新建项目、打包和签名 | [完整工具箱 ZIP](https://libra-co.github.io/danmakuhime-plugins/DanmakuHime-Plugins.zip) · [第一个插件](sdk/starter/README.md) |
+| 在已有 ESM 项目里调用 SDK | [独立 SDK v1](https://libra-co.github.io/danmakuhime-plugins/danmakuhime-sdk-v1.tgz) · [安装与类型检查](sdk/TYPESCRIPT.md) |
+| 用网页配置自己的插件 | [在线演练](https://libra-co.github.io/danmakuhime-plugins/#play) → 调整参数 → 导出 TypeScript |
+| 调试成品包 | [调试器](https://libra-co.github.io/danmakuhime-plugins/debug.html) · [逐事件检查与模块预算](sdk/DEBUGGING.md) |
+| 投稿、修订、查进度 | [作者指南](sdk/PUBLISHING.md) · [审核与撤回](CONTRIBUTING.md) |
 
-## 校验
+下载独立包到项目目录，运行 `npm install --offline --ignore-scripts --save-dev ./danmakuhime-sdk-v1.tgz`。[校验下载摘要](https://libra-co.github.io/danmakuhime-plugins/SHA256SUMS.txt)。工具箱里也附带独立 SDK，无需从 npm 注册表安装同名包。
+
+## 从模板开始
+
+解压工具箱并进入 `DanmakuHime-Plugins` 目录。命令行需要 Node.js 20+。省略 `--ts` 可全程离线编辑 JSON。
 
 ```sh
-node sdk/market.mjs verify market/catalog.json
-node --test sdk/test.mjs
+node sdk/pack.mjs init blank dev.example.first Studio first --ts
+cd first
+npm install --ignore-scripts
+npm run check
+npm run build
+cd ..
+node sdk/pack.mjs replay first/manifest.json first/replay.json --trace
+node sdk/pack.mjs build first/manifest.json first.dhplugin
+node sdk/pack.mjs check first.dhplugin
 ```
 
-已下载工具箱时，保留原始 ZIP，解压后从目录内执行 `python3 scripts/bundle.py --check`。如果 ZIP 改过名字或保存在别处，追加实际的 ZIP 路径。此命令比较源码与压缩包内容，签名目录另由上面的校验命令核对。
+编辑 `first/plugin.ts` 后重新运行项目的构建命令。带模块的插件使用 `pack`，只对自己信任的模块启用执行。投稿密钥始终放在项目目录以外。
 
-测试使用合成事件和临时作者密钥，覆盖作者验证、签名包、权限、迁移、演练、版本和社区评价。无需连接真实直播间。
+## 源码导览
 
-[目录公钥与校验实现](sdk/catalog.mjs) · [MIT 许可](LICENSE)
+| 目录 | 入口 |
+| --- | --- |
+| [src/sdk](src/sdk) | [公开入口](src/sdk/index.ts) · [类型契约](src/sdk/types.ts) · [实际示例](src/sdk/examples/marker.ts) · [清单校验](src/sdk/contract.mts) |
+| [src/web](src/web) | 市场、演练、文档、作者中心和安装包调试 |
+| [sdk](sdk) | [公开能力](sdk/API.md) · [规则与组件](sdk/RULES.md) · [直播工作台](sdk/STUDIO.md) · [JSON Schema](sdk/manifest.schema.json) |
+| [market](market) | 签名目录、安装包和演练材料 |
+| [src/scripts](src/scripts) | 投稿预检、独立包安装和编译回归测试 |
+| [scripts](scripts) | 离线包、独立 SDK 与 Pages 构建 |
 
-收录插件的版权和许可由各自作者声明。提交到市场仅代表授予必要的分发权限。
+维护仓库需要 Node.js 24+ 和 Python 3.9+。运行 `npm ci --ignore-scripts` 和 `npm run verify`，或用 `npm run dev` 本机预览。构建生成 `dist/`，只部署 `dist/pages/`。详见[工程边界](docs/architecture.md)与[贡献指南](CONTRIBUTING.md)。
+
+SDK、工具和文档按 [MIT](LICENSE) 开放。各插件沿用作者声明的许可。弹幕姬桌面应用闭源，开发插件无需取得主程序源码或账号凭据。

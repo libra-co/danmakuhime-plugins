@@ -4,30 +4,21 @@ on:
   pull_request:
   push:
     branches: [main]
-    paths:
-      - "sdk/**"
-      - "market/**"
-      - "scripts/**"
-      - ".github/workflows/review.yml"
-      - "*.html"
-      - "*.css"
-      - "*.svg"
-      - "*.mjs"
-      - "*.md"
-      - "LICENSE"
-      - "DanmakuHime-Plugins.zip"
+    paths-ignore: ["submissions/**"]
+  workflow_dispatch:
 
 permissions:
   contents: read
 
 jobs:
   submission:
+    name: 投稿范围与材料
     runs-on: ubuntu-latest
-    timeout-minutes: 4
+    timeout-minutes: 6
     outputs:
       platform: ${{ steps.scope.outputs.platform }}
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           fetch-depth: 2
           persist-credentials: false
@@ -46,32 +37,62 @@ jobs:
             fi
           fi
           echo "platform=true" >> "$GITHUB_OUTPUT"
-      - uses: actions/setup-node@v4
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         if: steps.scope.outputs.platform == 'false'
         with:
           node-version: "24"
-      - name: 从目标分支读取预检器，只检查投稿数据
+          package-manager-cache: false
+      - name: 用目标分支预检投稿，禁止执行投稿代码
         if: steps.scope.outputs.platform == 'false'
         env:
           BASE: ${{ github.event.pull_request.base.sha }}
           AUTHOR: ${{ github.event.pull_request.user.login }}
         run: |
           set -euo pipefail
-          mkdir trusted
-          git -C incoming archive "$BASE" sdk market scripts/review-submission.mjs | tar -x -C trusted
-          node trusted/scripts/review-submission.mjs incoming "$BASE" "$GITHUB_SHA" "$AUTHOR"
+          trusted="$(mktemp -d "$RUNNER_TEMP/dh-review.XXXXXXXX")"
+          git -C incoming archive "$BASE" package.json package-lock.json tsconfig.json src sdk market scripts web docs LICENSE CONTRIBUTING.md | tar -x -C "$trusted"
+          cd "$trusted"
+          npm ci --ignore-scripts --no-audit --no-fund
+          npm run build
+          node dist/scripts/review-submission.mjs "$GITHUB_WORKSPACE/incoming" "$BASE" "$GITHUB_SHA" "$AUTHOR"
 
   toolkit:
+    name: TypeScript · SDK · 站点
     needs: submission
     if: needs.submission.outputs.platform == 'true'
     runs-on: ubuntu-latest
-    timeout-minutes: 8
+    timeout-minutes: 10
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
-      - uses: actions/setup-node@v4
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version: "24"
-      - run: node --test scripts/review-submission.test.mjs
-      - run: python3 scripts/bundle.py --check
+          package-manager-cache: false
+      - run: npm ci --ignore-scripts --no-audit --no-fund
+      - run: npm run verify
+      - name: 上传已验收的静态文件
+        if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
+        uses: actions/upload-pages-artifact@184611a949513b20f61dfa428290541c8711cfdf # v5.0.1
+        with:
+          path: dist/pages
+
+  deploy:
+    name: 部署插件站
+    needs: toolkit
+    if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      pages: write
+      id-token: write
+    concurrency:
+      group: plugin-pages
+      cancel-in-progress: false
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - id: deployment
+        uses: actions/deploy-pages@368f82528645a54fb793d4d04e342629a3f51346 # v5.0.1

@@ -1,0 +1,88 @@
+{
+  "id": "org.danmakuhime.backers",
+  "name": "跨台支持清单",
+  "author": "DanmakuHime",
+  "description": "把已授权频道的付费留言收集为私有待办。不同币种不混算，只记录条数，可按需授予昵称权限。",
+  "sdk": 1,
+  "version": "1.0.0",
+  "requires": ">=0.5.1, <0.6.0",
+  "permissions": [
+    "source_support",
+    "support",
+    "names",
+    "tasks",
+    "storage",
+    "widgets",
+    "panels"
+  ],
+  "program": {
+    "widgets": [
+      {
+        "id": "paid",
+        "title": "主房间支持",
+        "kind": "counter",
+        "unit": "count",
+        "period": "session"
+      },
+      {
+        "id": "remote",
+        "title": "其他频道支持",
+        "kind": "counter",
+        "unit": "count",
+        "period": "session"
+      }
+    ],
+    "panels": [
+      {
+        "id": "desk",
+        "title": "本场支持",
+        "columns": 2,
+        "accent": "#A96436",
+        "blocks": [
+          {
+            "kind": "value",
+            "metric": "paid",
+            "label": "主房间",
+            "public": true
+          },
+          {
+            "kind": "value",
+            "metric": "remote",
+            "label": "其他频道",
+            "public": true
+          }
+        ]
+      }
+    ],
+    "rules": [
+      {
+        "id": "pay",
+        "on": "superchat",
+        "metric": "paid",
+        "add": "one",
+        "effect": "task",
+        "text": "答谢 {name} 的醒目留言"
+      },
+      {
+        "id": "thank",
+        "on": "source_support",
+        "metric": "remote",
+        "add": "one",
+        "effect": "task",
+        "text": "来自 {platform} 的支持 · {name}"
+      }
+    ],
+    "places": {
+      "tasks": [
+        "desk"
+      ],
+      "sidebar": [
+        "desk"
+      ],
+      "summary": [
+        "paid",
+        "remote"
+      ]
+    }
+  }
+}

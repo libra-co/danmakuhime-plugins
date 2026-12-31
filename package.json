@@ -1,0 +1,23 @@
+{
+  "name": "danmakuhime-plugins",
+  "private": true,
+  "type": "module",
+  "license": "MIT",
+  "engines": {
+    "node": ">=24"
+  },
+  "scripts": {
+    "typecheck": "tsc --noEmit",
+    "build": "tsc && python3 scripts/stage.py",
+    "test": "npm run build && node --test dist/sdk/test.mjs dist/scripts/*.test.mjs",
+    "format:check": "prettier --check src web package.json tsconfig.json sdk/package.json",
+    "format": "prettier --write src web package.json tsconfig.json sdk/package.json",
+    "verify": "npm run format:check && npm run build && node --test dist/scripts/*.test.mjs && python3 scripts/bundle.py --check && python3 scripts/check-release.py",
+    "dev": "npm run build && python3 -m http.server 48738 --bind 127.0.0.1 --directory dist/pages"
+  },
+  "devDependencies": {
+    "@types/node": "24.19.2",
+    "prettier": "3.9.10",
+    "typescript": "6.0.3"
+  }
+}
