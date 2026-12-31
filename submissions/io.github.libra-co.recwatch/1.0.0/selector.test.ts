@@ -233,7 +233,7 @@ test("alert mute leaves detection enabled and a lost grant blocks the selector",
   assert.deepEqual(effects(scope), ["note"]);
 });
 test("sessions, accounts and rooms have independent counts", async () => {
-  const steps = [
+  const steps: ReplayEvent[] = [
     scope(0, "one"),
     sample(0, "missing"),
     sample(1, "ok"),
