@@ -66,8 +66,89 @@ function fixture(t: import("node:test").TestContext, demo?: unknown) {
       [join(root, "scripts/review-submission.mjs"), incoming, from, head, name],
       { encoding: "utf8" },
     );
-  return { commit, check, incoming, actor, prepared, target: prepared.target };
+  return {
+    commit,
+    check,
+    incoming,
+    actor,
+    prepared,
+    target: prepared.target,
+    base,
+    git,
+    tmp,
+  };
 }
+
+test("a submission opened before main advances uses the exact GitHub merge parents", (t) => {
+  const { commit, check, incoming, actor, base, git, tmp } = fixture(t);
+  const head = commit();
+  git("checkout", "--detach", "-q", base);
+  writeFileSync(join(incoming, "platform.txt"), "new toolkit");
+  const current = commit();
+  git("merge", "-q", "--no-ff", "-m", "merge", head);
+  const merge = git("rev-parse", "HEAD");
+  assert.notEqual(current, base);
+  assert.notEqual(check(merge, actor, base).status, 0);
+  const workflow = readFileSync(
+    new URL("../../.github/workflows/review.yml", import.meta.url),
+    "utf8",
+  );
+  // Exercise the actual gate. The checkout is untrusted, so the gate must
+  // remain inline until the trusted first parent has been identified.
+  const step = workflow.split("id: scope")[1].split("\n      - ")[0];
+  const body = step.split("run: |\n")[1];
+  assert(body && !body.includes("${{"));
+  assert(workflow.includes("BASE: ${{ steps.scope.outputs.base }}"));
+  const output = join(tmp, "output");
+  function classify(
+    overrides: Partial<
+      Record<
+        "PR_HEAD" | "GITHUB_SHA" | "GITHUB_REF" | "GITHUB_EVENT_NAME",
+        string
+      >
+    > = {},
+  ) {
+    writeFileSync(output, "");
+    const result = spawnSync("bash", ["-c", body], {
+      cwd: tmp,
+      encoding: "utf8",
+      env: {
+        PATH: process.env.PATH,
+        HOME: tmp,
+        GITHUB_EVENT_NAME: "pull_request",
+        GITHUB_REF: "refs/pull/42/merge",
+        GITHUB_SHA: merge,
+        PR_NUMBER: "42",
+        PR_HEAD: head,
+        BASE: base,
+        GITHUB_OUTPUT: output,
+        ...overrides,
+      },
+    });
+    return {
+      status: result.status,
+      output: readFileSync(output, "utf8").trim(),
+    };
+  }
+  assert.deepEqual(classify(), {
+    status: 0,
+    output: "base=" + current + "\nplatform=false",
+  });
+  assert.equal(check(merge, actor, current).status, 0);
+  for (const invalid of [
+    { PR_HEAD: current },
+    { GITHUB_SHA: head },
+    { GITHUB_REF: "refs/pull/42/head" },
+  ]) {
+    assert.notEqual(classify(invalid).status, 0);
+  }
+  git("checkout", "--detach", "-q", head);
+  assert.notEqual(classify({ GITHUB_SHA: head, PR_HEAD: base }).status, 0);
+  assert.deepEqual(classify({ GITHUB_EVENT_NAME: "push" }), {
+    status: 0,
+    output: "platform=true",
+  });
+});
 
 test("local and trusted submission checks flag empty selectors without rejecting the materials", (t) => {
   const { commit, check, prepared } = fixture(t, {
