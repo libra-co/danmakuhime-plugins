@@ -144,7 +144,12 @@ function panelBlocks(panel, cards, data, broadcast, lab, ref) {
       return out;
     });
   return blocks.length
-    ? { columns: panel.columns, accent: panel.accent, blocks }
+    ? {
+        columns: panel.columns,
+        accent: panel.accent,
+        blocks,
+        ...(panel.appearance ? { appearance: panel.appearance } : {}),
+      }
     : null;
 }
 function applyProposal(schema, data, patch) {
@@ -298,6 +303,8 @@ export function simulate(
         "guard",
         "enter",
         "follow",
+        "like",
+        "share",
         "source_chat",
         "source_support",
       ].includes(v.kind);

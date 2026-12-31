@@ -1,7 +1,8 @@
 // Shared between the offline command line and the browser editor.
 // Inspection never instantiates a module. Execution is confined to the opt-in worker.
+import { desktopEvents } from "./scenario.mjs";
 import { inspectWasm } from "./wasm.mjs";
-import { compare, versionParts } from "./versions.mjs";
+import { compare, versionParts, hostRange } from "./versions.mjs";
 function assert(ok, message) {
   if (!ok) throw new Error(message);
 }
@@ -32,6 +33,8 @@ export const permissions = [
   "private_data",
   "panels",
   "service_result",
+  "social",
+  "handoff",
 ];
 const fields = [
   "id",
@@ -66,6 +69,9 @@ export const inputs = new Map(
     superchat: "support",
     enter: "presence",
     follow: "presence",
+    like: "social",
+    share: "social",
+    pk: "social",
     start: "lifecycle",
     stop: "lifecycle",
     connect: "lifecycle",
@@ -81,6 +87,7 @@ export const effects = new Map(
   Object.entries({
     note: "notes",
     task: "tasks",
+    handoff: "handoff",
     highlight: "highlight",
     scene: "obs",
     vts: "vts",
@@ -189,7 +196,24 @@ function validateExtras(
   }
   for (const [i, p] of panels.entries()) {
     const path = "program.panels[" + i + "]";
-    declare(p, path, ["id", "title", "columns", "accent", "blocks"]);
+    declare(p, path, [
+      "id",
+      "title",
+      "columns",
+      "accent",
+      "blocks",
+      "appearance",
+    ]);
+    if (p.appearance !== undefined) {
+      const a = p.appearance;
+      keys(a, ["anchor", "motion", "width"], path + ".appearance");
+      assert(
+        ["left", "center", "right"].includes(a.anchor) &&
+          ["none", "rise", "fade", "pulse"].includes(a.motion) &&
+          integer(a.width, 25, 100),
+        path + " 画面对齐、动效或宽度无效",
+      );
+    }
     need(path, "panels");
     assert(
       clean(p.title, 40) &&
@@ -239,6 +263,7 @@ function validateExtras(
           valid = !b.key && !b.rule && !b.metric;
           break;
         case "value":
+        case "ring":
         case "bar":
         case "ranking":
           valid =
@@ -246,7 +271,8 @@ function validateExtras(
             !b.rule &&
             metric &&
             (b.kind === "value" ||
-              metric.kind === (b.kind === "bar" ? "progress" : "ranking"));
+              metric.kind ===
+                (["bar", "ring"].includes(b.kind) ? "progress" : "ranking"));
           break;
         case "list":
         case "data":
@@ -355,7 +381,7 @@ function validateProgram(program, grants, api, required) {
       "widgets",
       "rules",
       "places",
-      ...(api === 3 ? ["data", "panels", "services"] : []),
+      ...(api === 3 ? ["data", "panels", "services", "demo"] : []),
     ],
     "program",
   );
@@ -450,13 +476,27 @@ function validateProgram(program, grants, api, required) {
     const source = inputs.get(r.on);
     need(path + ".on", source);
     if (api === 3) validateExtraRule(r, path, program);
-    const audience = [
-      "chat",
-      "support",
-      "presence",
-      "source_chat",
-      "source_support",
-    ].includes(source);
+    const audience =
+      ["chat", "support", "presence", "source_chat", "source_support"].includes(
+        source,
+      ) || ["like", "share"].includes(r.on);
+    if (r.effect === "handoff")
+      assert(
+        [
+          "chat",
+          "button",
+          "like",
+          "share",
+          "pk",
+          "enter",
+          "follow",
+          "guard",
+          "superchat",
+          "gift",
+          "timer",
+        ].includes(r.on),
+        path + " 仅主房互动和手动、定时操作可提出转交",
+      );
     if (r.member_cooldown) {
       need(path, "identity");
       need(path, "storage");
@@ -532,7 +572,7 @@ function validateProgram(program, grants, api, required) {
       assert(clean(r.text, 160), path + " 缺少有效动作文字");
       if (output === "animation")
         assert(
-          source === "presence" || source === "support",
+          source === "presence" || source === "support" || source === "social",
           path + " 动效需要进场、关注或付费事件",
         );
       if (["scene", "vts", "vts_hotkey"].includes(r.effect))
@@ -551,8 +591,45 @@ function validateProgram(program, grants, api, required) {
       );
     if (w.draw) assert(linked.length === 1, w.id + " 需要唯一的抽选口令");
   }
-  keys(places, ["tasks", "sidebar", "summary"], "program.places");
+  if (program.demo !== undefined) {
+    keys(program.demo, ["events"], "program.demo");
+    assert(
+      new TextEncoder().encode(JSON.stringify(program.demo)).length <= 65536,
+      "随包演练最多 64 KiB",
+    );
+    desktopEvents(program.demo);
+  }
+  keys(
+    places,
+    [
+      "tasks",
+      "sidebar",
+      "summary",
+      ...(api === 3 ? ["messages", "actions", "shortcuts"] : []),
+    ],
+    "program.places",
+  );
   for (const [name, list] of Object.entries(places)) {
+    if (["messages", "actions", "shortcuts"].includes(name)) {
+      if (name === "actions" && list?.length) need("places.actions", "handoff");
+      assert(
+        Array.isArray(list) &&
+          list.length <= 3 &&
+          new Set(list).size === list.length &&
+          list.every((key) =>
+            rules.some(
+              (r) =>
+                r.id === key &&
+                r.on === "button" &&
+                !!r.form === (name !== "shortcuts") &&
+                (name !== "actions" ||
+                  ["", "note", "task", undefined].includes(r.effect)),
+            ),
+          ),
+        "消息和接收操作需要表单，接收方只能写本机数据、提醒或待办。快捷键只支持普通按钮",
+      );
+      continue;
+    }
     assert(
       Array.isArray(list) &&
         list.length <= 3 &&
@@ -608,6 +685,7 @@ export function normalize(src) {
     "未知权限",
   );
   versionParts(p.version);
+  hostRange(p.requires);
   const grants = permissions.filter((x) => p.permissions.includes(x));
   assert(grants.length === p.permissions.length, "权限不可重复");
   if (p.api === 1) {
@@ -620,11 +698,28 @@ export function normalize(src) {
     );
   } else {
     validateProgram(p.program, grants, p.api);
+    const workflow =
+      p.program.demo !== undefined ||
+      grants.some((g) => ["social", "handoff"].includes(g)) ||
+      ["actions", "messages", "shortcuts"].some(
+        (k) => p.program.places?.[k]?.length,
+      ) ||
+      p.program.panels?.some(
+        (panel) =>
+          panel.appearance || panel.blocks.some((b) => b.kind === "ring"),
+      );
+    if (workflow) {
+      const min = /^>= *(\d+\.\d+\.\d+) *(?:,|$)/.exec(p.requires.trim());
+      assert(
+        p.api === 3 && min && compare(min[1], "0.5.3") >= 0,
+        "联动、随包演练和画面样式需要 SDK v3，最低版本请填 >=0.5.3",
+      );
+    }
     if (
       p.program.panels?.some((q) => q.blocks.some((b) => b.kind === "list")) ||
       p.program.rules.some((r) => r.disabled_when || r.write?.op === "append")
     ) {
-      const minimum = /^>=\s*(\d+\.\d+\.\d+)\s*(?:,|$)/.exec(p.requires);
+      const minimum = /^>=\s*(\d+\.\d+\.\d+)\s*(?:,|$)/.exec(p.requires.trim());
       assert(
         minimum && compare(minimum[1], "0.5.2") >= 0,
         "列表和禁用条件需要 >=0.5.2 的应用版本声明",

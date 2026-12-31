@@ -20,6 +20,16 @@ node --test sdk/test.mjs
 
 Mac 工具箱内置 `dhplugin`，打包、校验和演练不需要应用源码。以下命令以解压得到的 `DanmakuHime-SDK` 目录为工作目录。
 
+## 消息操作与插件联动
+
+在 0.5.3 兼容客户端上，主播可把一条弹幕交给指定插件、主动绑定前台快捷键，并逐次确认插件间的文字转交。作者可以提供进度环、布局和动效，订阅点赞、分享与 PK 状态。见[直播联动与随包演练](WORKFLOWS.md)。
+
+```sh
+node sdk/pack.mjs capabilities
+node sdk/pack.mjs doctor sdk/starter/ideas.json --host 0.5.3
+node sdk/pack.mjs replay sdk/starter/ideas.json --demo
+```
+
 ## TypeScript 项目
 
 `index.d.ts` 提供 v2 和 v3 的声明类型。NodeNext 项目可在工具箱根目录新建 `trial.mts`，通过只导入类型的方式引用 `./sdk/index.js`。实际解析来自同目录下的类型声明。`scenario.mjs` 是可在 Node 和浏览器中使用的运行时模块，已附配套声明。
@@ -97,7 +107,7 @@ node sdk/pack.mjs check my-plugin-signed.dhplugin
 
 v1 包是 UTF-8 JSON，`wasm` 为标准 Base64，`publisher` 可省略。工具按照 `id, name, author, description, api, version, requires, permissions, wasm` 的顺序序列化无空格 JSON，权限按下表顺序排列并去重。签名消息为 ASCII 前缀 `DanmakuHime Extension v1\n`（末尾为换行字节）后接该 JSON 的 UTF-8 字节。公钥及签名编码为小写十六进制。安装页 SHA-256 指纹对包含可选 `publisher` 的规范化完整包计算，调整 JSON 缩进不会改变指纹。
 
-更新会重新读取文件并核对预览指纹。安装、更新、回退均为停用状态，旧授权和参数不会继承。回退只保留上一个包。导出不含本机授权、参数或历史。卸载会移除本机登记和回退副本，用户另存的文件继续保留。
+安装前重新读取文件并核对预览指纹。0.5.3 更新和回退后均停用并撤销授权，可迁移同来源的兼容参数，保存上一个包与参数。插件包导出不含本机授权、参数或历史。个人备份单独加密。卸载影响该插件在本机所有账号和房间的记录，另存的文件继续保留。
 
 ## 权限和事件
 
@@ -135,7 +145,7 @@ v1 包是 UTF-8 JSON，`wasm` 为标准 Base64，`publisher` 可省略。工具�
 
 ## 运行边界
 
-- 单包最多 768 KiB，模块最多 512 KiB，0.5.2 版最多安装 32 个。宿主使用 wasmi 解释执行，禁止所有 imports，包括 WASI。线性内存最多 4 MiB，表最多 2048 项，递归深度最多 64。初始化和每次事件分别有 250,000 单位执行预算。
+- 单包最多 768 KiB，模块最多 512 KiB，0.5.3 版最多安装 32 个。宿主使用 wasmi 解释执行，禁止所有 imports，包括 WASI。线性内存最多 4 MiB，表最多 2048 项，递归深度最多 64。初始化和每次事件分别有 250,000 单位执行预算。
 - 每个实例顺序处理事件，独立队列最多 16 条。过载会跳过并计数，私有提醒仅保留最近 40 条。请勿依赖此流记账或承诺逐条交付。
 - 返回无效地址、输出格式错误、陷阱或执行预算耗尽会停止对应实例。修好后可更新包或手动重启。全局暂停跨重启保留。损坏的本地登记文件不会被自动覆盖。
 - 扩展在应用进程内解释执行。限制覆盖客体代码、内存与开放的接口，未提供独立操作系统进程。第三方包应来自能核实的来源。

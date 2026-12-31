@@ -1,0 +1,153 @@
+{
+  "id": "org.danmakuhime.ideas",
+  "name": "灵感收集板",
+  "description": "右键一条弹幕收作选题，或接收其他插件的待办。问题只在本机显示，OBS 可展示本场采纳进度。",
+  "permissions": [
+    "controls",
+    "storage",
+    "widgets",
+    "private_data",
+    "panels",
+    "handoff"
+  ],
+  "program": {
+    "fields": [
+      {
+        "id": "target",
+        "kind": "number",
+        "label": "本场目标",
+        "default": 8
+      }
+    ],
+    "data": {
+      "version": 1,
+      "quota": 32768
+    },
+    "widgets": [
+      {
+        "id": "ideas",
+        "kind": "progress",
+        "title": "本场采纳",
+        "unit": "count",
+        "period": "session",
+        "goal": "$target"
+      }
+    ],
+    "panels": [
+      {
+        "id": "board",
+        "title": "灵感收集板",
+        "accent": "#7971df",
+        "columns": 2,
+        "appearance": {
+          "anchor": "right",
+          "width": 74,
+          "motion": "rise"
+        },
+        "blocks": [
+          {
+            "kind": "ring",
+            "metric": "ideas",
+            "label": "本场采纳",
+            "public": true,
+            "span": 2
+          },
+          {
+            "kind": "list",
+            "key": "clips",
+            "label": "我的选题",
+            "span": 2,
+            "actions": [
+              "first",
+              "up",
+              "down",
+              "remove",
+              "undo"
+            ]
+          },
+          {
+            "kind": "input",
+            "rule": "capture",
+            "label": "加入选题",
+            "span": 2
+          },
+          {
+            "kind": "button",
+            "rule": "accept",
+            "label": "记一次采纳",
+            "span": 2
+          }
+        ]
+      }
+    ],
+    "places": {
+      "tasks": [
+        "board"
+      ],
+      "sidebar": [
+        "board"
+      ],
+      "summary": [
+        "ideas"
+      ],
+      "messages": [
+        "capture"
+      ],
+      "actions": [
+        "capture"
+      ],
+      "shortcuts": [
+        "accept"
+      ]
+    },
+    "rules": [
+      {
+        "id": "capture",
+        "label": "加入选题",
+        "on": "button",
+        "form": true,
+        "write": {
+          "op": "append",
+          "key": "clips"
+        }
+      },
+      {
+        "id": "accept",
+        "on": "button",
+        "label": "记一次采纳",
+        "metric": "ideas",
+        "add": "one"
+      }
+    ],
+    "demo": {
+      "events": [
+        {
+          "kind": "button",
+          "content": "capture",
+          "input": "分享开播前的五分钟准备",
+          "after": 1
+        },
+        {
+          "kind": "button",
+          "content": "capture",
+          "input": "下次邀请调音师做一期答疑",
+          "after": 2
+        },
+        {
+          "kind": "button",
+          "content": "accept",
+          "after": 3,
+          "expect": {
+            "metrics": {
+              "ideas": 1
+            }
+          }
+        }
+      ]
+    }
+  },
+  "author": "DanmakuHime",
+  "api": 3,
+  "version": "1.0.0",
+  "requires": ">=0.5.3, <0.6.0"
+}

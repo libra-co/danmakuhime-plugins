@@ -1,0 +1,154 @@
+{
+  "id": "org.danmakuhime.relay",
+  "name": "互动转交台",
+  "description": "观众发送「想看幕后」后，由你确认交给灵感收集板。同时汇总收到的点赞、分享和 PK 动态。",
+  "permissions": [
+    "chat",
+    "social",
+    "handoff",
+    "panels",
+    "storage",
+    "widgets",
+    "private_data"
+  ],
+  "program": {
+    "fields": [
+      {
+        "id": "phrase",
+        "kind": "text",
+        "label": "观众完整口令",
+        "default": "想看幕后"
+      }
+    ],
+    "data": {
+      "version": 1,
+      "quota": 4096
+    },
+    "widgets": [
+      {
+        "id": "likes",
+        "kind": "counter",
+        "title": "本场点赞消息",
+        "period": "session",
+        "unit": "count"
+      },
+      {
+        "id": "shares",
+        "kind": "counter",
+        "title": "本场分享",
+        "period": "session",
+        "unit": "count"
+      }
+    ],
+    "panels": [
+      {
+        "id": "notice",
+        "title": "本场互动",
+        "accent": "#13887a",
+        "columns": 2,
+        "appearance": {
+          "anchor": "center",
+          "width": 90,
+          "motion": "fade"
+        },
+        "blocks": [
+          {
+            "kind": "value",
+            "label": "点赞消息",
+            "metric": "likes",
+            "public": true
+          },
+          {
+            "kind": "value",
+            "label": "分享",
+            "metric": "shares",
+            "public": true
+          },
+          {
+            "kind": "data",
+            "label": "最近 PK 动态",
+            "key": "battle",
+            "span": 2
+          }
+        ]
+      }
+    ],
+    "places": {
+      "sidebar": [
+        "notice"
+      ],
+      "tasks": [
+        "notice"
+      ],
+      "summary": [
+        "likes",
+        "shares"
+      ]
+    },
+    "rules": [
+      {
+        "id": "offer",
+        "on": "chat",
+        "equals": "$phrase",
+        "effect": "handoff",
+        "text": "观众提议 · {text}",
+        "cooldown": 15
+      },
+      {
+        "id": "like_count",
+        "on": "like",
+        "metric": "likes",
+        "add": "one"
+      },
+      {
+        "id": "share_count",
+        "on": "share",
+        "metric": "shares",
+        "add": "one"
+      },
+      {
+        "id": "pk_note",
+        "on": "pk",
+        "write": {
+          "key": "battle",
+          "op": "capture"
+        }
+      }
+    ],
+    "demo": {
+      "events": [
+        {
+          "kind": "like",
+          "after": 1
+        },
+        {
+          "kind": "share",
+          "after": 2
+        },
+        {
+          "kind": "pk",
+          "content": "开始",
+          "after": 3
+        },
+        {
+          "kind": "chat",
+          "content": "想看幕后",
+          "after": 4,
+          "expect": {
+            "metrics": {
+              "likes": 1,
+              "shares": 1
+            },
+            "applied": [
+              "offer"
+            ]
+          }
+        }
+      ]
+    }
+  },
+  "author": "DanmakuHime",
+  "api": 3,
+  "version": "1.0.0",
+  "requires": ">=0.5.3, <0.6.0"
+}

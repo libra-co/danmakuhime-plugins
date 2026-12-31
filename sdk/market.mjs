@@ -9,9 +9,10 @@ import {
 } from "node:crypto";
 import { resolve, dirname, basename } from "node:path";
 import assert from "node:assert/strict";
+import { simulate } from "./replay.mjs";
 import { asScenario } from "./scenario.mjs";
 import { canonical, normalize } from "./contract.mjs";
-import { upgrade } from "./versions.mjs";
+import { upgrade, supportsPackage } from "./versions.mjs";
 
 import { ROOT, prefix, certificate } from "./catalog.mjs";
 const [op, ...args] = process.argv.slice(2);
@@ -225,7 +226,14 @@ function inspectFolder(folder) {
     "投稿目录名需要与插件 ID 和版本一致",
   );
   try {
-    asScenario(fixture);
+    const scenario = asScenario(fixture);
+    if (pkg.program?.demo)
+      assert.deepEqual(
+        pkg.program.demo,
+        scenario,
+        "随包演练需要与 replay.json 相同",
+      );
+    if (!pkg.wasm) simulate(normalize(pkg), scenario);
   } catch (e) {
     throw Error("请检查 replay.json · " + e.message);
   }
@@ -267,6 +275,12 @@ function main() {
       "请与实际的 GitHub 提交账号核对",
     );
     const { pkg, digest } = inspect(read(packageFile));
+    const target = read(new URL("./capabilities.json", import.meta.url)).host;
+    assert(
+      supportsPackage(pkg, target),
+      "本目录投稿目标版本 " + target + " 不满足 " + pkg.requires,
+    );
+    if (pkg.program?.demo && !pkg.wasm) simulate(pkg, pkg.program.demo);
     assert(
       p.key === pkg.publisher.key && p.name === pkg.author,
       "作者名称或公钥与提交的插件不一致",

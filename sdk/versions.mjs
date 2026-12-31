@@ -1,5 +1,4 @@
-// Stable plugin versions follow SemVer. The desktop host independently checks
-// the application's version requirement (Rust semver VersionReq).
+// Shared SemVer comparisons for packages, catalogues, browser and CLI.
 const num = /^(?:0|[1-9][0-9]*)$/;
 export function versionParts(version) {
   const [base, ...build] = String(version).split("+");
@@ -44,4 +43,104 @@ export function upgrade(before, after) {
   const prior = before.program?.data?.version || 0;
   if ((after.program?.data?.version || 0) < prior)
     throw Error("无法降低已发布的私有数据格式版本");
+}
+
+// The public tools accept a portable subset of Rust VersionReq. A comma is
+// mandatory between comparators. X and * are ordinary wildcard components.
+export function hostRange(range) {
+  const bad = () => {
+    throw Error("应用版本范围无效。请用英文逗号分隔，例如 >=0.5.1, <0.6.0");
+  };
+  if (
+    typeof range !== "string" ||
+    range.length > 120 ||
+    /[^\x20-\x7e]/.test(range)
+  )
+    bad();
+  const groups = range.split(",");
+  if (groups.length > 32) bad();
+  return groups.map((raw) => {
+    const text = raw.trim();
+    if (/^(?:x|X|\*)$/.test(text) && groups.length === 1)
+      return { op: "*", digits: [] };
+    const parsed =
+      /^(>=|<=|>|<|=|\^|~)? *([0-9]+(?:\.(?:[0-9]+|[xX*])){0,2})([-+][0-9A-Za-z.+-]+)?$/.exec(
+        text,
+      );
+    if (!parsed) bad();
+    const [, operator, base, tag = ""] = parsed;
+    const digits = base.split(".");
+    const pos = digits.findIndex((d) => /^[xX*]$/.test(d));
+    if (pos >= 0) {
+      if (tag || digits.slice(pos).some((d) => !/^[xX*]$/.test(d))) bad();
+      digits.splice(pos);
+    }
+    if (tag && digits.length !== 3) bad();
+    const min =
+      [...digits, ...Array(3 - digits.length).fill("0")].join(".") + tag;
+    try {
+      const { core, prerelease } = versionParts(min);
+      return {
+        op: operator || (pos >= 0 ? "=" : "^"),
+        digits: core.slice(0, digits.length),
+        prerelease,
+        min,
+      };
+    } catch {
+      bad();
+    }
+  });
+}
+export function supportsPackage(pkg, version) {
+  return (
+    [1, 2, 3].includes(pkg.api) &&
+    compare(version, pkg.api === 3 ? "0.5.1" : "0.5.0") >= 0 &&
+    supportsHost(pkg.requires, version)
+  );
+}
+export function supportsHost(range, version) {
+  const target = versionParts(version);
+  const clauses = hostRange(range);
+  const starts = (digits) => digits.every((d, i) => target.core[i] === d);
+  if (
+    target.prerelease.length &&
+    !clauses.some((c) => c.prerelease?.length && starts(c.digits))
+  )
+    return false;
+  return clauses.every(({ op, digits, min }) => {
+    if (op === "*") return true;
+    const delta = compare(version, min);
+    const same =
+      digits.length === 3
+        ? delta === 0
+        : starts(digits) && !target.prerelease.length;
+    const less = delta < 0 && (digits.length === 3 || !starts(digits));
+    const greater = delta > 0 && (digits.length === 3 || !starts(digits));
+    switch (op) {
+      case "=":
+        return same;
+      case "<":
+        return less;
+      case "<=":
+        return same || less;
+      case ">":
+        return greater;
+      case ">=":
+        return same || greater;
+      case "~":
+        return (
+          starts(digits.slice(0, 2)) &&
+          (digits.length === 3 ? delta >= 0 : !target.prerelease.length)
+        );
+      case "^": {
+        const first = digits.findIndex((d) => d !== 0n);
+        return (
+          (digits.length < 3 ? starts(digits) || delta > 0 : delta >= 0) &&
+          starts(first === -1 ? digits : digits.slice(0, first + 1))
+        );
+      }
+      default:
+        return false;
+    }
+  });
 }

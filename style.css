@@ -1,3 +1,92 @@
+.host-notice {
+  padding: 16px 18px;
+  display: flex;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+  background: var(--purple);
+  border-radius: 14px;
+  margin: 12px 0 20px;
+  line-height: 1.6;
+  font-size: 14px;
+}
+.host-notice > div {
+  flex: 1 1 310px;
+  display: grid;
+  gap: 3px;
+}
+.host-notice input {
+  padding: 6px 9px;
+  border: 1px solid var(--rule);
+  border-radius: 7px;
+  background: var(--card);
+  width: 110px;
+  color: var(--ink0);
+}
+.host-notice small {
+  display: block;
+  color: var(--sub);
+}
+.host-result {
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--jade);
+}
+.host-result[data-compatible="false"] {
+  color: var(--err);
+}
+.dh-ring {
+  background: conic-gradient(var(--dh-ring) var(--dh-angle), #8a83a72b 0);
+  display: grid;
+  aspect-ratio: 1;
+  width: min(80px, 100%);
+  border-radius: 50%;
+  padding: 6px;
+}
+.dh-ring b {
+  display: grid;
+  place-items: center;
+  border-radius: 50%;
+  color: var(--ink0);
+  background: var(--card);
+  font-size: 14px;
+}
+[data-anchor="center"],
+[data-anchor="right"] {
+  margin-left: auto !important;
+}
+[data-anchor="left"],
+[data-anchor="center"] {
+  margin-right: auto !important;
+}
+@media (prefers-reduced-motion: no-preference) {
+  [data-motion="fade"] {
+    animation: dh-panel-fade 0.3s ease-out;
+  }
+  [data-motion="rise"] {
+    animation: dh-panel-rise 0.32s ease-out;
+  }
+  [data-motion="pulse"] {
+    animation: dh-panel-pulse 0.43s ease-out;
+  }
+}
+@keyframes dh-panel-rise {
+  from {
+    transform: translateY(10px);
+    opacity: 0.35;
+  }
+}
+@keyframes dh-panel-fade {
+  from {
+    opacity: 0;
+  }
+}
+@keyframes dh-panel-pulse {
+  50% {
+    transform: scale(0.96);
+  }
+}
 :root {
   color-scheme: light;
   --ink0: #171b2c;
@@ -685,13 +774,38 @@ dialog::backdrop {
 body:has(dialog[open]) {
   overflow: hidden;
 }
-.case-list{display:grid;gap:8px;font-size:14px;min-width:0}
-.case-list>.row{justify-content:space-between;gap:7px;min-width:0}
-.case-list>.row+.row{border-top:1px solid var(--rule);padding-top:8px}
-.case-list b,.case-list small{display:block;overflow-wrap:anywhere}
-.case-list .row .row{gap:4px}
-.case-list button.soft,#boundaries .soft{font-size:12px;padding:5px 9px}
-#boundaries{gap:6px;margin-top:12px}
+.case-list {
+  display: grid;
+  gap: 8px;
+  font-size: 14px;
+  min-width: 0;
+}
+.case-list > .row {
+  justify-content: space-between;
+  gap: 7px;
+  min-width: 0;
+}
+.case-list > .row + .row {
+  border-top: 1px solid var(--rule);
+  padding-top: 8px;
+}
+.case-list b,
+.case-list small {
+  display: block;
+  overflow-wrap: anywhere;
+}
+.case-list .row .row {
+  gap: 4px;
+}
+.case-list button.soft,
+#boundaries .soft {
+  font-size: 12px;
+  padding: 5px 9px;
+}
+#boundaries {
+  gap: 6px;
+  margin-top: 12px;
+}
 .export-content,
 #detail-body {
   display: grid;

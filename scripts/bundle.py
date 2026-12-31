@@ -14,11 +14,12 @@ ROOT = Path(__file__).resolve().parent.parent
 TARGET = ROOT / "DanmakuHime-Plugins.zip"
 SITE = """README.md CONTRIBUTING.md LICENSE index.html app.mjs mark.svg style.css
     authors.html authors.mjs authors.css guide.mjs discover.mjs play.mjs ui.mjs debug.html debug.css debug.mjs desktop.mjs scripts/bundle.py""".split()
-SDK = """README.md LICENSE COMPATIBILITY.md DEBUGGING.md PUBLISHING.md v2.md v3.md
+SDK = """README.md LICENSE COMPATIBILITY.md WORKFLOWS.md DEBUGGING.md PUBLISHING.md v2.md v3.md
     index.d.ts manifest.schema.json pack.mjs replay.mjs versions.mjs contract.mjs
     author.test.mjs lab.test.mjs author.mjs author-github.mjs submission.mjs publication.mjs
     lab.mjs market.mjs catalog.mjs scenario.mjs scenario.d.mts test.mjs wasm.mjs worker.mjs debug.mjs gateway-example.mjs
     budget.mjs meter/Cargo.toml meter/Cargo.lock meter/src/main.rs
+    capabilities.json diagnose.mjs host-versions.json workflows.test.mjs starter/ideas.json starter/relay.json
     checkpoints.json starter/rundown-migration-failure.json starter/rundown.json starter/rundown-replay.json starter/rundown-state.json
     starter/README.md starter/avcheck.json starter/replay.json examples/replay.json
     examples/questions.wat examples/support.wat v3/replay.json""".split()

@@ -4,6 +4,7 @@ import { $, node, button, link, read, repo } from "./ui.mjs";
 const chapters = {
   start: ["快速上手", "starter/README.md"],
   v3: ["SDK v3 · 插件能力", "v3.md"],
+  workflows: ["直播联动与随包演练", "WORKFLOWS.md"],
   v2: ["规则与组件", "v2.md"],
   module: ["工具与 v1 兼容", "README.md"],
   compat: ["版本与迁移", "COMPATIBILITY.md"],

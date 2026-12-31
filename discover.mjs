@@ -16,6 +16,51 @@ import {
 import { verifyCatalog, ratings, issues } from "./sdk/catalog.mjs";
 import { simulate } from "./sdk/replay.mjs";
 
+import { supportsPackage, versionParts } from "./sdk/versions.mjs";
+let versionSnapshot;
+function compatible(p) {
+  const version = $("#client-version").value.trim() || versionSnapshot?.version;
+  if (!version) return false;
+  try {
+    return supportsPackage(p, version);
+  } catch {
+    return false;
+  }
+}
+function hostInfo(p) {
+  const yes = compatible(p);
+  const label = node(
+    "small",
+    "host-result",
+    yes ? "版本匹配 · " + p.requires : "可在线试用 · 需 " + p.requires,
+  );
+  label.dataset.compatible = String(yes);
+  return label;
+}
+function updateClient() {
+  const summary = $("#client-summary"),
+    version = $("#client-version").value.trim() || versionSnapshot?.version;
+  const count = rows.filter((r) => compatible(r.package)).length;
+  try {
+    versionParts(version);
+    summary.textContent =
+      "版本 " +
+      version +
+      " 可安装 " +
+      count +
+      " / " +
+      rows.length +
+      " 个插件。" +
+      (count
+        ? "请在桌面端核对权限后启用。"
+        : "当前版本无法安装，请先在线演练。");
+  } catch {
+    summary.textContent = version
+      ? "请输入完整版本号，如 0.5.3。"
+      : "请在弹幕姬「关于与更新」中查看版本。";
+  }
+  draw();
+}
 const icons = {
   跨台工具: ["mint", "m3 8 9-5 9 5-9 5-9-5Zm0 4 9 5 9-5M3 16l9 5 9-5"],
   互动游戏: [
@@ -91,6 +136,7 @@ function draw() {
       "tile",
       first,
       node("p", "", p.description),
+      hostInfo(p),
       node(
         "div",
         "tile-foot",
@@ -141,7 +187,11 @@ function detail({ package: p, category, github, digest, tags }) {
     }
   });
   const file = p.id + "-" + p.version + ".dhplugin";
-  const download = button("下载插件 ↓", "btn primary", () => save(file, p));
+  const download = button(
+    "下载插件 ↓",
+    compatible(p) ? "btn primary" : "btn",
+    () => save(file, p),
+  );
   const sample = localExample(p.id);
   const source = sample
     ? link("修改模板", "#play/" + sample, "btn")
@@ -189,19 +239,24 @@ function detail({ package: p, category, github, digest, tags }) {
     expected,
     node("div", "row", badge(github), node("small", "", "作者和包签名已核验")),
     node("div", "tags", ...tags.map((t) => node("span", "", t))),
-    node("h3", "", "安装到弹幕姬"),
+    node("h3", "", compatible(p) ? "安装到弹幕姬" : "先在线试用"),
+    hostInfo(p),
     node(
       "p",
       "",
-      "应用版本 " +
-        p.requires +
-        "。下载后，在「偏好设置 → 管理与更新 → 扩展与诊断 → 安装本地插件」中选择文件。安装前可使用模拟事件试用。",
+      compatible(p)
+        ? "下载后，在「偏好设置 → 管理与更新 → 扩展与诊断 → 安装本地插件」选择文件，核对权限后启用。"
+        : "当前选择的客户端版本不匹配。在线试用无需安装，保存插件包后请等待兼容版本再安装。",
     ),
     node(
       "div",
       "row",
+      link(
+        "在线试用",
+        "debug.html#" + encodeURIComponent(p.id),
+        compatible(p) ? "btn" : "btn primary",
+      ),
       download,
-      link("调试安装包", "debug.html#" + encodeURIComponent(p.id), "btn"),
       source,
     ),
     node("h3", "", "声明权限 · " + p.permissions.length),
@@ -340,6 +395,24 @@ async function loadMarket() {
       b.dataset.group = key;
       filters.append(b);
     }
+    versionSnapshot = await json("sdk/capabilities.json")
+      .then((c) => c.publicClient)
+      .catch(() => null);
+    if (versionSnapshot) {
+      const any = rows.some((r) =>
+        supportsPackage(r.package, versionSnapshot.version),
+      );
+      $("#client-title").textContent =
+        "公开正式版 " +
+        versionSnapshot.version +
+        (any ? " · 请核对插件要求" : " 暂不支持本目录插件") +
+        "（" +
+        versionSnapshot.checked +
+        " 核对）";
+      $("#client-version").placeholder = versionSnapshot.version;
+    }
+    $("#client-version").oninput = updateClient;
+    updateClient();
     $("#search").oninput = draw;
     $("#ratings").disabled = false;
     $("#ratings").onclick = feedback;

@@ -5,6 +5,8 @@ import {
   node,
   button,
   meter,
+  ring,
+  layout,
   save,
   message,
   json,
@@ -185,7 +187,7 @@ function block(b, panel, index) {
       for (const r of b.top)
         el.append(node("p", "", r.name + " · " + format(r.value, b.unit)));
     } else {
-      const detail = b.kind === "bar" && b.goal;
+      const detail = ["bar", "ring"].includes(b.kind) && b.goal;
       el.append(
         node(
           "strong",
@@ -194,7 +196,8 @@ function block(b, panel, index) {
             (detail ? " / " + format(b.goal, b.unit) : ""),
         ),
       );
-      if (detail) el.append(meter(b.value, b.goal));
+      if (detail)
+        el.append(b.kind === "ring" ? ring(b) : meter(b.value, b.goal));
     }
   }
   if (b.disabled)
@@ -241,6 +244,7 @@ function display() {
       grid,
     );
     card.style.setProperty("--ink", projection.accent);
+    if (live) layout(card, projection.appearance);
     area.append(card);
   }
   if (!panels.length) {
@@ -323,13 +327,15 @@ async function choose(name) {
     return;
   }
   const n = ++seq;
-  const base = ["rundown", "avcheck"].includes(name)
+  const base = ["rundown", "avcheck", "ideas", "relay"].includes(name)
     ? "sdk/starter/"
     : "sdk/v3/";
-  const [p, s] = await Promise.all([
-    json(base + name + ".json"),
-    json(base + (name === "rundown" ? "rundown-replay.json" : "replay.json")),
-  ]);
+  const p = await json(base + name + ".json");
+  const s =
+    p.program?.demo ??
+    (await json(
+      base + (name === "rundown" ? "rundown-replay.json" : "replay.json"),
+    ));
   if (n !== seq) return;
   template = name;
   $("#demo-state").hidden = name !== "rundown";

@@ -22,7 +22,7 @@ import assert from "node:assert/strict";
 const [command, ...args] = process.argv.slice(2);
 const help = [
   "node sdk/pack.mjs <命令> ...",
-  "  init <blank|avcheck|rundown|signals|votegrid|interpreter|copilot|backers> <ID> <作者> <目录>",
+  "  init <blank|ideas|relay|avcheck|rundown|signals|votegrid|interpreter|copilot|backers> <ID> <作者> <目录>",
   "  build <声明式清单> <新包.dhplugin> [作者私钥]",
   "  pack <清单> <模块.wasm> <新包.dhplugin> [作者私钥]",
   "  replay <清单或安装包> <演练.json> [--trace] [--allow-wasm]",
@@ -30,10 +30,15 @@ const help = [
   "  desktop-events <演练.json> [新数组.json]",
   "  keygen <新私钥.pem>",
   "  sign <未签名包> <作者私钥> <新包.dhplugin>",
-  "  check <包.dhplugin>",
+  "  check <包.dhplugin> [--host 0.5.3]",
+  "  capabilities",
+  "  doctor <文件> [--host 0.5.3] [--previous 旧版.dhplugin]",
+  "  attach-demo <清单.json> <演练.json> <新清单.json>",
+  "  replay <文件> --demo [--allow-wasm] [--trace]",
   "演练实际发布文件时请传入 .dhplugin。仅在信任来源时允许模块执行。",
 ].join("\n");
 import { desktopEvents } from "./scenario.mjs";
+import { supportsPackage } from "./versions.mjs";
 import { simulate } from "./replay.mjs";
 import { normalize } from "./contract.mjs";
 function read(file) {
@@ -61,11 +66,61 @@ async function main() {
     console.log(help);
     return;
   }
+  if (command === "capabilities" && args.length === 0) {
+    console.log(
+      readFileSync(
+        new URL("./capabilities.json", import.meta.url),
+        "utf8",
+      ).trim(),
+    );
+    return;
+  }
+  if (command === "doctor" && args.length) {
+    const [current, ...flags] = args;
+    const { diagnose } = await import("./diagnose.mjs");
+    const options = {
+      host: read(fileURLToPath(new URL("./capabilities.json", import.meta.url)))
+        .host,
+    };
+    let report;
+    try {
+      while (flags.length) {
+        const [name, value] = flags.splice(0, 2);
+        assert(value && ["--host", "--previous"].includes(name), help);
+        if (name === "--host") options.host = value;
+        else options.previous = read(value);
+      }
+      report = await diagnose(read(current), options);
+    } catch (e) {
+      report = { ok: false, code: "FILE", message: e.message };
+    }
+    console.log(JSON.stringify(report, null, 2));
+    if (!report.ok) process.exitCode = 1;
+    return;
+  }
+  if (command === "attach-demo" && args.length === 3) {
+    const [manifest, fixture, out] = args;
+    const p = read(manifest);
+    assert(
+      p.api === 3 && p.program && !p.publisher && !p.wasm,
+      "请从未打包的 SDK v3 清单开始",
+    );
+    const demo = read(fixture);
+    p.program.demo = Array.isArray(demo) ? { events: demo } : demo;
+    const pkg = normalize(p);
+    if (!existsSync(join(dirname(manifest), "selector.wasm")))
+      simulate(pkg, pkg.program.demo);
+    writeFileSync(out, JSON.stringify(p, null, 2) + "\n", { flag: "wx" });
+    console.log("已绑定演练。打包后请用 replay 包文件 --demo 核对结果。");
+    return;
+  }
   if (command === "init" && args.length === 4) {
     const [sample, id, author, dir] = args;
     assert(
       [
         "blank",
+        "ideas",
+        "relay",
         "signals",
         "votegrid",
         "interpreter",
@@ -79,7 +134,9 @@ async function main() {
     assert(!id.startsWith("org.danmakuhime."), "请使用自己的插件编号");
     const source = fileURLToPath(
       new URL(
-        ["avcheck", "rundown"].includes(sample) ? "./starter/" : "./v3/",
+        ["avcheck", "rundown", "ideas", "relay"].includes(sample)
+          ? "./starter/"
+          : "./v3/",
         import.meta.url,
       ),
     );
@@ -119,14 +176,16 @@ async function main() {
       version: "1.0.0",
     };
     normalize(p);
-    const events = blank
-      ? { events: [{ kind: "button", content: "add" }] }
-      : read(
-          join(
-            source,
-            sample === "rundown" ? "rundown-replay.json" : "replay.json",
-          ),
-        );
+    const events =
+      p.program?.demo ??
+      (blank
+        ? { events: [{ kind: "button", content: "add" }] }
+        : read(
+            join(
+              source,
+              sample === "rundown" ? "rundown-replay.json" : "replay.json",
+            ),
+          ));
     simulate(p, events);
     mkdirSync(dir);
     for (const [name, data] of [
@@ -193,7 +252,9 @@ async function main() {
       throw Error(
         "指定了 --allow-wasm 但文件中没有模块，请传入 pack 生成的 .dhplugin",
       );
-    const result = await replayPackage(source, read(fixture), {
+    const events = fixture === "--demo" ? source.program?.demo : read(fixture);
+    assert(events, "此包没有内置演练，请指定 replay.json");
+    const result = await replayPackage(source, events, {
       allowWasm: flags.includes("--allow-wasm"),
       trace: flags.includes("--trace"),
     });
@@ -232,12 +293,23 @@ async function main() {
     dest = args[1];
     key = args[2];
     assert(!input.publisher, "请从未签名的包开始");
-  } else if (command === "check" && args.length === 1) {
+  } else if (
+    command === "check" &&
+    (args.length === 1 || (args.length === 3 && args[1] === "--host"))
+  ) {
     input = read(args[0]);
   } else {
     throw new Error(help);
   }
   const pkg = normalize(input);
+  const host =
+    command === "check" && args.length === 3
+      ? args[2]
+      : read(fileURLToPath(new URL("./capabilities.json", import.meta.url)))
+          .host;
+  if (!supportsPackage(pkg, host))
+    throw Error("目标弹幕姬版本 " + host + " 不满足 " + pkg.requires);
+  if (pkg.program?.demo && !pkg.wasm) simulate(pkg, pkg.program.demo);
   const message = Buffer.from(
     "DanmakuHime Extension v" + pkg.api + "\n" + JSON.stringify(pkg),
   );

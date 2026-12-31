@@ -76,10 +76,13 @@ export const grant = {
   private_data: "本机私有数据",
   panels: "自定义面板",
   service_result: "接收服务返回文字",
+  social: "点赞、分享和 PK 状态",
+  handoff: "经主播逐次确认的插件间转交",
 };
 export const effects = {
   note: "提醒",
   task: "待办",
+  handoff: "转交建议",
   service: "提交服务",
   reply: "回复",
   highlight: "上屏建议",
@@ -96,6 +99,8 @@ export async function exampleSummary(id, digest) {
 }
 export const templates = {
   rundown: "直播流程单 · 动态列表",
+  ideas: "灵感收集板 · 消息与快捷键",
+  relay: "互动转交台 · 插件联动",
   signals: "跨台反馈台",
   votegrid: "双选互动板",
   interpreter: "跨台翻译助手",
@@ -165,6 +170,29 @@ export function addList(el, b, panel, index, append, locked = false) {
       part.append(node("div", "row", title, node("div", "row", ...actions)));
     }
   el.append(part);
+}
+export function ring(b, accent = "var(--ink,var(--color,var(--accent)))") {
+  const percent = Math.max(
+    0,
+    Math.min(100, Math.round((100 * b.value) / b.goal)),
+  );
+  const el = node("span", "dh-ring", node("b", "", percent + "%"));
+  el.setAttribute("role", "progressbar");
+  el.setAttribute("aria-label", b.label);
+  el.setAttribute("aria-valuenow", String(percent));
+  el.setAttribute("aria-valuemax", "100");
+  el.style.setProperty("--dh-angle", percent + "%");
+  el.style.setProperty("--dh-ring", accent);
+  return el;
+}
+export function layout(el, appearance) {
+  if (!appearance) return;
+  const { anchor, width, motion } = appearance;
+  if (["left", "right", "center"].includes(anchor)) el.dataset.anchor = anchor;
+  if (Number.isInteger(width) && width >= 25 && width <= 100)
+    el.style.width = width + "%";
+  if (["rise", "fade", "pulse", "none"].includes(motion))
+    el.dataset.motion = motion;
 }
 export function meter(v, n) {
   const el = node("span", "track"),

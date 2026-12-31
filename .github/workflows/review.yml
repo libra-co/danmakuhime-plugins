@@ -1,0 +1,56 @@
+name: 插件投稿预检
+
+on:
+  pull_request:
+    paths:
+      - "submissions/**"
+  push:
+    branches: [main]
+    paths:
+      - "sdk/**"
+      - "market/**"
+      - "scripts/**"
+      - ".github/workflows/review.yml"
+      - "DanmakuHime-Plugins.zip"
+
+permissions:
+  contents: read
+
+jobs:
+  submission:
+    if: github.event_name == 'pull_request'
+    runs-on: ubuntu-latest
+    timeout-minutes: 4
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 2
+          persist-credentials: false
+          path: incoming
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "24"
+      - name: 从目标分支读取预检器，只检查投稿数据
+        env:
+          BASE: ${{ github.event.pull_request.base.sha }}
+          AUTHOR: ${{ github.event.pull_request.user.login }}
+        run: |
+          set -euo pipefail
+          test "$(git -C incoming rev-parse HEAD^1)" = "$BASE"
+          mkdir trusted
+          git -C incoming archive "$BASE" sdk market scripts/review-submission.mjs | tar -x -C trusted
+          node trusted/scripts/review-submission.mjs incoming "$BASE" "$GITHUB_SHA" "$AUTHOR"
+
+  toolkit:
+    if: github.event_name == 'push'
+    runs-on: ubuntu-latest
+    timeout-minutes: 6
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "24"
+      - run: node --test scripts/review-submission.test.mjs
+      - run: python3 scripts/bundle.py --check
