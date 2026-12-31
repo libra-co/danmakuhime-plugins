@@ -1,0 +1,111 @@
+{
+  "id": "org.danmakuhime.stageclock",
+  "name": "环节倒计时",
+  "description": "在操作台或副屏启动 3 分钟或 10 分钟倒计时，按钮直接显示剩余时间。支持本场快捷键。",
+  "api": 3,
+  "version": "1.0.0",
+  "author": "DanmakuHime",
+  "requires": ">=0.5.4, <0.6.0",
+  "permissions": ["panels", "private_data", "controls"],
+  "program": {
+    "data": {
+      "version": 1,
+      "quota": 16384
+    },
+    "panels": [
+      {
+        "id": "board",
+        "title": "环节倒计时",
+        "columns": 2,
+        "accent": "#187f75",
+        "blocks": [
+          {
+            "kind": "button",
+            "label": "开始 3 分钟",
+            "rule": "short"
+          },
+          {
+            "kind": "button",
+            "label": "开始 10 分钟",
+            "rule": "long"
+          },
+          {
+            "kind": "button",
+            "label": "停止计时",
+            "rule": "stop",
+            "span": 2,
+            "indicator": "end",
+            "display": "countdown"
+          }
+        ]
+      }
+    ],
+    "rules": [
+      {
+        "id": "short",
+        "on": "button",
+        "label": "开始 3 分钟",
+        "write": {
+          "key": "end",
+          "op": "countdown",
+          "value": 180
+        }
+      },
+      {
+        "id": "long",
+        "on": "button",
+        "label": "开始 10 分钟",
+        "write": {
+          "key": "end",
+          "op": "countdown",
+          "value": 600
+        }
+      },
+      {
+        "id": "stop",
+        "on": "button",
+        "label": "停止计时",
+        "write": {
+          "key": "end",
+          "op": "remove"
+        }
+      }
+    ],
+    "places": {
+      "tasks": ["board"],
+      "sidebar": ["board"],
+      "shortcuts": ["short", "long", "stop"]
+    },
+    "demo": {
+      "events": [
+        {
+          "after": 1,
+          "kind": "button",
+          "content": "long",
+          "expect": {
+            "applied": ["long"]
+          }
+        },
+        {
+          "after": 2,
+          "kind": "button",
+          "content": "stop",
+          "expect": {
+            "applied": ["stop"]
+          }
+        },
+        {
+          "after": 3,
+          "kind": "button",
+          "content": "short",
+          "expect": {
+            "applied": ["short"],
+            "data": {
+              "end": 1727971383
+            }
+          }
+        }
+      ]
+    }
+  }
+}

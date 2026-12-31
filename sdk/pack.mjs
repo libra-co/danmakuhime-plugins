@@ -19,20 +19,25 @@ import { dirname, extname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import assert from "node:assert/strict";
 
+import { exampleProject, localStarters, studioStarters } from "./starter.mjs";
 const [command, ...args] = process.argv.slice(2);
 const help = [
   "node sdk/pack.mjs <命令> ...",
-  "  init <blank|ideas|relay|avcheck|rundown|signals|votegrid|interpreter|copilot|backers> <ID> <作者> <目录>",
+  "  init <blank|ideas|relay|clipdesk|watchdesk|loyalty|earpiece|stageclock|producer|avcheck|rundown|signals|votegrid|interpreter|copilot|backers> <ID> <作者> <目录>",
   "  build <声明式清单> <新包.dhplugin> [作者私钥]",
   "  pack <清单> <模块.wasm> <新包.dhplugin> [作者私钥]",
   "  replay <清单或安装包> <演练.json> [--trace] [--allow-wasm]",
+  "  watch <项目目录> [--once] [--allow-wasm]",
+  "  flow <发起插件> <接收插件> <联动.json> [--allow-wasm]",
+  "  migration <旧包> <新包> <旧数据演练.json> [--allow-wasm]",
+  "  audit <包.dhplugin> <演练.json> [--allow-wasm] [--report 新报告.json | --verify 已有报告.json]",
   "  budget <安装包.dhplugin> <演练.json> --allow-wasm [--json]  (可选，需要 Cargo)",
   "  desktop-events <演练.json> [新数组.json]",
   "  keygen <新私钥.pem>",
   "  sign <未签名包> <作者私钥> <新包.dhplugin>",
-  "  check <包.dhplugin> [--host 0.5.3]",
+  "  check <包.dhplugin> [--host 0.5.4]",
   "  capabilities",
-  "  doctor <文件> [--host 0.5.3] [--previous 旧版.dhplugin]",
+  "  doctor <文件> [--host 0.5.4] [--previous 旧版.dhplugin]",
   "  attach-demo <清单.json> <演练.json> <新清单.json>",
   "  replay <文件> --demo [--allow-wasm] [--trace]",
   "演练实际发布文件时请传入 .dhplugin。仅在信任来源时允许模块执行。",
@@ -64,6 +69,11 @@ function checkCompanion(file, p) {
 async function main() {
   if (command === "--help" || command === "help") {
     console.log(help);
+    return;
+  }
+  if (["watch", "flow", "migration", "audit"].includes(command)) {
+    const { studioCommand } = await import("./studio.mjs");
+    await studioCommand(command, args);
     return;
   }
   if (command === "capabilities" && args.length === 0) {
@@ -119,6 +129,7 @@ async function main() {
     assert(
       [
         "blank",
+        ...studioStarters,
         "ideas",
         "relay",
         "signals",
@@ -134,9 +145,7 @@ async function main() {
     assert(!id.startsWith("org.danmakuhime."), "请使用自己的插件编号");
     const source = fileURLToPath(
       new URL(
-        ["avcheck", "rundown", "ideas", "relay"].includes(sample)
-          ? "./starter/"
-          : "./v3/",
+        localStarters.includes(sample) ? "./starter/" : "./v3/",
         import.meta.url,
       ),
     );
@@ -178,14 +187,52 @@ async function main() {
     normalize(p);
     const events =
       p.program?.demo ??
-      (blank
-        ? { events: [{ kind: "button", content: "add" }] }
-        : read(
-            join(
-              source,
-              sample === "rundown" ? "rundown-replay.json" : "replay.json",
+      exampleProject(
+        sample,
+        blank
+          ? { events: [{ kind: "button", content: "add" }] }
+          : read(
+              join(
+                source,
+                sample === "rundown" ? "rundown-replay.json" : "replay.json",
+              ),
             ),
-          ));
+      );
+    // A new author gets a working positive example as well as a denial.
+    // Never mutate a bundled or signed file on disk.
+    if (
+      !events.events.some(
+        (e) =>
+          e.expect?.applied?.length === 0 || e.expect?.reason === "permission",
+      )
+    ) {
+      const repeat = events.events.find(
+        (e) =>
+          ![
+            "scope",
+            "list",
+            "access",
+            "restart",
+            "connect",
+            "disconnect",
+          ].includes(e.kind),
+      );
+      assert(repeat, "模板没有可验证的输入");
+      const after = Math.max(...events.events.map((e) => e.after ?? 0)) + 1;
+      const denied = {
+        ...repeat,
+        after,
+        expect: { applied: [], reason: "permission", enabled: false },
+      };
+      delete denied.event_id;
+      events.events.push({ kind: "access", after, grants: [] }, denied, {
+        kind: "access",
+        after: after + 1,
+        grants: p.permissions,
+        expect: { enabled: true },
+      });
+    }
+    normalize(p);
     simulate(p, events);
     mkdirSync(dir);
     for (const [name, data] of [
@@ -202,7 +249,7 @@ async function main() {
     console.log(
       "已创建",
       dir,
-      "。修改 manifest.json 后，用 replay 命令检查效果。",
+      "。用 node sdk/pack.mjs watch 项目目录 自动检查改动。",
     );
     return;
   }

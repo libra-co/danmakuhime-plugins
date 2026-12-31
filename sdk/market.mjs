@@ -305,7 +305,13 @@ function main() {
       pkg.id,
       pkg.version,
       digest,
-      "· 身份声明与安装包一致，请人工核对账号、权限、演练结果和分发授权。",
+      "· 身份声明与安装包一致，材料通过。",
+      pkg.wasm
+        ? "行为待验 · 可信来源请在隔离环境运行 audit --allow-wasm"
+        : op === "check-folder"
+          ? "已执行声明式演练，仍需核对断言覆盖"
+          : "行为待验 · 请另行确认演练文件",
+      "请人工核对账号、权限和分发授权。",
     );
   } else if (op === "verify" && args.length === 1) {
     const doc = verifyDoc(read(args[0]));

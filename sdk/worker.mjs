@@ -127,7 +127,7 @@ function legacy(p, scenario, call, trace) {
   }
   return { cards: [], effects, ...(trace ? { trace: steps } : {}) };
 }
-function run({ pkg, scenario, trace, measure }) {
+function run({ pkg, scenario, trace, measure, delivery }) {
   try {
     const measurements = measure ? [] : undefined;
     let generation = 0;
@@ -142,6 +142,7 @@ function run({ pkg, scenario, trace, measure }) {
             select: (...args) => call(...args),
             reset,
             trace,
+            delivery,
           });
     if (measurements) result.measurements = measurements;
     return { ok: true, result };

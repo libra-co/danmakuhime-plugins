@@ -1,3 +1,4 @@
+import "./studio.test.mjs";
 import "./author.test.mjs";
 import "./workflows.test.mjs";
 import "./lab.test.mjs";

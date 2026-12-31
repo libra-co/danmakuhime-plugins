@@ -1,0 +1,152 @@
+{
+  "id": "org.danmakuhime.loyalty",
+  "name": "常客与贡献",
+  "description": "查看常客、互动和支持排行，也可以按指定签到口令补算积分。仅本机展示，不改原积分榜。",
+  "api": 3,
+  "version": "1.0.0",
+  "author": "DanmakuHime",
+  "requires": ">=0.5.4, <0.6.0",
+  "permissions": ["panels", "private_data", "history", "identity", "names"],
+  "program": {
+    "data": {
+      "version": 1,
+      "quota": 16384
+    },
+    "panels": [
+      {
+        "id": "board",
+        "title": "常客与贡献",
+        "columns": 2,
+        "accent": "#187f75",
+        "blocks": [
+          {
+            "kind": "data",
+            "key": "summary",
+            "label": "本次汇总",
+            "span": 2
+          },
+          {
+            "kind": "list",
+            "label": "本次排行",
+            "span": 2,
+            "key": "top"
+          }
+        ]
+      }
+    ],
+    "rules": [
+      {
+        "id": "summary_read",
+        "on": "history",
+        "write": {
+          "key": "summary",
+          "op": "capture"
+        }
+      },
+      {
+        "id": "leaders_read",
+        "on": "history",
+        "write": {
+          "key": "top",
+          "op": "leaders"
+        }
+      },
+      {
+        "id": "daily_summary_read",
+        "on": "history",
+        "write": {
+          "key": "summary",
+          "op": "capture"
+        },
+        "daily_keyword": true
+      },
+      {
+        "id": "daily_leaders_read",
+        "on": "history",
+        "write": {
+          "key": "top",
+          "op": "leaders"
+        },
+        "daily_keyword": true
+      }
+    ],
+    "places": {
+      "tasks": ["board"],
+      "sidebar": ["board"]
+    },
+    "demo": {
+      "events": [
+        {
+          "after": 1,
+          "kind": "history",
+          "content": "近 7 天有 2 位常客",
+          "details": {
+            "days": 7,
+            "viewers": 5,
+            "returning": 2,
+            "chats": 45,
+            "cents": 6000,
+            "leaders": [
+              {
+                "text": "演练观众",
+                "detail": "3 天 · 10 条 · ¥60.00",
+                "viewer": "guest",
+                "days": 3,
+                "chats": 10,
+                "cents": 6000
+              }
+            ]
+          },
+          "expect": {
+            "applied": ["summary_read", "leaders_read"],
+            "data": {
+              "summary": "近 7 天有 2 位常客"
+            }
+          }
+        },
+        {
+          "kind": "history",
+          "after": 2,
+          "content": "签到补算 · 7 天 · 2 人 · 4 次 · 每次 2 分 · 共 8 分",
+          "details": {
+            "mode": "daily_keyword",
+            "days": 7,
+            "viewers": 2,
+            "returning": 1,
+            "checkins": 4,
+            "points_per_day": 2,
+            "points": 8,
+            "cents": 0,
+            "chats": 5,
+            "leaders": [
+              {
+                "text": "观众 A",
+                "detail": "签到 3 天 · 6 分",
+                "days": 3,
+                "chats": 4,
+                "cents": 0,
+                "points": 6,
+                "viewer": "user1"
+              },
+              {
+                "text": "观众 B",
+                "detail": "签到 1 天 · 2 分",
+                "days": 1,
+                "chats": 1,
+                "cents": 0,
+                "points": 2,
+                "viewer": "user2"
+              }
+            ]
+          },
+          "expect": {
+            "applied": ["daily_summary_read", "daily_leaders_read"],
+            "data": {
+              "summary": "签到补算 · 7 天 · 2 人 · 4 次 · 每次 2 分 · 共 8 分"
+            }
+          }
+        }
+      ]
+    }
+  }
+}

@@ -35,6 +35,12 @@ export const permissions = [
   "service_result",
   "social",
   "handoff",
+  "timeline",
+  "replay",
+  "devices",
+  "audio_route",
+  "history",
+  "receipts",
 ];
 const fields = [
   "id",
@@ -81,6 +87,9 @@ export const inputs = new Map(
     source_chat: "source_chat",
     source_support: "source_support",
     service_result: "service_result",
+    devices: "devices",
+    history: "history",
+    receipt: "receipts",
   }),
 );
 export const effects = new Map(
@@ -94,6 +103,9 @@ export const effects = new Map(
     vts_hotkey: "vts_hotkey",
     reply: "reply",
     speech: "speech",
+    marker: "timeline",
+    save_replay: "replay",
+    routed_speech: "audio_route",
     service: "service",
     hearts: "animation",
     confetti: "animation",
@@ -228,7 +240,18 @@ function validateExtras(
       const pos = path + ".blocks[" + idx + "]";
       keys(
         b,
-        ["kind", "label", "metric", "rule", "key", "public", "span", "actions"],
+        [
+          "kind",
+          "label",
+          "metric",
+          "rule",
+          "key",
+          "public",
+          "span",
+          "actions",
+          "indicator",
+          "display",
+        ],
         pos,
       );
       if (b.public) need(pos, "widgets");
@@ -254,6 +277,15 @@ function validateExtras(
           ),
         pos + " 宽度、标签或可见性无效",
       );
+      if (b.indicator !== undefined || b.display !== undefined)
+        assert(
+          data &&
+            b.kind === "button" &&
+            !b.public &&
+            dataKey(b.indicator) &&
+            ["status", "countdown"].includes(b.display),
+          pos + " 动态按钮需要私有状态键和样式",
+        );
       const metric = widgets.find((w) => w.id === b.metric);
       const manual = rules.find((r) => r.id === b.rule && r.on === "button");
       let valid = false;
@@ -335,7 +367,8 @@ function validateExtraRule(r, path, { data, panels = [], services = [] }) {
     assert(data, path + " 需声明 data");
   if (r.text?.includes("{data.") || (r.form && r.text?.includes("{input}")))
     assert(
-      [undefined, "", "note", "task", "service"].includes(r.effect),
+      [undefined, "", "note", "task", "service"].includes(r.effect) ||
+        (r.effect === "marker" && r.form && !r.text.includes("{data.")),
       path + " 私有字段和表单输入只能用于私有提醒、待办或逐次确认的服务",
     );
   if (r.when !== undefined) {
@@ -361,6 +394,8 @@ function validateExtraRule(r, path, { data, panels = [], services = [] }) {
       dataKey(key) &&
         ((op === "set" && value != null) ||
           (op === "increment" && Number.isSafeInteger(value)) ||
+          (op === "countdown" && integer(value, 1, 86400)) ||
+          (op === "leaders" && r.on === "history" && value == null) ||
           (op === "append" &&
             value == null &&
             (r.on !== "button" || r.form) &&
@@ -373,7 +408,7 @@ function validateExtraRule(r, path, { data, panels = [], services = [] }) {
   }
 }
 
-function validateProgram(program, grants, api, required) {
+function validateProgram(program, grants, api, required, installed = false) {
   keys(
     program,
     [
@@ -460,10 +495,27 @@ function validateProgram(program, grants, api, required) {
       ...ruleNumbers,
       "reached",
       ...(api === 3
-        ? ["form", "write", "when", "disabled_when", "service", "platform"]
+        ? [
+            "form",
+            "write",
+            "when",
+            "disabled_when",
+            "service",
+            "platform",
+            "topic",
+            "receipt_for",
+            "daily_keyword",
+            "clip",
+          ]
         : []),
     ]);
-    for (const name of [...ruleStrings, "service", "platform"])
+    for (const name of [
+      ...ruleStrings,
+      "service",
+      "platform",
+      "topic",
+      "receipt_for",
+    ])
       if (r[name] !== undefined)
         assert(typeof r[name] === "string", path + "." + name + " 须为文字");
     for (const name of ruleNumbers)
@@ -476,6 +528,52 @@ function validateProgram(program, grants, api, required) {
     const source = inputs.get(r.on);
     need(path + ".on", source);
     if (api === 3) validateExtraRule(r, path, program);
+    if (r.clip !== undefined) {
+      keys(r.clip, ["before", "after"], path + ".clip");
+      assert(
+        ["marker", "save_replay"].includes(r.effect) &&
+          [r.clip.before, r.clip.after].every(
+            (x) => Number.isInteger(x) && x >= 0 && x <= 600,
+          ) &&
+          r.clip.before + r.clip.after > 0,
+        path + " 选段前后各 0 至 600 秒，总长度大于零",
+      );
+    }
+    if (r.daily_keyword !== undefined)
+      assert(
+        typeof r.daily_keyword === "boolean" &&
+          (!r.daily_keyword || r.on === "history"),
+        path + " 口令补算只适用于历史汇总规则",
+      );
+    if (r.receipt_for !== undefined)
+      assert(
+        r.receipt_for &&
+          r.on === "receipt" &&
+          rules.some((s) => s?.id === r.receipt_for && !!s.effect),
+        path + " 回执过滤只允许引用本插件的动作规则",
+      );
+    if (r.topic)
+      assert(
+        ["clip", "question", "request", "thanks"].includes(r.topic) &&
+          (r.effect === "handoff" ||
+            (r.form && program.places?.actions?.includes(r.id))),
+        path + " 转交主题或接收入口无效",
+      );
+    if (["devices", "receipt", "history"].includes(r.on))
+      assert(
+        !r.metric &&
+          (!r.effect ||
+            (r.on !== "receipt" && ["task", "note"].includes(r.effect))),
+        path + " 历史和设备只允许私有数据与提醒，回执只能写本机数据",
+      );
+    if (["marker", "save_replay"].includes(r.effect))
+      assert(
+        ["button", "chat", "gift", "guard", "superchat"].includes(r.on),
+        path + " 时间线操作只支持主房间或按钮",
+      );
+    if (r.effect === "save_replay") need(path, "timeline");
+    if (r.effect === "routed_speech") need(path, "speech");
+    if (r.write?.op === "leaders") need(path, "identity");
     const audience =
       ["chat", "support", "presence", "source_chat", "source_support"].includes(
         source,
@@ -584,6 +682,21 @@ function validateProgram(program, grants, api, required) {
   }
   for (const w of widgets) {
     const linked = rules.filter((r) => r.metric === w.id);
+    if (!installed && w.unit === "seconds") {
+      const used = new Set();
+      for (const r of linked.filter((r) =>
+        ["begin", "finish"].includes(r.add),
+      )) {
+        const key = r.equals.startsWith("$")
+          ? fields.find((f) => "$" + f.id === r.equals)?.default
+          : r.equals;
+        assert(
+          typeof key === "string" && key.trim() && !used.has(key.trim()),
+          w.title + " 同一计时组件的口令不能相同",
+        );
+        used.add(key.trim());
+      }
+    }
     if (w.unit === "seconds")
       assert(
         ["begin", "finish"].every((add) => linked.some((r) => r.add === add)),
@@ -623,10 +736,11 @@ function validateProgram(program, grants, api, required) {
                 r.on === "button" &&
                 !!r.form === (name !== "shortcuts") &&
                 (name !== "actions" ||
-                  ["", "note", "task", undefined].includes(r.effect)),
+                  ["", "note", "task", undefined].includes(r.effect) ||
+                  (r.effect === "marker" && r.topic === "clip")),
             ),
           ),
-        "消息和接收操作需要表单，接收方只能写本机数据、提醒或待办。快捷键只支持普通按钮",
+        "消息和接收操作需要表单，接收方只能写本机数据、提醒、待办或提出需确认的剪辑标记。快捷键只支持普通按钮",
       );
       continue;
     }
@@ -652,6 +766,14 @@ export function requiredPermissions(pkg) {
   return required;
 }
 export function normalize(src) {
+  return parsePackage(src, false);
+}
+// For migration diagnostics only. A legacy timing conflict must not prevent
+// checking the original signature or inspecting its schema and field names.
+export function priorPackage(src) {
+  return parsePackage(src, true);
+}
+function parsePackage(src, installed) {
   const p = { ...src };
   assert(
     Object.keys(p).every((k) => fields.includes(k) || k === "publisher"),
@@ -697,7 +819,29 @@ export function normalize(src) {
       "SDK v1 权限或声明无效",
     );
   } else {
-    validateProgram(p.program, grants, p.api);
+    validateProgram(p.program, grants, p.api, undefined, installed);
+    if (
+      grants.some((g) =>
+        [
+          "timeline",
+          "replay",
+          "devices",
+          "audio_route",
+          "history",
+          "receipts",
+        ].includes(g),
+      ) ||
+      p.program.rules.some(
+        (r) => r.topic || ["leaders", "countdown"].includes(r.write?.op),
+      ) ||
+      p.program.panels?.some((panel) => panel.blocks.some((b) => b.indicator))
+    ) {
+      const min = /^>= *(\d+\.\d+\.\d+) *(?:,|$)/.exec(p.requires.trim());
+      assert(
+        p.api === 3 && min && compare(min[1], "0.5.4") >= 0,
+        "工作台能力需要 SDK v3，最低版本请填 >=0.5.4",
+      );
+    }
     const workflow =
       p.program.demo !== undefined ||
       grants.some((g) => ["social", "handoff"].includes(g)) ||

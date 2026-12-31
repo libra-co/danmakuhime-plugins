@@ -2,10 +2,18 @@
 // from the exact Git objects, never imported, installed, built or executed.
 import assert from "node:assert/strict";
 import { execFileSync, spawnSync } from "node:child_process";
-import { mkdtempSync, mkdirSync, writeFileSync, rmSync } from "node:fs";
+import {
+  mkdtempSync,
+  mkdirSync,
+  writeFileSync,
+  rmSync,
+  readFileSync,
+  readdirSync,
+} from "node:fs";
 import { dirname, join } from "node:path";
 import { tmpdir } from "node:os";
 import { fileURLToPath } from "node:url";
+import { countCheckedEvents } from "../sdk/scenario.mjs";
 const root = fileURLToPath(new URL("../", import.meta.url));
 const [folder, base, head, actor] = process.argv.slice(2);
 const oid = /^(?:[a-f0-9]{40}|[a-f0-9]{64})$/;
@@ -102,6 +110,24 @@ function review(tmp) {
     throw Error(result.stderr?.split(/\r?\n/)[0] || "检查超时或未能完成");
   const digest = result.stdout.split(" ")[2];
   assert(oid.test(digest) && digest.length === 64, "缺少已核对的插件摘要");
+  const packageDir = join(tmp, version);
+  const file = readdirSync(packageDir).find((n) => n.endsWith(".dhplugin"));
+  const document = JSON.parse(readFileSync(join(packageDir, file)));
+  const replay = JSON.parse(readFileSync(join(packageDir, "replay.json")));
+  const checks = countCheckedEvents(
+    Array.isArray(replay) ? replay : replay.events,
+  );
+  console.log(
+    "材料通过 ·",
+    document.wasm
+      ? "行为待验，未执行模块"
+      : checks
+        ? "声明式行为通过"
+        : "无业务断言，需补充验收",
+    "·",
+    checks,
+    "条含断言",
+  );
   console.log(
     "预检通过 ·",
     version,

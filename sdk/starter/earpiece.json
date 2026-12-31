@@ -1,0 +1,135 @@
+{
+  "id": "org.danmakuhime.earpiece",
+  "name": "耳返提醒",
+  "description": "将房管的「看私信」提醒、醒目留言提示或手动试听送到指定音频设备。需本场选择输出并逐次确认，不改变全局播报。",
+  "api": 3,
+  "version": "1.0.0",
+  "author": "DanmakuHime",
+  "requires": ">=0.5.4, <0.6.0",
+  "permissions": [
+    "panels",
+    "private_data",
+    "chat",
+    "roles",
+    "support",
+    "speech",
+    "audio_route",
+    "controls",
+    "receipts"
+  ],
+  "program": {
+    "data": {
+      "version": 1,
+      "quota": 16384
+    },
+    "panels": [
+      {
+        "id": "board",
+        "title": "耳返提醒",
+        "columns": 2,
+        "accent": "#187f75",
+        "blocks": [
+          {
+            "kind": "button",
+            "label": "试听提醒",
+            "rule": "test",
+            "indicator": "state",
+            "display": "status"
+          },
+          {
+            "kind": "data",
+            "key": "state",
+            "label": "播报状态",
+            "span": 2
+          }
+        ]
+      }
+    ],
+    "rules": [
+      {
+        "id": "test",
+        "on": "button",
+        "label": "试听提醒",
+        "effect": "routed_speech",
+        "text": "这里是主播耳返提醒"
+      },
+      {
+        "id": "moderation",
+        "on": "chat",
+        "role": "moderators",
+        "equals": "看私信",
+        "effect": "routed_speech",
+        "text": "房管请你查看私信",
+        "cooldown": 10
+      },
+      {
+        "id": "thanks",
+        "on": "superchat",
+        "effect": "routed_speech",
+        "text": "有新的醒目留言",
+        "cooldown": 4
+      },
+      {
+        "id": "seen",
+        "on": "receipt",
+        "write": {
+          "key": "state",
+          "op": "capture"
+        }
+      }
+    ],
+    "places": {
+      "tasks": ["board"],
+      "sidebar": ["board"],
+      "shortcuts": ["test"]
+    },
+    "demo": {
+      "events": [
+        {
+          "after": 1,
+          "kind": "button",
+          "content": "test",
+          "expect": {
+            "applied": ["test"]
+          }
+        },
+        {
+          "after": 2,
+          "kind": "chat",
+          "content": "看私信",
+          "role": "viewer",
+          "expect": {
+            "applied": []
+          }
+        },
+        {
+          "after": 3,
+          "kind": "chat",
+          "content": "看私信",
+          "role": "moderator",
+          "expect": {
+            "applied": ["moderation"]
+          }
+        },
+        {
+          "after": 4,
+          "kind": "superchat",
+          "cents": 3000,
+          "expect": {
+            "applied": ["thanks"]
+          }
+        },
+        {
+          "after": 5,
+          "kind": "receipt",
+          "content": "submitted",
+          "expect": {
+            "data": {
+              "state": "submitted"
+            }
+          }
+        }
+      ]
+    }
+  }
+}

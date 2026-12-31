@@ -1,6 +1,22 @@
 // Desktop 0.5.2 can read projects and arrays. Keep an events-only export for
 // earlier clients. Never move project settings or permissions onto events.
 import { inputs } from "./contract.mjs";
+import { supportsPackage, compare } from "./versions.mjs";
+
+// Count events the replay verifier actually tests. A list of expected hits
+// is compared as a whole, whereas data, metrics and absent select individual keys.
+export function countCheckedEvents(events) {
+  return events.filter(
+    ({ expect }) =>
+      expect &&
+      (["applied", "reason", "enabled", "connected"].some((key) =>
+        Object.hasOwn(expect, key),
+      ) ||
+        !!expect.absent?.length ||
+        Object.keys(expect.data ?? {}).length > 0 ||
+        Object.keys(expect.metrics ?? {}).length > 0),
+  ).length;
+}
 
 export function asScenario(value) {
   const s = Array.isArray(value) ? { events: value } : value;
@@ -155,6 +171,18 @@ export function asScenario(value) {
       !["bilibili", "twitch", "youtube"].includes(event.platform)
     )
       bad("需要额外来源的 platform");
+    if (
+      event.details !== undefined &&
+      (!["history", "devices", "receipt", "button"].includes(event.kind) ||
+        !event.details ||
+        typeof event.details !== "object" ||
+        Array.isArray(event.details) ||
+        new TextEncoder().encode(JSON.stringify(event.details)).length > 8192 ||
+        (event.details.leaders !== undefined &&
+          (!Array.isArray(event.details.leaders) ||
+            event.details.leaders.length > 20)))
+    )
+      bad("演练详情无效");
     if (event.kind === "service_result" && !label(event.service))
       bad("的 service 需要 1 至 72 字的模拟代号，不能含控制字符");
     if (
@@ -224,6 +252,7 @@ const fields = new Set([
   "recovered",
   "cents",
   "count",
+  "details",
 ]);
 
 export function desktopProject(input) {
@@ -245,4 +274,29 @@ export function desktopEvents(value) {
     events: s.events,
     hasOptions: Object.keys(s).some((k) => k !== "events"),
   };
+}
+
+// Check package requirements as well as the file format and all included events.
+export function minimumDesktop(pkg, scenario, project = true) {
+  const { events } = asScenario(scenario);
+  const floor = events.some(
+    (e) =>
+      e.details != null || ["devices", "history", "receipt"].includes(e.kind),
+  )
+    ? "0.5.4"
+    : events.some((e) => ["like", "share", "pk"].includes(e.kind))
+      ? "0.5.3"
+      : project ||
+          events.some(
+            (e) =>
+              e.expect !== undefined ||
+              ["scope", "access", "restart", "list"].includes(e.kind),
+          )
+        ? "0.5.2"
+        : "0.5.1";
+  return (
+    ["0.5.1", "0.5.2", "0.5.3", "0.5.4"].find(
+      (v) => compare(v, floor) >= 0 && (!pkg || supportsPackage(pkg, v)),
+    ) ?? null
+  );
 }

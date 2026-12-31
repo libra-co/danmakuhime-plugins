@@ -1,0 +1,88 @@
+.dh-flow {
+  min-width: 0;
+  border: 1px solid var(--color-border, var(--line, #d2d5df));
+  padding: 13px 16px;
+  border-radius: 14px;
+  font-size: 13px;
+  line-height: 1.65;
+  margin-block: 8px 15px;
+}
+.dh-flow summary {
+  cursor: pointer;
+  font-weight: 600;
+}
+.dh-flow > div {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 12px;
+  min-width: 0;
+  margin-top: 12px;
+}
+.dh-flow .dh-flow-row {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(240px, 100%), 1fr));
+  gap: 12px;
+}
+.dh-flow label {
+  min-width: 0;
+  display: grid;
+  gap: 5px;
+  overflow-wrap: anywhere;
+}
+.dh-flow :is(pre, textarea, input, select) {
+  font: inherit;
+  min-width: 0;
+  max-width: 100%;
+  width: 100%;
+}
+.dh-flow :is(pre, textarea) {
+  font:
+    12px/1.6 ui-monospace,
+    monospace;
+  padding: 10px 12px;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  max-height: 260px;
+  overflow: auto;
+  border: 1px solid var(--color-border, var(--line, #d2d5df));
+  border-radius: 9px;
+}
+.dh-flow input[type="file"] {
+  max-width: 100%;
+  font-size: 12px;
+  padding: 4px;
+}
+.dh-flow .dh-flow-tools {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+  align-items: center;
+}
+.dh-flow .dh-flow-tools select {
+  width: auto;
+  flex: 1 1 160px;
+  padding: 8px;
+  border-radius: 8px;
+  border: 1px solid var(--color-border, var(--line, #d2d5df));
+}
+.dh-flow-result {
+  overflow-wrap: anywhere;
+}
+.dh-flow-result:empty {
+  display: none;
+}
+.dh-flow-result li {
+  border-bottom: 1px solid var(--color-border, var(--line, #d2d5df));
+  display: grid;
+  grid-template-columns: 52px minmax(0, 1fr);
+  gap: 5px 10px;
+  padding-block: 7px;
+}
+.dh-flow-result li details {
+  grid-column: 2;
+  min-width: 0;
+}
+.dh-flow-result li summary {
+  font-size: 12px;
+  font-weight: 400;
+}

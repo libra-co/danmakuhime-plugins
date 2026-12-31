@@ -27,7 +27,13 @@ export type Capability =
   | "panels"
   | "service_result"
   | "social"
-  | "handoff";
+  | "handoff"
+  | "timeline"
+  | "replay"
+  | "devices"
+  | "audio_route"
+  | "history"
+  | "receipts";
 export type EventKind =
   | "chat"
   | "gift"
@@ -46,7 +52,10 @@ export type EventKind =
   | "button"
   | "source_chat"
   | "source_support"
-  | "service_result";
+  | "service_result"
+  | "devices"
+  | "history"
+  | "receipt";
 export type Effect =
   | "note"
   | "task"
@@ -62,7 +71,10 @@ export type Effect =
   | "confetti"
   | "sparkle"
   | "comet"
-  | "aurora";
+  | "aurora"
+  | "routed_speech"
+  | "marker"
+  | "save_replay";
 export type SettingRef = `$${string}`;
 export type Field = { id: string; label: string } & (
   | { kind: "text"; default: string }
@@ -81,7 +93,8 @@ export type Json =
   null | boolean | string | number | Json[] | { [key: string]: Json };
 export type DataWrite = { key: string } & (
   | { op: "set"; value: Exclude<Json, null> }
-  | { op: "capture" | "remove" | "append" }
+  | { op: "capture" | "remove" | "append" | "leaders" }
+  | { op: "countdown"; value: number }
   | { op: "increment"; value: number }
 );
 export interface DataSchema {
@@ -104,7 +117,11 @@ export type PanelBlock = { label: string; span?: number } & (
       metric: string;
       public?: boolean;
     }
-  | { kind: "button" | "input"; rule: string; public?: false }
+  | { kind: "input"; rule: string; public?: false }
+  | ({ kind: "button"; rule: string; public?: false } & (
+      | { indicator: string; display: "countdown" | "status" }
+      | { indicator?: never; display?: never }
+    ))
   | { kind: "data"; key: string; public?: false }
   | { kind: "list"; key: string; actions?: ListAction[]; public?: false }
 );
@@ -127,6 +144,13 @@ export interface Rule {
   platform?: Platform;
   service?: string;
   form?: boolean;
+  /** Suggested seconds either side of a timeline marker. Does not export a file. */
+  clip?: { before: number; after: number };
+  topic?: "clip" | "question" | "request" | "thanks";
+  /** For receipt events only. Match the ID of one rule that issues an action in this plugin. */
+  receipt_for?: string;
+  /** A history rule that accepts only explicit daily keyword summaries. */
+  daily_keyword?: boolean;
   write?: DataWrite;
   when?: { key: string; equals: Json };
   disabled_when?: { key: string; equals: Json };
@@ -181,7 +205,46 @@ export interface Manifest {
     rules: Rule[];
   };
 }
+export type StudioDetails =
+  | {
+      topic: "clip" | "question" | "request" | "thanks";
+      reference: string;
+      count: number;
+      at: number;
+    }
+  | { reference: string; rule: string; effect: Effect; status: string }
+  | {
+      connected: boolean;
+      scene: string;
+      streaming: boolean;
+      recording: boolean;
+      paused: boolean;
+      buffer: boolean;
+      camera: boolean;
+      browser: boolean;
+    }
+  | {
+      mode?: "daily_keyword";
+      checkins?: number;
+      points_per_day?: number;
+      points?: number;
+      days: number;
+      viewers: number;
+      chats: number;
+      returning: number;
+      cents: number;
+      leaders: {
+        text: string;
+        detail: string;
+        viewer: string;
+        days: number;
+        chats: number;
+        cents: number;
+        points?: number;
+      }[];
+    };
 export interface Frame {
+  details?: StudioDetails;
   event_id: string;
   room: string;
   session: string;
@@ -273,6 +336,7 @@ export type ReplayEvent = { expect?: ReplayCheck } & (
           | "platform"
           | "source"
           | "input"
+          | "details"
           | "service"
         >
       > & {

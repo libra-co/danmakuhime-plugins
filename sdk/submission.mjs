@@ -19,6 +19,7 @@ import assert from "node:assert/strict";
 import { githubName } from "./publication.mjs";
 import { verifyCatalog } from "./catalog.mjs";
 import { normalize } from "./contract.mjs";
+import { countCheckedEvents } from "./scenario.mjs";
 const sdk = dirname(fileURLToPath(import.meta.url));
 export const bundled = () =>
   JSON.parse(readFileSync(join(sdk, "../market/catalog.json"), "utf8"));
@@ -123,7 +124,21 @@ export function checked(snapshot, catalog) {
     const result = tool("market", "check-folder", snapshot.account, dir, prior);
     const digest = result.split(" ")[2];
     assert(/^[a-f0-9]{64}$/.test(digest), "本机预检未返回安装包摘要");
-    return { ...snapshot, digest };
+    const file = snapshot.files.find((f) => f.name.endsWith(".dhplugin"));
+    const replay = JSON.parse(
+      snapshot.files.find((f) => f.name === "replay.json").bytes,
+    );
+    const checks = countCheckedEvents(
+      Array.isArray(replay) ? replay : replay.events,
+    );
+    const requiresRun = !!JSON.parse(file.bytes).wasm;
+    return {
+      ...snapshot,
+      digest,
+      materials: "passed",
+      behavior: requiresRun ? "manual" : checks ? "verified" : "no_assertions",
+      checks,
+    };
   });
 }
 export function plan(user, folder, catalog = bundled()) {

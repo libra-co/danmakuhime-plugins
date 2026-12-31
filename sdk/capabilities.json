@@ -1,6 +1,6 @@
 {
   "format": 1,
-  "host": "0.5.3",
+  "host": "0.5.4",
   "publicClient": {
     "version": "0.4.1",
     "checked": "2026-12-30",
@@ -8,11 +8,15 @@
   },
   "api": [1, 2, 3],
   "commands": {
-    "diagnose": "pack.mjs doctor package.dhplugin --host 0.5.3",
+    "diagnose": "pack.mjs doctor package.dhplugin --host 0.5.4",
     "build": "pack.mjs build",
     "verify": "pack.mjs check",
     "replay": "pack.mjs replay",
-    "target": "pack.mjs check package.dhplugin --host 0.5.3"
+    "flow": "pack.mjs flow",
+    "watch": "pack.mjs watch",
+    "migration": "pack.mjs migration",
+    "audit": "pack.mjs audit",
+    "target": "pack.mjs check package.dhplugin --host 0.5.4"
   },
   "diagnosticCodes": [
     "OK",
@@ -27,7 +31,8 @@
     "rules": "0.5.0",
     "panels": "0.5.1",
     "lists": "0.5.2",
-    "workflows": "0.5.3"
+    "workflows": "0.5.3",
+    "studio": "0.5.4"
   },
   "permissions": [
     "chat",
@@ -57,7 +62,7 @@
     "panels",
     "service_result",
     "social",
-    "handoff"
+    "handoff","timeline","replay","devices","audio_route","history","receipts"
   ],
   "events": {
     "chat": "chat",
@@ -77,7 +82,7 @@
     "button": "controls",
     "source_chat": "source_chat",
     "source_support": "source_support",
-    "service_result": "service_result"
+    "service_result": "service_result","devices":"devices","history":"history","receipt":"receipts"
   },
   "effects": {
     "note": "notes",
@@ -88,7 +93,7 @@
     "vts": "vts",
     "vts_hotkey": "vts_hotkey",
     "reply": "reply",
-    "speech": "speech",
+    "speech": "speech","marker":"timeline","save_replay":"replay","routed_speech":"audio_route",
     "service": "service",
     "hearts": "animation",
     "confetti": "animation",
@@ -119,7 +124,7 @@
     "secretFields": false
   },
   "examples": [
-    "blank",
+    "blank","clipdesk", "watchdesk", "loyalty", "earpiece", "stageclock", "producer",
     "ideas",
     "relay",
     "avcheck",

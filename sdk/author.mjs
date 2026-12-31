@@ -26,6 +26,17 @@ function print(p) {
   if (p.target) console.log("已准备版本目录", p.target);
   console.log("投稿账号", p.account, "·", p.id, p.version);
   console.log("签名内容摘要", p.digest);
+  console.log(
+    "材料通过 ·",
+    p.behavior === "verified"
+      ? "声明式行为通过"
+      : p.behavior === "manual"
+        ? "模块行为待验，请用 audit --allow-wasm 复核"
+        : "演练无业务断言，请补充 expect",
+    "·",
+    p.checks,
+    "条含断言",
+  );
   console.log("将公开以下文件，请逐项核对内容与许可");
   for (const f of p.files) console.log(f.name, f.bytes.length + " B", f.sha256);
   console.log("确认摘要", p.fingerprint);

@@ -1,9 +1,7 @@
-name: 插件投稿预检
+name: 插件平台与投稿预检
 
 on:
   pull_request:
-    paths:
-      - "submissions/**"
   push:
     branches: [main]
     paths:
@@ -11,6 +9,12 @@ on:
       - "market/**"
       - "scripts/**"
       - ".github/workflows/review.yml"
+      - "*.html"
+      - "*.css"
+      - "*.svg"
+      - "*.mjs"
+      - "*.md"
+      - "LICENSE"
       - "DanmakuHime-Plugins.zip"
 
 permissions:
@@ -18,33 +22,50 @@ permissions:
 
 jobs:
   submission:
-    if: github.event_name == 'pull_request'
     runs-on: ubuntu-latest
     timeout-minutes: 4
+    outputs:
+      platform: ${{ steps.scope.outputs.platform }}
     steps:
       - uses: actions/checkout@v4
         with:
           fetch-depth: 2
           persist-credentials: false
           path: incoming
+      - name: 区分投稿和平台改动
+        id: scope
+        env:
+          BASE: ${{ github.event.pull_request.base.sha }}
+        run: |
+          set -euo pipefail
+          if [[ "$GITHUB_EVENT_NAME" == "pull_request" ]]; then
+            test "$(git -C incoming rev-parse HEAD^1)" = "$BASE"
+            if ! git -C incoming diff --no-ext-diff --quiet "$BASE" "$GITHUB_SHA" -- submissions; then
+              echo "platform=false" >> "$GITHUB_OUTPUT"
+              exit 0
+            fi
+          fi
+          echo "platform=true" >> "$GITHUB_OUTPUT"
       - uses: actions/setup-node@v4
+        if: steps.scope.outputs.platform == 'false'
         with:
           node-version: "24"
       - name: 从目标分支读取预检器，只检查投稿数据
+        if: steps.scope.outputs.platform == 'false'
         env:
           BASE: ${{ github.event.pull_request.base.sha }}
           AUTHOR: ${{ github.event.pull_request.user.login }}
         run: |
           set -euo pipefail
-          test "$(git -C incoming rev-parse HEAD^1)" = "$BASE"
           mkdir trusted
           git -C incoming archive "$BASE" sdk market scripts/review-submission.mjs | tar -x -C trusted
           node trusted/scripts/review-submission.mjs incoming "$BASE" "$GITHUB_SHA" "$AUTHOR"
 
   toolkit:
-    if: github.event_name == 'push'
+    needs: submission
+    if: needs.submission.outputs.platform == 'true'
     runs-on: ubuntu-latest
-    timeout-minutes: 6
+    timeout-minutes: 8
     steps:
       - uses: actions/checkout@v4
         with:

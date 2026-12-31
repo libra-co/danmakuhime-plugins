@@ -1,5 +1,7 @@
 """Build the standalone public developer toolkit from the public repository."""
 import argparse
+from html.parser import HTMLParser
+from urllib.parse import urlsplit
 from hashlib import sha256
 from io import BytesIO
 from pathlib import Path
@@ -19,7 +21,8 @@ SDK = """README.md LICENSE COMPATIBILITY.md WORKFLOWS.md DEBUGGING.md PUBLISHING
     author.test.mjs lab.test.mjs author.mjs author-github.mjs submission.mjs publication.mjs
     lab.mjs market.mjs catalog.mjs scenario.mjs scenario.d.mts test.mjs wasm.mjs worker.mjs debug.mjs gateway-example.mjs
     budget.mjs meter/Cargo.toml meter/Cargo.lock meter/src/main.rs
-    capabilities.json diagnose.mjs host-versions.json workflows.test.mjs starter/ideas.json starter/relay.json
+    capabilities.json diagnose.mjs host-versions.json workflows.test.mjs starter/ideas.json starter/relay.json starter.mjs flow.json flow.mjs flow-view.mjs flow-view.d.mts flow-view.css display.d.mts display.mjs STUDIO.md studio.mjs studio.test.mjs discovery.mjs discovery.d.mts
+    starter/clipdesk.json starter/watchdesk.json starter/loyalty.json starter/earpiece.json starter/stageclock.json starter/producer.json
     checkpoints.json starter/rundown-migration-failure.json starter/rundown.json starter/rundown-replay.json starter/rundown-state.json
     starter/README.md starter/avcheck.json starter/replay.json examples/replay.json
     examples/questions.wat examples/support.wat v3/replay.json""".split()
@@ -59,11 +62,59 @@ def includes():
             yield replay
 
 
+class Page(HTMLParser):
+    def __init__(self, allowed):
+        super().__init__()
+        self.allowed = allowed
+        self.ids = set()
+        self.links = set()
+
+    def handle_starttag(self, tag, attrs):
+        params = dict(attrs)
+        key = params.get("id")
+        if key:
+            if key in self.ids:
+                raise ValueError(f"Duplicate element id {key}")
+            self.ids.add(key)
+        for field in ("href", "src"):
+            ref = params.get(field)
+            if not ref:
+                continue
+            link = urlsplit(ref)
+            if link.scheme or link.netloc:
+                continue
+            path = link.path.removeprefix("./")
+            if path and path not in self.allowed:
+                raise ValueError(f"Missing site asset {ref}")
+            if not link.path and link.fragment and "/" not in link.fragment:
+                self.links.add(link.fragment)
+
+
+def check_site(files):
+    allowed = set(files) | {TARGET.name}
+    for name in files:
+        if name.endswith(".html"):
+            page = Page(allowed)
+            page.feed(content(name).decode("utf8"))
+            page.close()
+            missing = page.links - page.ids
+            if missing:
+                raise ValueError(f"{name} missing anchors {missing}")
+        if name.endswith(".mjs"):
+            path = ROOT / name
+            subprocess.run(["node", "--check", str(path)], check=True)
+            for ref in re.findall(r"""(?:from\s+|import\s*\(?\s*)["'](\.[^"']+\.mjs)["']""", content(name).decode("utf8")):
+                dependency = (path.parent / ref).resolve().relative_to(ROOT)
+                if dependency.as_posix() not in allowed:
+                    raise ValueError(f"{name} missing module {ref}")
+
+
 def build():
     # No automatic directory traversal. Credentials, workspaces and submissions
     # are not part of a release. Uncompressed entries keep bytes reproducible.
     out = BytesIO()
     files = sorted(includes())
+    check_site(files)
     if len(set(files)) != len(files):
         raise ValueError("Duplicate toolkit entry")
     with ZipFile(out, "w") as result:

@@ -11,6 +11,7 @@
     <link rel="icon" href="mark.svg" type="image/svg+xml" />
     <link rel="stylesheet" href="style.css" />
     <link rel="stylesheet" href="debug.css" />
+    <link rel="stylesheet" href="sdk/flow-view.css" />
     <title>调试安装包 · 弹幕姬插件平台</title>
     <script type="module" src="debug.mjs"></script>
   </head>
@@ -35,6 +36,7 @@
           用准备交付的文件演练。所选文件只在当前浏览器处理，不连接直播间、不发送消息、不调用外部服务。
         </p>
       </div>
+      <details id="flows" class="dh-flow"><summary>双插件联动演练 · 队列、冷却和回执</summary><div id="flow-surface"></div></details>
       <div class="lab-layout">
         <section class="lab-card lab-input" aria-label="插件与事件">
           <h2>插件与事件</h2>

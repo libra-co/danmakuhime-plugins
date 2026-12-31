@@ -2,6 +2,8 @@
 
 [在线试用](https://libra-co.github.io/danmakuhime-plugins/) · [SDK v3](v3.md) · [兼容与迁移](COMPATIBILITY.md) · [署名和上架](PUBLISHING.md) · [MIT 许可](LICENSE)
 
+[用两个插件跑通剪辑交接](STUDIO.md) · 0.5.4 本机验收，含 6 个可独立修改的新模板和双插件联动演练。
+
 使用公开仓库或纯源码工具箱时，在根目录运行以下命令。只需要 Node.js 20 或更高版本。声明式插件的创建、演练、打包和签名不依赖桌面源码或原生工具。
 
 ```sh
