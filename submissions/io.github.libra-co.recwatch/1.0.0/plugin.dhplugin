@@ -1,0 +1,526 @@
+{
+  "id": "io.github.libra-co.recwatch",
+  "name": "漏录提醒",
+  "author": "DanmakuHime",
+  "description": "OBS 正在推流却没录制或暂停录制时，私下提醒一次。保留最近三段异常，手动标记排查时刻。需在本场允许读取设备状态。",
+  "api": 3,
+  "version": "1.0.0",
+  "requires": ">=0.5.4, <0.6.0",
+  "permissions": [
+    "notes",
+    "controls",
+    "private_data",
+    "panels",
+    "timeline",
+    "devices",
+    "receipts"
+  ],
+  "wasm": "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AHRydWUAZmFsc2UAaWRsZQBzYWZlAHBhdXNlZAAsInJlbW92ZSI6WyJzdGF0dXMiLCJsYXN0X3JlZiIsIm1hcmtfc2Vzc2lvbiIsInJlcXVlc3QiXQAsInJlbW92ZSI6WyJzdGF0dXMiXQAsInJlbW92ZSI6WyJzdGF0dXMiLCJsYXN0X3JlZiJdAFsiYXNzb2NpYXRlIl0AWyJtYXJrZWQiXQBdLCJyZWNlbnQiOlsALCJzcGFucyI6WwAiLCJjb3VudCI6AHsicnVsZXMiOlsibWFyayJdLCJkYXRhIjp7InB1dCI6eyJyZXF1ZXN0Ijp0cnVlLCJtYXJrX3Nlc3Npb24iOgBdLCJkYXRhIjp7InB1dCI6eyJzZXNzaW9uIjoAeyJydWxlcyI6WyJhc3NvY2lhdGUiLCJtYXJrZWQiXSwiZGF0YSI6eyJwdXQiOnsibGFzdF9yZWYiOgAsInBoYXNlIjoAImVtcHR5IgAib3ZlcmZsb3ciACwibG9zdCIAInJlcXVlc3QiACJyZWNlaXB0IgAiY291bnQiACJldmVudCIAImNvbnRlbnQiACJxdWlldCIAImNvbmZsaWN0IgAiZWZmZWN0IgAic3RhdHVzIgAic3BhbnMiACJkZXRhaWxzIgAiZGV2aWNlcyIAIm1hcmtlciIAImNvb2xkb3duIgAsIndhcm4iACJidXR0b24iACJtYXJrX3Nlc3Npb24iACJzZXNzaW9uIgAibWFyayIAInN0cmVhbWluZyIAInJlY29yZGluZyIAImxhc3RfcmVmIgAicGhhc2UiACJ0aW1lIgAicnVsZSIAInJlZmVyZW5jZSIAImtpbmQiACJxdWV1ZWQiACJjb25uZWN0ZWQiACJwYXVzZWQiACJyZWNvdmVyZWQiACJkYXRhIgB7InJ1bGVzIjpbIgB7InRleHQiOiIALCJzZWVuIjoiACIsImRldGFpbCI6IgAg5oGi5aSNIMK3IOe6piAAAAAAAAAAigQAAKUEAACqBAAAkgQAAK8EAAA=",
+  "program": {
+    "data": {
+      "quota": 4096,
+      "version": 1
+    },
+    "demo": {
+      "events": [
+        {
+          "after": 0,
+          "content": "测试状态",
+          "details": {
+            "browser": false,
+            "buffer": false,
+            "camera": false,
+            "connected": true,
+            "paused": false,
+            "recording": false,
+            "scene": "课堂",
+            "streaming": false
+          },
+          "expect": {
+            "applied": [
+              "idle"
+            ],
+            "data": {
+              "count": 0,
+              "health": "未推流 · 不检查漏录",
+              "recent": []
+            }
+          },
+          "kind": "devices"
+        },
+        {
+          "after": 10,
+          "content": "测试状态",
+          "details": {
+            "browser": false,
+            "buffer": false,
+            "camera": false,
+            "connected": true,
+            "paused": false,
+            "recording": true,
+            "scene": "课堂",
+            "streaming": true
+          },
+          "expect": {
+            "applied": [
+              "safe"
+            ],
+            "data": {
+              "count": 0,
+              "health": "正在推流 · 正在录制"
+            }
+          },
+          "kind": "devices"
+        },
+        {
+          "after": 30,
+          "content": "测试状态",
+          "details": {
+            "browser": false,
+            "buffer": false,
+            "camera": false,
+            "connected": true,
+            "paused": false,
+            "recording": false,
+            "scene": "课堂",
+            "streaming": true
+          },
+          "expect": {
+            "applied": [
+              "missing",
+              "warn"
+            ],
+            "data": {
+              "count": 1,
+              "health": "推流未录制 · 请开始录制"
+            }
+          },
+          "kind": "devices"
+        },
+        {
+          "after": 36,
+          "content": "测试状态",
+          "details": {
+            "browser": false,
+            "buffer": false,
+            "camera": false,
+            "connected": true,
+            "paused": false,
+            "recording": false,
+            "scene": "游戏 · 录制中",
+            "streaming": true
+          },
+          "expect": {
+            "applied": [
+              "missing"
+            ],
+            "data": {
+              "count": 1
+            }
+          },
+          "kind": "devices"
+        },
+        {
+          "after": 40,
+          "content": "mark",
+          "expect": {
+            "applied": [
+              "mark"
+            ],
+            "data": {
+              "count": 1
+            }
+          },
+          "kind": "button"
+        },
+        {
+          "after": 41,
+          "content": "queued",
+          "details": {
+            "effect": "marker",
+            "reference": "ticket-a",
+            "rule": "mark",
+            "status": "queued"
+          },
+          "expect": {
+            "applied": [
+              "associate",
+              "marked"
+            ],
+            "data": {
+              "status": "queued"
+            }
+          },
+          "kind": "receipt"
+        },
+        {
+          "after": 44,
+          "content": "completed",
+          "details": {
+            "effect": "marker",
+            "reference": "ticket-a",
+            "rule": "mark",
+            "status": "completed"
+          },
+          "expect": {
+            "applied": [
+              "marked"
+            ],
+            "data": {
+              "status": "completed"
+            }
+          },
+          "kind": "receipt"
+        },
+        {
+          "after": 58,
+          "content": "测试状态",
+          "details": {
+            "browser": false,
+            "buffer": false,
+            "camera": false,
+            "connected": true,
+            "paused": false,
+            "recording": true,
+            "scene": "课堂",
+            "streaming": true
+          },
+          "expect": {
+            "applied": [
+              "safe"
+            ],
+            "data": {
+              "count": 1,
+              "recent": [
+                {
+                  "detail": "00:00:58 恢复 · 约 28秒",
+                  "text": "00:00:30 · 未录制"
+                }
+              ]
+            }
+          },
+          "kind": "devices"
+        },
+        {
+          "after": 96,
+          "content": "测试状态",
+          "details": {
+            "browser": false,
+            "buffer": false,
+            "camera": false,
+            "connected": true,
+            "paused": true,
+            "recording": true,
+            "scene": "课堂",
+            "streaming": true
+          },
+          "expect": {
+            "applied": [
+              "paused",
+              "warn"
+            ],
+            "data": {
+              "count": 2,
+              "health": "录制已暂停 · 请恢复录制"
+            }
+          },
+          "kind": "devices"
+        },
+        {
+          "after": 103,
+          "content": "测试状态",
+          "details": {
+            "browser": false,
+            "buffer": false,
+            "camera": false,
+            "connected": false,
+            "paused": false,
+            "recording": false,
+            "scene": "课堂",
+            "streaming": true
+          },
+          "expect": {
+            "applied": [
+              "unknown",
+              "lost"
+            ],
+            "data": {
+              "count": 2,
+              "health": "无法确认 · 请检查 OBS 连接"
+            }
+          },
+          "kind": "devices"
+        },
+        {
+          "after": 112,
+          "content": "测试状态",
+          "details": {
+            "browser": false,
+            "buffer": false,
+            "camera": false,
+            "connected": false,
+            "paused": false,
+            "recording": false,
+            "scene": "课堂",
+            "streaming": true
+          },
+          "expect": {
+            "applied": [
+              "unknown"
+            ],
+            "data": {
+              "count": 2
+            }
+          },
+          "kind": "devices"
+        },
+        {
+          "after": 121,
+          "content": "测试状态",
+          "details": {
+            "browser": false,
+            "buffer": false,
+            "camera": false,
+            "connected": true,
+            "paused": false,
+            "recording": true,
+            "scene": "课堂",
+            "streaming": true
+          },
+          "expect": {
+            "applied": [
+              "safe"
+            ],
+            "data": {
+              "count": 2,
+              "health": "正在推流 · 正在录制"
+            }
+          },
+          "kind": "devices"
+        },
+        {
+          "after": 170,
+          "content": "测试状态",
+          "details": {
+            "browser": false,
+            "buffer": false,
+            "camera": false,
+            "connected": true,
+            "paused": false,
+            "recording": false,
+            "scene": "课堂",
+            "streaming": true
+          },
+          "expect": {
+            "applied": [
+              "missing",
+              "warn"
+            ],
+            "data": {
+              "count": 3
+            }
+          },
+          "kind": "devices"
+        },
+        {
+          "after": 193,
+          "content": "测试状态",
+          "details": {
+            "browser": false,
+            "buffer": false,
+            "camera": false,
+            "connected": true,
+            "paused": false,
+            "recording": false,
+            "scene": "课堂",
+            "streaming": false
+          },
+          "expect": {
+            "applied": [
+              "idle"
+            ],
+            "data": {
+              "count": 3,
+              "health": "未推流 · 不检查漏录",
+              "recent": [
+                {
+                  "detail": "00:03:13 停流 · 结束时间未知",
+                  "text": "00:02:50 · 未录制"
+                },
+                {
+                  "detail": "00:02:01 已录制 · 时长未知",
+                  "text": "00:01:36 · 录制暂停"
+                },
+                {
+                  "detail": "00:00:58 恢复 · 约 28秒",
+                  "text": "00:00:30 · 未录制"
+                }
+              ],
+              "status": "completed"
+            }
+          },
+          "kind": "devices"
+        }
+      ]
+    },
+    "fields": [
+      {
+        "default": true,
+        "id": "alerts",
+        "kind": "toggle",
+        "label": "异常或失联时发私人提醒"
+      }
+    ],
+    "panels": [
+      {
+        "accent": "#087F73",
+        "blocks": [
+          {
+            "key": "health",
+            "kind": "data",
+            "label": "上次收到的 OBS 状态",
+            "span": 2
+          },
+          {
+            "key": "seen",
+            "kind": "data",
+            "label": "检查时刻 · 北京时间"
+          },
+          {
+            "key": "count",
+            "kind": "data",
+            "label": "本场异常次数"
+          },
+          {
+            "display": "status",
+            "indicator": "status",
+            "kind": "button",
+            "label": "标记当前时刻",
+            "rule": "mark",
+            "span": 2
+          },
+          {
+            "key": "recent",
+            "kind": "list",
+            "label": "最近三段 · 按检测时刻估算",
+            "span": 2
+          },
+          {
+            "kind": "text",
+            "label": "本场授权设备后，状态变化时更新。",
+            "span": 2
+          }
+        ],
+        "columns": 2,
+        "id": "recording",
+        "title": "漏录提醒"
+      }
+    ],
+    "places": {
+      "shortcuts": [
+        "mark"
+      ],
+      "sidebar": [
+        "recording"
+      ],
+      "tasks": [
+        "recording"
+      ]
+    },
+    "rules": [
+      {
+        "id": "unknown",
+        "on": "devices",
+        "write": {
+          "key": "health",
+          "op": "set",
+          "value": "无法确认 · 请检查 OBS 连接"
+        }
+      },
+      {
+        "id": "idle",
+        "on": "devices",
+        "write": {
+          "key": "health",
+          "op": "set",
+          "value": "未推流 · 不检查漏录"
+        }
+      },
+      {
+        "id": "safe",
+        "on": "devices",
+        "write": {
+          "key": "health",
+          "op": "set",
+          "value": "正在推流 · 正在录制"
+        }
+      },
+      {
+        "id": "missing",
+        "on": "devices",
+        "write": {
+          "key": "health",
+          "op": "set",
+          "value": "推流未录制 · 请开始录制"
+        }
+      },
+      {
+        "id": "paused",
+        "on": "devices",
+        "write": {
+          "key": "health",
+          "op": "set",
+          "value": "录制已暂停 · 请恢复录制"
+        }
+      },
+      {
+        "effect": "note",
+        "id": "warn",
+        "notify": "$alerts",
+        "on": "devices",
+        "text": "{data.seen} · {data.health}。请核对 OBS 实际状态。"
+      },
+      {
+        "effect": "note",
+        "id": "lost",
+        "notify": "$alerts",
+        "on": "devices",
+        "text": "{data.seen} · 无法继续读取 OBS，录制情况未知。请检查连接。"
+      },
+      {
+        "clip": {
+          "after": 15,
+          "before": 60
+        },
+        "cooldown": 3,
+        "effect": "marker",
+        "id": "mark",
+        "label": "标记当前时刻",
+        "on": "button",
+        "text": "检查录制状态 · 核对附近片段"
+      },
+      {
+        "id": "associate",
+        "on": "receipt",
+        "receipt_for": "mark",
+        "write": {
+          "key": "request",
+          "op": "remove"
+        }
+      },
+      {
+        "id": "marked",
+        "on": "receipt",
+        "receipt_for": "mark",
+        "write": {
+          "key": "status",
+          "op": "capture"
+        }
+      }
+    ]
+  },
+  "publisher": {
+    "key": "fc1f8c4f74d78c26f886f2f3c19bb3a062042b88059bffe14a427e538a892b23",
+    "signature": "1abde507180eadffa14a4caae234f61116cbdc2163b89cd6f69b788be73118b64a8d6175c68e14fbe25c24c7e66e102f2c28895bd1b5883be353572ae6b6980c"
+  }
+}

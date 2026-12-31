@@ -1,0 +1,342 @@
+{
+  "events": [
+    {
+      "kind": "devices",
+      "after": 0,
+      "content": "测试状态",
+      "details": {
+        "scene": "课堂",
+        "connected": true,
+        "streaming": false,
+        "recording": false,
+        "paused": false,
+        "camera": false,
+        "browser": false,
+        "buffer": false
+      },
+      "expect": {
+        "applied": [
+          "idle"
+        ],
+        "data": {
+          "health": "未推流 · 不检查漏录",
+          "count": 0,
+          "recent": []
+        }
+      }
+    },
+    {
+      "kind": "devices",
+      "after": 10,
+      "content": "测试状态",
+      "details": {
+        "scene": "课堂",
+        "connected": true,
+        "streaming": true,
+        "recording": true,
+        "paused": false,
+        "camera": false,
+        "browser": false,
+        "buffer": false
+      },
+      "expect": {
+        "applied": [
+          "safe"
+        ],
+        "data": {
+          "count": 0,
+          "health": "正在推流 · 正在录制"
+        }
+      }
+    },
+    {
+      "kind": "devices",
+      "after": 30,
+      "content": "测试状态",
+      "details": {
+        "scene": "课堂",
+        "connected": true,
+        "streaming": true,
+        "recording": false,
+        "paused": false,
+        "camera": false,
+        "browser": false,
+        "buffer": false
+      },
+      "expect": {
+        "applied": [
+          "missing",
+          "warn"
+        ],
+        "data": {
+          "health": "推流未录制 · 请开始录制",
+          "count": 1
+        }
+      }
+    },
+    {
+      "kind": "devices",
+      "after": 36,
+      "content": "测试状态",
+      "details": {
+        "scene": "游戏 · 录制中",
+        "connected": true,
+        "streaming": true,
+        "recording": false,
+        "paused": false,
+        "camera": false,
+        "browser": false,
+        "buffer": false
+      },
+      "expect": {
+        "applied": [
+          "missing"
+        ],
+        "data": {
+          "count": 1
+        }
+      }
+    },
+    {
+      "kind": "button",
+      "after": 40,
+      "content": "mark",
+      "expect": {
+        "applied": [
+          "mark"
+        ],
+        "data": {
+          "count": 1
+        }
+      }
+    },
+    {
+      "kind": "receipt",
+      "after": 41,
+      "content": "queued",
+      "details": {
+        "reference": "ticket-a",
+        "rule": "mark",
+        "effect": "marker",
+        "status": "queued"
+      },
+      "expect": {
+        "applied": [
+          "associate",
+          "marked"
+        ],
+        "data": {
+          "status": "queued"
+        }
+      }
+    },
+    {
+      "kind": "receipt",
+      "after": 44,
+      "content": "completed",
+      "details": {
+        "reference": "ticket-a",
+        "rule": "mark",
+        "effect": "marker",
+        "status": "completed"
+      },
+      "expect": {
+        "applied": [
+          "marked"
+        ],
+        "data": {
+          "status": "completed"
+        }
+      }
+    },
+    {
+      "kind": "devices",
+      "after": 58,
+      "content": "测试状态",
+      "details": {
+        "scene": "课堂",
+        "connected": true,
+        "streaming": true,
+        "recording": true,
+        "paused": false,
+        "camera": false,
+        "browser": false,
+        "buffer": false
+      },
+      "expect": {
+        "applied": [
+          "safe"
+        ],
+        "data": {
+          "count": 1,
+          "recent": [
+            {
+              "text": "00:00:30 · 未录制",
+              "detail": "00:00:58 恢复 · 约 28秒"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "kind": "devices",
+      "after": 96,
+      "content": "测试状态",
+      "details": {
+        "scene": "课堂",
+        "connected": true,
+        "streaming": true,
+        "recording": true,
+        "paused": true,
+        "camera": false,
+        "browser": false,
+        "buffer": false
+      },
+      "expect": {
+        "applied": [
+          "paused",
+          "warn"
+        ],
+        "data": {
+          "count": 2,
+          "health": "录制已暂停 · 请恢复录制"
+        }
+      }
+    },
+    {
+      "kind": "devices",
+      "after": 103,
+      "content": "测试状态",
+      "details": {
+        "scene": "课堂",
+        "connected": false,
+        "streaming": true,
+        "recording": false,
+        "paused": false,
+        "camera": false,
+        "browser": false,
+        "buffer": false
+      },
+      "expect": {
+        "applied": [
+          "unknown",
+          "lost"
+        ],
+        "data": {
+          "count": 2,
+          "health": "无法确认 · 请检查 OBS 连接"
+        }
+      }
+    },
+    {
+      "kind": "devices",
+      "after": 112,
+      "content": "测试状态",
+      "details": {
+        "scene": "课堂",
+        "connected": false,
+        "streaming": true,
+        "recording": false,
+        "paused": false,
+        "camera": false,
+        "browser": false,
+        "buffer": false
+      },
+      "expect": {
+        "applied": [
+          "unknown"
+        ],
+        "data": {
+          "count": 2
+        }
+      }
+    },
+    {
+      "kind": "devices",
+      "after": 121,
+      "content": "测试状态",
+      "details": {
+        "scene": "课堂",
+        "connected": true,
+        "streaming": true,
+        "recording": true,
+        "paused": false,
+        "camera": false,
+        "browser": false,
+        "buffer": false
+      },
+      "expect": {
+        "applied": [
+          "safe"
+        ],
+        "data": {
+          "count": 2,
+          "health": "正在推流 · 正在录制"
+        }
+      }
+    },
+    {
+      "kind": "devices",
+      "after": 170,
+      "content": "测试状态",
+      "details": {
+        "scene": "课堂",
+        "connected": true,
+        "streaming": true,
+        "recording": false,
+        "paused": false,
+        "camera": false,
+        "browser": false,
+        "buffer": false
+      },
+      "expect": {
+        "applied": [
+          "missing",
+          "warn"
+        ],
+        "data": {
+          "count": 3
+        }
+      }
+    },
+    {
+      "kind": "devices",
+      "after": 193,
+      "content": "测试状态",
+      "details": {
+        "scene": "课堂",
+        "connected": true,
+        "streaming": false,
+        "recording": false,
+        "paused": false,
+        "camera": false,
+        "browser": false,
+        "buffer": false
+      },
+      "expect": {
+        "applied": [
+          "idle"
+        ],
+        "data": {
+          "count": 3,
+          "health": "未推流 · 不检查漏录",
+          "status": "completed",
+          "recent": [
+            {
+              "text": "00:02:50 · 未录制",
+              "detail": "00:03:13 停流 · 结束时间未知"
+            },
+            {
+              "text": "00:01:36 · 录制暂停",
+              "detail": "00:02:01 已录制 · 时长未知"
+            },
+            {
+              "text": "00:00:30 · 未录制",
+              "detail": "00:00:58 恢复 · 约 28秒"
+            }
+          ]
+        }
+      }
+    }
+  ]
+}
