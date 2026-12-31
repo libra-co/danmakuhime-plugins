@@ -34,7 +34,7 @@ export async function diagnose(input, { host, previous } = {}) {
     versionParts(host);
     if (!supportsPackage(pkg, host))
       throw Error("不支持指定的弹幕姬版本，请核对 requires 和 API。");
-    if (previous) {
+    if (previous !== undefined) {
       const old = await validate(previous);
       code = "UPGRADE";
       if (old.publisher) upgrade(old, pkg);
@@ -76,9 +76,12 @@ export async function diagnose(input, { host, previous } = {}) {
     const sample = pkg.program?.demo;
     result.demo = {
       events: sample?.events.length ?? 0,
-      status: !sample ? "external" : pkg.wasm ? "manual" : "verified",
+      status: !sample ? "external" : pkg.wasm ? "manual" : "failed",
     };
-    if (sample && !pkg.wasm) simulate(pkg, sample);
+    if (sample && !pkg.wasm) {
+      simulate(pkg, sample);
+      result.demo.status = "verified";
+    }
     return { ...result, ok: true, code: "OK" };
   } catch (error) {
     return { ...result, code, message: error.message };

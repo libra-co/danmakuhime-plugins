@@ -573,7 +573,7 @@ function validateProgram(program, grants, api, required) {
       if (output === "animation")
         assert(
           source === "presence" || source === "support" || source === "social",
-          path + " 动效需要进场、关注或付费事件",
+          path + " 动效需要进场、关注、社交或付费事件",
         );
       if (["scene", "vts", "vts_hotkey"].includes(r.effect))
         assert(

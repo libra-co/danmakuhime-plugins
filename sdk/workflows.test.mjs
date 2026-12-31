@@ -83,7 +83,29 @@ test("a release report checks the exact version, permissions, demos and signatur
   assert.equal(run("replay", out, "--demo").status, 0);
   assert.notEqual(run("attach-demo", path, input, out).status, 0);
   next.program.demo.events[2].expect.metrics.ideas = 500;
-  assert.equal((await diagnose(next, { host: "0.5.3" })).code, "DEMO");
+  const failure = await diagnose(next, { host: "0.5.3" });
+  assert.equal(failure.code, "DEMO");
+  assert.equal(failure.demo.status, "failed");
+  assert.equal(failure.demo.events, 3);
+  const broken = join(dir, "broken.json");
+  writeFileSync(broken, JSON.stringify(next));
+  const checked = run("doctor", broken);
+  assert.equal(checked.status, 1);
+  assert.equal(JSON.parse(checked.stdout).demo.status, "failed");
+  assert(!checked.stdout.includes("调音师"));
+  const invalidPrior = join(dir, "invalid-prior.json");
+  writeFileSync(invalidPrior, "null");
+  assert.equal(read(path, "--previous", invalidPrior).code, "MANIFEST");
+});
+test("service identifiers in embedded demos follow the desktop character limit", () => {
+  const p = manifest("ideas");
+  const event = { kind: "service_result", service: "译".repeat(72) };
+  p.program.demo = { events: [event] };
+  assert.doesNotThrow(() => normalize(p));
+  for (const service of ["译".repeat(73), "translate\nroom", "  "]) {
+    event.service = service;
+    assert.throws(() => normalize(p), /service/);
+  }
 });
 test("each workflow carries a standalone example and only exports public readings", () => {
   const p = manifest("ideas"),

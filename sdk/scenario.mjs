@@ -155,11 +155,8 @@ export function asScenario(value) {
       !["bilibili", "twitch", "youtube"].includes(event.platform)
     )
       bad("需要额外来源的 platform");
-    if (
-      event.kind === "service_result" &&
-      (typeof event.service !== "string" || !event.service.trim())
-    )
-      bad("需要服务编号 service");
+    if (event.kind === "service_result" && !label(event.service))
+      bad("的 service 需要 1 至 72 字的模拟代号，不能含控制字符");
     if (
       event.after !== undefined &&
       (!Number.isInteger(event.after) || event.after < 0 || event.after > 86400)

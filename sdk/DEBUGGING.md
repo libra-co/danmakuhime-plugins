@@ -11,7 +11,7 @@ node sdk/pack.mjs doctor next.dhplugin --host 0.5.3 --previous previous.dhplugin
 
 命令输出 JSON，失败返回非零。`OK` 表示静态检查通过。`FILE` 表示输入不可读，`MANIFEST` 表示声明不合法，`SIGNATURE` 表示署名核验失败，`HOST` 表示客户端版本不匹配，`UPGRADE` 表示发布者、编号、版本顺序或数据格式不符合升级条件，`DEMO` 表示演练没有通过。报告中的字段变更基于声明，桌面客户端仍需实际检查已有房间的数据。报告不能代替发布者身份核验、市场审核或设备验收。
 
-`demo.status` 的 `external` 表示需另给演练文件，`verified` 表示自带声明式演练已完成，`manual` 表示有 WebAssembly 模块，需信任来源后显式运行。使用 `node sdk/pack.mjs replay plugin.dhplugin --demo --trace` 回放。独立 Mac 版支持 `./dhplugin --capabilities` 与 `./dhplugin --demo plugin.dhplugin`。仅在确认来源后给含模块的包加 `--allow-wasm`。
+`demo.status` 的 `external` 表示需另给演练文件，`verified` 表示自带声明式演练已通过，`failed` 表示演练失败，需按 `message` 提示核对输入与断言，`manual` 表示有 WebAssembly 模块，需信任来源后显式运行。使用 `node sdk/pack.mjs replay plugin.dhplugin --demo --trace` 回放。独立 Mac 版支持 `./dhplugin --capabilities` 与 `./dhplugin --demo plugin.dhplugin`。仅在确认来源后给含模块的包加 `--allow-wasm`。
 
 运行中的插件可在「已安装 → 管理 → 运行诊断」检查最近 32 条痕迹和 16 项执行结果。可看到未匹配、条件限制、冷却、重复、历史补记、过期与待办。没有消息时，先核对是否已连接及附加来源是否获准。诊断不复制观众或消息正文，停用及切换房间会重置当前诊断。
 
