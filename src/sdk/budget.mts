@@ -1,6 +1,6 @@
 // Optional cross-check using the public wasmi crate. Ordinary SDK operations
 // (including replay) never build or invoke the Rust tool.
-import { isRecord } from "./values.mjs";
+import { isRecord, parseJson } from "./values.mjs";
 import { asScenario } from "./scenario.mjs";
 interface MeterReport {
   startup: number;
@@ -15,6 +15,30 @@ interface MeterReport {
 import { spawnSync } from "node:child_process";
 import { fileURLToPath } from "node:url";
 import { replayPackage } from "./debug.mjs";
+
+function checkReport(
+  value: unknown,
+  expected: number[],
+): asserts value is MeterReport {
+  const valid = (x: unknown) =>
+    typeof x === "number" && Number.isSafeInteger(x) && x >= 0;
+  if (
+    !isRecord(value) ||
+    !valid(value.startup) ||
+    !valid(value.limit) ||
+    !Array.isArray(value.calls) ||
+    value.calls.length !== expected.length ||
+    !value.calls.every(
+      (row: unknown, index) =>
+        isRecord(row) &&
+        row.index === expected[index] &&
+        valid(row.sequence) &&
+        valid(row.cold) &&
+        typeof row.sameAfterRestart === "boolean",
+    )
+  )
+    throw Error("计量结果不完整或与模块调用顺序不匹配。");
+}
 
 export async function budget(
   pkg: unknown,
@@ -50,7 +74,11 @@ export async function budget(
   if (run.error) throw run.error;
   if (run.status !== 0)
     throw Error("预算检查失败。请查看上方的编译或解释器提示。");
-  const report: MeterReport = JSON.parse(run.stdout);
+  const report = parseJson(run.stdout);
+  checkReport(
+    report,
+    measurements.map((row) => row.index),
+  );
   const { startup, limit, calls } = report;
   const all = asScenario(scenario).events;
   const max = Math.max(...calls.map((c) => Math.max(c.cold, c.sequence)));

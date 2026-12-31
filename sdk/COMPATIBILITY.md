@@ -23,7 +23,9 @@
 
 [安装包调试说明](DEBUGGING.md)介绍了 Node 和网页中的模拟范围与运行限制。
 
-[能力索引](capabilities.json)中的 `host` 是本工具箱的本地验收目标。`publicClient` 仅记录上次核对的[公开正式版](https://github.com/libra-co/danmakuhime-releases/releases/latest)。0.4.1 无法安装本目录插件。在线试用不依赖正式客户端。
+[能力索引](capabilities.json)中的 `sdk` 是公开主版本，`sdkVersion` 是精确版本。`desktopFormat` 是输出包格式。保留的 `api` 数组列出可读取的旧包格式，供已有集成使用。
+
+`host` 是本工具箱的本地验收目标。`publicClient` 仅记录上次核对的[公开正式版](https://github.com/libra-co/danmakuhime-releases/releases/latest)。0.4.1 无法安装本目录插件。在线试用不依赖正式客户端。
 
 ## 选版本
 

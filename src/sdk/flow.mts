@@ -3,7 +3,8 @@
 // or network connections are available to either participant.
 import { simulate } from "./replay.mjs";
 import { verifyPackage } from "./catalog.mjs";
-import { normalize, requiredPermissions } from "./contract.mjs";
+import { asScenario } from "./scenario.mjs";
+import { normalize, requiredPermissions, permissions } from "./contract.mjs";
 
 import type {
   Capability,
@@ -118,6 +119,145 @@ function assertSubset(actual: unknown, expected: unknown, path: string): void {
     }
   } else need(Object.is(actual, expected), path + " 与预期不符");
 }
+// Check the entire script before the first event or selector call. An invalid
+// resolution must not silently look like an expired or absent request.
+function validatePlan(plan: unknown): asserts plan is FlowPlan {
+  need(
+    isRecord(plan) &&
+      Array.isArray(plan.steps) &&
+      plan.steps.length > 0 &&
+      plan.steps.length <= 100,
+    "steps 需要 1 至 100 条操作",
+  );
+  const side = (value: unknown) => value === "sender" || value === "receiver";
+  need(
+    plan.owner === undefined || side(plan.owner),
+    "owner 应为 sender 或 receiver",
+  );
+  const slots = plan.occupied === undefined ? 0 : plan.occupied;
+  need(
+    typeof slots === "number" &&
+      Number.isInteger(slots) &&
+      slots >= 0 &&
+      slots <= 100,
+    "occupied 应为 0 至 100",
+  );
+  for (const id of ["sender", "receiver"]) {
+    const options = plan[id];
+    if (options === undefined) continue;
+    need(isRecord(options), id + " 应为对象");
+    if (options.policy !== undefined) {
+      const policy = options.policy;
+      need(isRecord(policy), id + ".policy 应为对象");
+      const priority = policy.priority === undefined ? 0 : policy.priority;
+      need(
+        typeof priority === "number" &&
+          Number.isInteger(priority) &&
+          priority >= 0 &&
+          priority <= 9 &&
+          (policy.quiet === undefined || typeof policy.quiet === "boolean") &&
+          (policy.exclusive === undefined ||
+            typeof policy.exclusive === "boolean"),
+        "优先级应为 0 到 9，quiet 和 exclusive 应为布尔值",
+      );
+    }
+    if (options.grants !== undefined)
+      need(
+        Array.isArray(options.grants) &&
+          options.grants.every((x) => permissions.includes(x)),
+        "grants 含未知权限",
+      );
+    if (options.settings !== undefined)
+      need(
+        isRecord(options.settings) &&
+          Object.values(options.settings).every((v) =>
+            ["string", "number", "boolean"].includes(typeof v),
+          ),
+        "settings 应为设置对象",
+      );
+    if (options.seed !== undefined)
+      asScenario({
+        events: [
+          {
+            kind: "scope",
+            room: "local",
+            account: "host",
+            session: "sample",
+            seed: options.seed,
+          },
+        ],
+      });
+  }
+  let previous = 0;
+  for (const [i, item] of plan.steps.entries()) {
+    const label = "第 " + (i + 1) + " 步 · ";
+    need(
+      isRecord(item) &&
+        typeof item.at === "number" &&
+        Number.isInteger(item.at) &&
+        item.at >= previous &&
+        item.at <= 86400,
+      label + "at 必须是 0 至 86400 的不递减整秒",
+    );
+    previous = item.at;
+    need(
+      ["event", "forward", "resolve", "wait"].filter((key) =>
+        Object.hasOwn(item, key),
+      ).length === 1,
+      label + "每步需要且只能选择一种操作（event、forward、resolve 或 wait）",
+    );
+    if (item.expect !== undefined)
+      need(
+        isRecord(item.expect) && Object.keys(item.expect).length,
+        label + "expect 应包含检查项",
+      );
+    if (Object.hasOwn(item, "event")) {
+      need(isRecord(item.event), label + "event 应为模拟事件对象");
+      need(
+        item.to === undefined || side(item.to) || item.to === "both",
+        label + "请选择 sender、receiver 或 both",
+      );
+      try {
+        asScenario({ events: [{ ...item.event, after: item.at }] });
+      } catch (e) {
+        throw Error(label + messageOf(e));
+      }
+    } else if (Object.hasOwn(item, "wait")) {
+      need(item.wait === true, label + "wait 应为 true");
+    } else {
+      const forward = Object.hasOwn(item, "forward");
+      const target = forward ? item.forward : item.resolve;
+      need(
+        isRecord(target) &&
+          typeof target.reference === "string" &&
+          target.reference.trim(),
+        label + "请填写操作的 reference",
+      );
+      if (forward) {
+        need(
+          typeof target.rule === "string" && target.rule.trim(),
+          label + "请填写接收入口 rule",
+        );
+        need(
+          target.to === undefined || side(target.to),
+          label + "请选择 sender 或 receiver",
+        );
+      } else
+        need(
+          typeof target.result === "string" &&
+            [
+              "ignored",
+              "failed",
+              "completed",
+              "submitted",
+              "cancelled",
+            ].includes(target.result),
+          label + "请明确模拟结果",
+        );
+    }
+  }
+}
+
 const epoch = 1727971200;
 export async function rehearseFlow(
   files: readonly unknown[],
@@ -127,15 +267,9 @@ export async function rehearseFlow(
     replay,
   }: { allowWasm?: boolean; replay?: VerifiedReplay } = {},
 ) {
-  const plan = inputPlan as FlowPlan;
+  validatePlan(inputPlan);
+  const plan = inputPlan;
   need(files.length === 2, "请按发起、接收的顺序提供两个插件");
-  need(
-    plan &&
-      Array.isArray(plan.steps) &&
-      plan.steps.length > 0 &&
-      plan.steps.length <= 100,
-    "steps 需要 1 至 100 条操作",
-  );
   const actor = (id: Side, file: unknown): Actor => {
     need(isRecord(file), "请选择插件文件");
     const pkg = normalize(file),
@@ -151,14 +285,6 @@ export async function rehearseFlow(
       "缺少必需权限",
     );
     const policy = opt.policy ?? {};
-    need(
-      Number.isInteger(policy.priority ?? 0) &&
-        (policy.priority ?? 0) >= 0 &&
-        (policy.priority ?? 0) <= 9 &&
-        typeof (policy.quiet ?? false) === "boolean" &&
-        typeof (policy.exclusive ?? false) === "boolean",
-      "优先级应为 0 到 9，quiet 和 exclusive 应为布尔值",
-    );
     const scope: ReplayEvent = {
       kind: "scope",
       room: "local",
@@ -202,10 +328,6 @@ export async function rehearseFlow(
     return a;
   };
   const slots = plan.occupied ?? 0;
-  need(
-    Number.isInteger(slots) && slots >= 0 && slots <= 100,
-    "occupied 应为 0 至 100",
-  );
   const baseOwner = get(plan.owner ?? "sender");
   const q: Request[] = [],
     rows: DeliveryStep[] = [],
@@ -319,12 +441,6 @@ export async function rehearseFlow(
     await notify(i, verdict);
   }
   async function process(s: FlowCommand) {
-    need(
-      ["event", "forward", "resolve", "wait"].filter((key) =>
-        Object.hasOwn(s, key),
-      ).length === 1,
-      "每步需要且只能选择一种操作（event、forward、resolve 或 wait）",
-    );
     if ("event" in s) {
       const v = s.event;
       need(
@@ -377,10 +493,7 @@ export async function rehearseFlow(
         step.outcomes.push(step.saved ? "saved" : "ignored");
       return;
     }
-    if ("wait" in s) {
-      need(s.wait === true, "请指定 event、forward、resolve 或 wait");
-      return;
-    }
+    if ("wait" in s) return;
     const reference =
       "forward" in s ? s.forward.reference : s.resolve.reference;
     const current = q.find((i) => i.reference === reference);
@@ -390,12 +503,6 @@ export async function rehearseFlow(
     }
     if ("resolve" in s) {
       const row = s.resolve;
-      need(
-        ["ignored", "failed", "completed", "submitted", "cancelled"].includes(
-          row.result,
-        ),
-        "请明确模拟结果",
-      );
       need(
         current.effect !== "handoff" ||
           ["ignored", "cancelled"].includes(row.result),
@@ -471,10 +578,6 @@ export async function rehearseFlow(
   }
   for (const [index, s] of plan.steps.entries()) {
     try {
-      need(
-        s && Number.isInteger(s.at) && s.at >= now && s.at <= 86400,
-        "at 必须是 0 至 86400 的不递减整秒",
-      );
       now = s.at;
       step = {
         index: index + 1,
@@ -504,13 +607,6 @@ export async function rehearseFlow(
         original,
       }));
       if (s.expect !== undefined) {
-        need(
-          s.expect &&
-            typeof s.expect === "object" &&
-            !Array.isArray(s.expect) &&
-            Object.keys(s.expect).length,
-          "expect 应包含检查项",
-        );
         const data = Object.fromEntries(
           actors.map((a) => [a.id, a.result?.data ?? {}]),
         );

@@ -1,6 +1,8 @@
 {
   "format": 1,
   "sdkVersion": "1.0.0",
+  "sdk": 1,
+  "desktopFormat": 3,
   "host": "0.5.4",
   "publicClient": {
     "version": "0.4.1",

@@ -1,5 +1,6 @@
 import type { EditFixture } from "./fixtures.js";
 import "./v1.test.mjs";
+import { compilePlugin } from "./index.js";
 import "./studio.test.mjs";
 import "./author.test.mjs";
 import "./workflows.test.mjs";
@@ -33,7 +34,13 @@ const cli = (file: string, ...args: string[]) => {
   const run = spawnSync(process.execPath, [join(sdk, file + ".mjs"), ...args], {
     encoding: "utf8",
   });
-  assert.equal(run.status, 0, run.stderr || String(run.error));
+  assert.equal(
+    run.status,
+    0,
+    run.stderr ||
+      run.error?.message ||
+      [file, args[0], run.signal ?? "unknown exit"].join(" "),
+  );
   return run.stdout;
 };
 const signed = existsSync(join(sdk, "../market/catalog.json"));
@@ -416,6 +423,30 @@ test("author commands cannot silently drop the project selector even without an 
   assert.throws(() => cli("pack", "watch", dir, "--once"), /普通文件/);
   assert(!existsSync(out));
 });
+test("a typed selector compiles to the same package as the CLI and still requires consent", async (t) => {
+  const source = sample("signals");
+  const selector = Buffer.from(tinySelector(["main_audio"]), "base64");
+  const pkg = compilePlugin(source, { selector });
+  const root = mkdtempSync(join(tmpdir(), "dh-typed-selector-"));
+  t.after(() => rmSync(root, { recursive: true, force: true }));
+  const wasm = join(root, "selector.wasm");
+  const output = join(root, "preview.dhplugin");
+  writeFileSync(wasm, selector);
+  cli("pack", "pack", join(sdk, "recipes", "signals.json"), wasm, output);
+  assert.deepEqual(pkg, JSON.parse(readFileSync(output, "utf8")));
+  assert(!Object.hasOwn(source, "wasm"));
+  await assert.rejects(
+    replayPackage(pkg, { events: [{ kind: "chat", content: "没声音" }] }),
+    /allow-wasm/,
+  );
+  for (const bad of [new Uint8Array(), new Uint8Array(512 * 1024 + 1)])
+    assert.throws(() => compilePlugin(source, { selector: bad }), /selector/);
+  assert.throws(
+    () => Reflect.apply(compilePlugin, null, [source, {}]),
+    /selector/,
+  );
+});
+
 test("only opt-in workers execute selectors and host checks still gate writes", async () => {
   const p = normalize(sample("signals"));
   assert(p.program);

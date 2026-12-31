@@ -50,6 +50,11 @@ test("one SDK major across CLI, editor, offline metadata and release reports", a
   assert.equal(SDK_VERSION, "1.0.0");
   assert.equal(json("package.json").version, SDK_VERSION);
   assert.equal(json("capabilities.json").sdkVersion, SDK_VERSION);
+  assert.equal(json("capabilities.json").sdk, SDK_MAJOR);
+  assert.equal(
+    json("capabilities.json").desktopFormat,
+    compilePlugin(plugin).api,
+  );
   assert.equal(json("manifest.schema.json").properties.sdk.const, SDK_MAJOR);
   for (const name of ["pack", "author"]) {
     const cli = fileURLToPath(new URL("./" + name + ".mjs", import.meta.url));
@@ -73,6 +78,19 @@ test("authoring, public previews and desktop artifacts keep the same semantics",
   assert.equal("api" in plugin, false);
   assert.equal("sdk" in compiled, false);
   assert.deepEqual(compiled, legacy);
+  // Plain JavaScript consumers must get the same boundary as typed callers.
+  assert.throws(
+    () => Reflect.apply(definePlugin, undefined, [compiled]),
+    /源清单/,
+  );
+  assert.throws(
+    () => Reflect.apply(compilePlugin, undefined, [compiled]),
+    /源清单/,
+  );
+  assert.throws(
+    () => Reflect.apply(defineScenario, undefined, [rehearsal.events]),
+    /events/,
+  );
   assert.equal(await fingerprint(compiled), await fingerprint(legacy));
   assert.equal(minimumDesktop(plugin, rehearsal), "0.5.4");
   assert.equal(supportsPackage(plugin, "0.5.3"), false);

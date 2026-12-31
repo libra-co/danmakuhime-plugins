@@ -1,8 +1,8 @@
-import { toWire } from "./version.mjs";
+import { toWire, assertArtifact } from "./version.mjs";
 // Same UI in the public toolkit and desktop lab. Pure DOM, no execution of
 // guest modules, no upload and no dependency on the desktop command bridge.
 import { rehearseFlow } from "./flow.mjs";
-import { isRecord, messageOf } from "./values.mjs";
+import { isRecord, messageOf, parseJson } from "./values.mjs";
 const make = <K extends keyof HTMLElementTagNameMap>(
   tag: K,
   text?: string,
@@ -168,9 +168,11 @@ export function mountFlow(
       const version = ++loads[i];
       try {
         if (file.size > 768 * 1024) throw Error("安装包不能超过 768 KiB");
-        const data = JSON.parse(await file.text());
+        const data = parseJson(await file.text());
+        if (file.name.toLowerCase().endsWith(".dhplugin")) assertArtifact(data);
         if (loads[i] !== version) return;
         if (
+          !isRecord(data) ||
           toWire(data).api !== 3 ||
           typeof data?.name !== "string" ||
           !data.program ||
@@ -225,7 +227,7 @@ export function mountFlow(
       if (!files.every(Boolean)) throw Error("请重新选择两个插件");
       if (new TextEncoder().encode(input.value).length > 512 * 1024)
         throw Error("联动脚本超过 512 KiB");
-      const replay = await rehearseFlow(files, JSON.parse(input.value));
+      const replay = await rehearseFlow(files, parseJson(input.value));
       if (revision !== version) return;
       const head = make(
         "strong",

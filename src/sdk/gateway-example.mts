@@ -1,4 +1,5 @@
 // A one-request local protocol fixture. No provider, account or model needed.
+import { parseJson, isRecord } from "./values.mjs";
 import { createServer } from "node:http";
 const server = createServer(async (req, res) => {
   function reply(status: number, value: unknown) {
@@ -31,12 +32,15 @@ const server = createServer(async (req, res) => {
       }
       chunks.push(c);
     }
-    const { version, text, task, language } = JSON.parse(
-      Buffer.concat(chunks).toString("utf8"),
-    );
+    const payload = parseJson(Buffer.concat(chunks).toString("utf8"));
+    if (!isRecord(payload)) throw Error();
+    const { version, text, task, language } = payload;
     if (
       version !== 1 ||
-      !text?.trim() ||
+      typeof text !== "string" ||
+      !text.trim() ||
+      typeof task !== "string" ||
+      (task === "translate" && typeof language !== "string") ||
       !["assistant", "translate", "custom"].includes(task)
     )
       throw Error();

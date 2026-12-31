@@ -380,6 +380,24 @@ test("flow distinguishes empty objects from non-objects and never ignores a seco
   const files = [starter("producer"), starter("clipdesk")];
   const run = (step: Record<string, unknown>) =>
     rehearseFlow(files, { steps: [{ at: 0, ...step }] });
+  await assert.rejects(run({ resolve: {} }), /reference/);
+  await assert.rejects(
+    run({ resolve: { reference: "request-404", result: "ok" } }),
+    /模拟结果/,
+  );
+  await assert.rejects(run({ forward: { reference: "request-404" } }), /rule/);
+  await assert.rejects(run({ event: null }), /event/);
+  await assert.rejects(
+    rehearseFlow(files, {
+      sender: { policy: 42 },
+      steps: [{ at: 0, wait: true }],
+    }),
+    /policy/,
+  );
+  const missing = await run({
+    resolve: { reference: "request-404", result: "completed" },
+  });
+  assert.deepEqual(missing.steps[0].outcomes, ["missing"]);
   await assert.rejects(
     run({ wait: true, expect: { pending: {} } }),
     /expect.pending/,

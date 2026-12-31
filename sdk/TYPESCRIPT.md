@@ -86,11 +86,17 @@ node trial.mjs
 | `SDK_VERSION` 与 `SDK_MAJOR` | 精确工具版本与清单使用的主版本 |
 | `definePlugin` | 检查权限和规则关联，保留字段与规则编号的字面量类型 |
 | `defineScenario` | 验证模拟项目、事件、作用域和检查项的结构 |
-| `compilePlugin` | 将声明式源清单编译成未签名的桌面包对象 |
+| `compilePlugin` | 将源清单编译成未签名的桌面包对象。可同时绑定已编译的选择器字节 |
 | `diagnose` | 核验结构、签名、兼容性、升级风险与内嵌演练，返回可区分成功和失败的报告 |
 | `replayPackage` | 按顺序模拟事件。传入 `trace: true` 后返回逐条跟踪。默认拒绝执行模块 |
 
 SDK 还提供清单类型、事件联合类型、选择器输入输出、面板与演练结果。可以直接导入 `@danmakuhime/sdk/manifest.schema.json` 和 `@danmakuhime/sdk/capabilities.json`。安装包只包含规则、资源声明和可选的受限模块，弹幕姬不会运行 TypeScript 或 Node.js 脚本。
+
+## 使用 WebAssembly 选择器
+
+在 Node.js 中可把 `readFileSync("selector.wasm")` 返回的字节直接传给 `compilePlugin(plugin, { selector })`。浏览器使用 `Uint8Array`。空模块、超过 512 KiB 的文件和不符合接口的模块会被拒绝。不要在源清单里手填 Base64、包格式或签名。
+
+编译只做静态检查。核实作者和代码后，才能用 `replayPackage(artifact, scenario, { allowWasm: true, trace: true })` 运行模块。生成可分发的签名包时仍按[调试指南](DEBUGGING.md)使用 `pack`，比对最终文件的演练结果。
 
 ## 交付给主播
 

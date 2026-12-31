@@ -1,6 +1,7 @@
 // Run this copy from the trusted base tree. Incoming content is read as data
 // from the exact Git objects, never imported, installed, built or executed.
-import { messageOf } from "../sdk/values.mjs";
+import { assertArtifact } from "../sdk/version.mjs";
+import { messageOf, parseJson } from "../sdk/values.mjs";
 import { asScenario } from "../sdk/scenario.mjs";
 import assert from "node:assert/strict";
 import { execFileSync, spawnSync } from "node:child_process";
@@ -116,9 +117,10 @@ function review(tmp: string) {
   const packageDir = join(tmp, version);
   const file = readdirSync(packageDir).find((n) => n.endsWith(".dhplugin"));
   assert(file, "未找到签名安装包");
-  const document = JSON.parse(readFileSync(join(packageDir, file), "utf8"));
+  const document = parseJson(readFileSync(join(packageDir, file), "utf8"));
+  assertArtifact(document);
   const replay = asScenario(
-    JSON.parse(readFileSync(join(packageDir, "replay.json"), "utf8")),
+    parseJson(readFileSync(join(packageDir, "replay.json"), "utf8")),
   );
   const checks = countCheckedEvents(replay.events);
   console.log(

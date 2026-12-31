@@ -9,7 +9,7 @@ import type {
   PreviewEffect,
   ReplayResult,
 } from "./result.js";
-import { messageOf, isRecord } from "./values.mjs";
+import { messageOf, isRecord, parseJson } from "./values.mjs";
 import { inspectWasm } from "./wasm.mjs";
 import { simulate } from "./replay.mjs";
 
@@ -64,7 +64,7 @@ function bindGuest(
         new Uint8Array(memory.buffer, start, length),
       );
       measurements?.push({ index, kind, cents, body, expected, generation });
-      return JSON.parse(expected);
+      return parseJson(expected);
     } catch {
       throw Error("模块返回的内容不是有效 UTF-8 JSON");
     }

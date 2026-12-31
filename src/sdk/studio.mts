@@ -11,13 +11,20 @@ import { asScenario, countCheckedEvents } from "./scenario.mjs";
 import { migrate } from "./lab.mjs";
 import { rehearseFlow } from "./flow.mjs";
 import { normalize } from "./contract.mjs";
-import { messageOf, parseJson } from "./values.mjs";
+import { messageOf, parseJson, isRecord } from "./values.mjs";
 import { SDK_VERSION, toWire, assertArtifact } from "./version.mjs";
 import { sourceInput } from "./selector-file.mjs";
 
-const host: string = JSON.parse(
+const meta = parseJson(
   readFileSync(new URL("./capabilities.json", import.meta.url), "utf8"),
-).host;
+);
+assert(
+  isRecord(meta) &&
+    typeof meta.host === "string" &&
+    meta.sdkVersion === SDK_VERSION,
+  "能力索引与 SDK 版本不匹配，请重新下载完整工具箱",
+);
+const host = meta.host;
 type StudioOptions = {
   once?: boolean;
   allowWasm?: boolean;
