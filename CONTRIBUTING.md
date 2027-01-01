@@ -31,6 +31,7 @@ npm run dev
 
 - `npm run format` 格式化源码。`npm run verify` 检查格式、严格编译、生成声明、离线安装 SDK、验证模板和投稿预检，并核对打包内容。
 - 修改计量器时另跑 `DH_CHECK_METER=1 npm test`。需要 Rust 和 Cargo，首次构建可能需要下载依赖。它只运行已知的测试模块。
+- 持有已核验的 Mac 工具箱 0.5.4 时，可用 `DH_NATIVE_CLI="/path/to/dhplugin" npm run verify` 对照所有内置模板的桌面包摘要和模拟结果。请填写本机可执行文件的绝对路径。默认验证无需原生工具。这项测试只重放内置的声明式示例，不会安装插件。
 - 模板、类型、Schema 与指南应保持一致。核实公开客户端后再更新 `sdk/capabilities.json` 中的正式版记录。
 - 校验下载件时保留原始 ZIP，从解压后的目录运行 `python3 scripts/bundle.py --check ../DanmakuHime-Plugins.zip`。
 - 不提交本机构建产物、生成的类型声明和下载归档。历史投稿与已签名的兼容样例保持原字节。平台 PR 合入主分支后，CI 按文件清单生成站点和 SDK。详见[工程边界](https://github.com/libra-co/danmakuhime-plugins/blob/main/docs/architecture.md)。

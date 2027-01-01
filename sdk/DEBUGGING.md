@@ -52,6 +52,8 @@ node sdk/pack.mjs replay local.dhplugin my-plugin/replay.json --allow-wasm --tra
 
 弹幕姬 0.5.2 的「插件实验室」可从欢迎页、登录页、独立试用版顶部或插件中心进入。无须直播账号、安装或真实权限。一次回放只使用内存中全新的演练数据。输入 1 至 50 条事件，上限 512 KiB。
 
+调试自己写的插件时，请准备两个文件。先在[在线演练](https://libra-co.github.io/danmakuhime-plugins/#play)点「生成测试包」，或用 SDK 的 `build` 或 `pack` 生成 `.dhplugin`。再从「模拟事件 → 导出到弹幕姬」保存演练项目 `replay.json`。演练项目只包含模拟输入和参数，Mac 需要先打开对应的插件包。`manifest.json` 留在开发项目里，详见[Mac 工具箱示例](starter/README.md#使用可选的-mac-工具箱)。
+
 1. 在[安装包调试页](https://libra-co.github.io/danmakuhime-plugins/debug.html#io.github.libra-co.qboard)打开答疑候场板，核对作者、版本和摘要。「导出到弹幕姬」默认选择完整项目。可保存 `replay.json`，或直接复制。
 2. 在 Mac 选择「答疑候场板」，也可打开已核验的本机安装包。确认信任后才勾选允许运行模块。用「读取 JSON」导入，或将内容粘贴到「查看或编辑事件」。市场示例已带同一批 15 条事件，可直接运行。
 3. 核对待答 2 题、本场已答 1 题。点「答完，下一题」，应只剩调音台问题，已答变为 2。切换到「OBS 公开面板」只应看到本场已答。全程只处理模拟输入。

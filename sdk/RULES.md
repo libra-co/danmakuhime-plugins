@@ -6,6 +6,8 @@
 
 ## 十个规则示例
 
+下表保留了桌面包格式 2 的原始示例，方便与已安装的版本对照。新插件请使用 [SDK v1 模板](starter/README.md)。复用下表的规则前请先核对[迁移说明](COMPATIBILITY.md)。
+
 | 源文件 | 安装包 | 演练验收 |
 | --- | --- | --- |
 | [每日签到](examples/checkin.json) | [checkin.dhplugin](examples/checkin.dhplugin) | 两名同昵称的观众各得一分，第一人再签到不重复计分 |
