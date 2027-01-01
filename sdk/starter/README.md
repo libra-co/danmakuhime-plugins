@@ -36,14 +36,16 @@ node sdk/pack.mjs check feedback/avcheck.dhplugin
 
 ### 使用可选的 Mac 工具箱
 
-打开解压后的 `DanmakuHime-SDK` 文件夹，在这个目录中打开终端。以下命令只用本地文件，不会开播或发送消息。输出文件名需要尚未使用。
+如果手边有 Mac 工具箱 0.5.4，可以用其中的 `dhplugin` 检查打包结果。在公开工具箱 `DanmakuHime-Plugins` 根目录运行以下命令，把第一行的路径改为你已核验的本机工具路径。输出文件名需要尚未使用。这组命令使用内置的声音与画面反馈示例，只在本机模拟。
 
 ```sh
-./dhplugin --version
-./dhplugin --build sdk/starter/avcheck.json avcheck.dhplugin
-./dhplugin --check avcheck.dhplugin
-./dhplugin --simulate avcheck.dhplugin sdk/starter/replay.json
+DHPLUGIN="/path/to/DanmakuHime-SDK/dhplugin"
+node sdk/pack.mjs build sdk/starter/avcheck.json avcheck.dhplugin
+"$DHPLUGIN" --check avcheck.dhplugin
+"$DHPLUGIN" --simulate avcheck.dhplugin sdk/starter/replay.json
 ```
+
+Mac 工具 0.5.4 只识别桌面包格式。遇到 `unknown field` 并指向 `sdk` 时，先用上面的 Node 命令打包，再把生成的 `.dhplugin` 交给 Mac。只改文件名无效。该版本的原生 `--simulate` 会执行包里的模块，请仅运行已信任的包。
 
 检查 [演练事件](replay.json) 和结果中的 `cards`、`effects`。同一个事件编号只处理一次。同一个人重复发「没声音」，60 秒内只算一次，但也可以同时反馈画面问题。补回消息计入统计，不触发待办。
 

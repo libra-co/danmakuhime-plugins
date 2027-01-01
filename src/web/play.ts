@@ -385,9 +385,9 @@ function setup() {
       $(events ? "#scenario" : "#manifest", HTMLTextAreaElement).value,
     );
     tell(
-      "已保存" +
-        (events ? "模拟事件" : "插件清单") +
-        "。另一份文件请切换标签后单独保存。",
+      events
+        ? "已保存 replay.json。到 Mac 演练时，先打开对应的插件包，再导入这份模拟事件。"
+        : "已保存 manifest.json，供 SDK 编辑和打包。要在 Mac 上试用，请点「生成测试包」。模拟事件可单独保存。",
     );
   };
   window.addEventListener("keydown", (e) => {

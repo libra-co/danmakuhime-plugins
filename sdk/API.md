@@ -19,7 +19,9 @@ node sdk/pack.mjs build feedback/manifest.json feedback/local.dhplugin
 node sdk/pack.mjs check feedback/local.dhplugin
 ```
 
-在弹幕姬中打开「偏好设置 → 管理与更新 → 扩展与诊断 → 安装本地插件」。先试用，核对权限，再安装并启用。打开「互动扩展」查看结果。测试包未经签名，请只安装自己构建或已核实来源的文件。真机计数需要已连接的来源。0.5.2 也可免登录进入「插件实验室」，直接打开清单与完整演练文件。见[让桌面端重放同一批输入](DEBUGGING.md#把同一场演练带到-mac)。
+在兼容的弹幕姬中打开「偏好设置 → 管理与更新 → 扩展与诊断 → 安装本地插件」，选择 `feedback/local.dhplugin`。先试用，核对权限，再安装并启用。打开「互动扩展」查看结果。测试包未经签名，请只安装自己构建或已核实来源的文件。真机计数需要已连接的来源。
+
+只想演练时，0.5.2 起可免登录进入「插件实验室」。打开刚生成的 `feedback/local.dhplugin`，再导入 `feedback/replay.json`。保留 `manifest.json` 供 SDK 编辑和打包。见[让桌面端重放同一批输入](DEBUGGING.md#把同一场演练带到-mac)。
 
 以下数字对应通用的 16 条基础输入。网站和脚手架会按模板补充事件与断言。跨台反馈台多了一条「画面卡」，最后声音和画面各 2 次。双选互动板多了两次参与，最终各 2 票。脚手架还会按需补充拒绝和恢复授权的检查。
 
@@ -70,7 +72,7 @@ node sdk/pack.mjs check feedback/local.dhplugin
 
 ## 动态清单与条件按钮
 
-从 [直播流程单完整清单](starter/rundown.json) 起步。使用 `api: 3` 和 `requires: ">=0.5.2, <0.6.0"`，声明 `panels`、`private_data` 和 `controls`。下面是三个面板区块的示例。
+从[直播流程单完整清单](starter/rundown.json)起步。源清单使用 `"sdk": 1` 和 `"requires": ">=0.5.2, <0.6.0"`，声明 `panels`、`private_data` 和 `controls`。下面是三个面板区块的示例。
 
 ```json
 [
